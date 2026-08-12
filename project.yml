@@ -112,6 +112,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: MacControl/OpenDisplayControl.entitlements
         SKIP_INSTALL: YES
         GENERATE_INFOPLIST_FILE: NO
+        ENABLE_HARDENED_RUNTIME: YES
       configs:
         # Mirrors OpenSidecarMac's Debug-only bundle ID suffix so the
         # embedded extension's identifier stays prefixed by its Debug-build

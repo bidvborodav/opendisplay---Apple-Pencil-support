@@ -279,7 +279,12 @@ final class SenderController: ObservableObject {
         NotificationCenter.default.addObserver(
             forName: .revealOpenDisplay, object: nil, queue: .main
         ) { [weak self] _ in
-            self?.revealMenuBarIcon()
+            // `queue: .main` guarantees this callback always runs on the main
+            // thread, so it's safe to assert isolation into this @MainActor
+            // type without hopping through a Task.
+            MainActor.assumeIsolated {
+                self?.revealMenuBarIcon()
+            }
         }
 
         // The persisted role applies from launch, before any UI exists (a

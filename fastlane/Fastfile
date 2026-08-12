@@ -31,12 +31,30 @@ platform :mac do
       app_identifier: "com.peetzweg.opensidecar.mac",
       readonly:       is_ci
     )
+    # The embedded Control Center extension is a separate target with its own
+    # bundle id, so it needs its own Developer ID profile — match names each
+    # profile "match <type> <app_identifier> <platform>", and
+    # update_code_signing_settings only accepts one profile_name per call, so
+    # the extension gets its own match + update_code_signing_settings call
+    # rather than joining OpenSidecarMac's targets: array above.
+    match(
+      type:           "developer_id",
+      app_identifier: "com.peetzweg.opensidecar.mac.control",
+      readonly:       is_ci
+    )
     update_code_signing_settings(
       use_automatic_signing: false,
       path:                  "OpenSidecar.xcodeproj",
       code_sign_identity:    "Developer ID Application",
       profile_name:          "match Direct com.peetzweg.opensidecar.mac macos",
       targets:               ["OpenSidecarMac"]
+    )
+    update_code_signing_settings(
+      use_automatic_signing: false,
+      path:                  "OpenSidecar.xcodeproj",
+      code_sign_identity:    "Developer ID Application",
+      profile_name:          "match Direct com.peetzweg.opensidecar.mac.control macos",
+      targets:               ["OpenDisplayControl"]
     )
     build_mac_app(
       project:          "OpenSidecar.xcodeproj",
