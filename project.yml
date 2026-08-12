@@ -45,6 +45,9 @@ targets:
       - Shared
     dependencies:
       - package: Sparkle
+      - target: OpenDisplayControl
+        embed: true
+        codeSignOnCopy: true
     info:
       path: Mac/Info.plist
       properties:
@@ -87,6 +90,34 @@ targets:
         Debug:
           PRODUCT_BUNDLE_IDENTIFIER: com.peetzweg.opensidecar.mac.debug
           BUNDLE_DISPLAY_NAME: OpenDisplay Dev
+  OpenDisplayControl:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "26.0"
+    sources:
+      - MacControl
+      - path: Shared/RevealOpenDisplayIntent.swift
+    info:
+      path: MacControl/Info.plist
+      properties:
+        CFBundleDisplayName: OpenDisplay Control
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.peetzweg.opensidecar.mac.control
+        PRODUCT_NAME: OpenDisplayControl
+        CODE_SIGN_ENTITLEMENTS: MacControl/OpenDisplayControl.entitlements
+        SKIP_INSTALL: YES
+        GENERATE_INFOPLIST_FILE: NO
+      configs:
+        # Mirrors OpenSidecarMac's Debug-only bundle ID suffix so the
+        # embedded extension's identifier stays prefixed by its Debug-build
+        # host app's identifier (required by ValidateEmbeddedBinary).
+        Debug:
+          PRODUCT_BUNDLE_IDENTIFIER: com.peetzweg.opensidecar.mac.debug.control
   OpenSidecarMacTests:
     type: bundle.unit-test
     platform: macOS
