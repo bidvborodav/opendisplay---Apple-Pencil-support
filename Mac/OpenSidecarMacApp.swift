@@ -47,6 +47,7 @@ struct OpenSidecarMacApp: App {
         } label: {
             Image(systemName: controller.running || receiverController.connected
                   ? "rectangle.on.rectangle.fill" : "rectangle.on.rectangle")
+                .symbolEffect(.bounce, options: .repeat(2), value: controller.revealTrigger)
         }
         .menuBarExtraStyle(.window)
     }
@@ -187,6 +188,7 @@ final class SenderController: ObservableObject {
         rawValue: UserDefaults.standard.string(forKey: "appRole") ?? "") ?? .sender {
         didSet {
             guard role != oldValue else { return }
+            Log.info("role -> \(role.rawValue)")
             UserDefaults.standard.set(role.rawValue, forKey: "appRole")
             if role == .receiver {
                 sessions.forEach { $0.sender.stop() }
@@ -222,6 +224,11 @@ final class SenderController: ObservableObject {
     @Published var quality = StreamQuality(rawValue: UserDefaults.standard.string(forKey: "quality") ?? "") ?? .best {
         didSet { UserDefaults.standard.set(quality.rawValue, forKey: "quality") }
     }
+
+    // Bumped by revealMenuBarIcon() to fire a fresh bounce each time —
+    // .symbolEffect(value:) triggers on every change, not on a sustained
+    // true/false state.
+    @Published var revealTrigger = 0
 
     var running: Bool { !sessions.isEmpty }
 
@@ -269,6 +276,12 @@ final class SenderController: ObservableObject {
     private let wifiAutoConnectDeadline = Date().addingTimeInterval(12)
 
     init() {
+        NotificationCenter.default.addObserver(
+            forName: .revealOpenDisplay, object: nil, queue: .main
+        ) { [weak self] _ in
+            self?.revealMenuBarIcon()
+        }
+
         // The persisted role applies from launch, before any UI exists (a
         // spare Mac may run background-only as a permanent display).
         if role == .receiver {
@@ -295,13 +308,31 @@ final class SenderController: ObservableObject {
         browser.browseResultsChangedHandler = { [weak self] results, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
-                self.discovered = Array(results)
+                // Entering receiver mode advertises this same Mac on
+                // "_opensidecar._tcp" — the browser (always running, so a
+                // role flip back to sender loses no in-flight discovery)
+                // picks up its own advertisement. Drop it by install id, the
+                // one thing that can't collide with a real peer's.
+                self.discovered = results.filter { self.txtID(of: $0) != StreamReceiver.installID }
                 self.endSessionsWhoseServiceVanished()
                 self.autoConnect()
             }
         }
         browser.start(queue: .main)
         self.browser = browser
+    }
+
+    // Single entry point for every "make the icon easy to find" trigger
+    // (currently just the Control Center button — see
+    // Shared/RevealOpenDisplayIntent.swift). .menuBar has no window to
+    // show, so it bounces the icon instead: MenuBarExtra has no public API
+    // to open its panel on command.
+    func revealMenuBarIcon() {
+        guard presentation == .menuBar else {
+            MainWindow.show()
+            return
+        }
+        revealTrigger += 1
     }
 
     // MARK: - Physical-device identity
