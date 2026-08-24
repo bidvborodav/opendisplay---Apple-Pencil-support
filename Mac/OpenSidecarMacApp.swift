@@ -1236,6 +1236,12 @@ struct ReceiverSections: View {
         }
 
         Section {
+            Toggle("Open in full screen", isOn: $controller.opensFullScreen)
+        } footer: {
+            Text("Uses this Mac's whole screen when a stream starts. Off opens the stream in a window; the Full Screen button switches at any time.")
+        }
+
+        Section {
             Toggle("Performance overlay", isOn: $showAnalytics)
         } footer: {
             Text("FPS, bitrate, frame timing, and latency graphs at the bottom of the video window while streaming — the same HUD the iPhone app has.")
@@ -1246,7 +1252,7 @@ struct ReceiverSections: View {
                   systemImage: "macbook.and.macbook")
             Label("With both Macs on the same network, this Mac appears in its Devices list — click Connect there.",
                   systemImage: "wifi")
-            Label("The stream opens in a window here — use the green traffic light for full screen.",
+            Label("The stream opens on this Mac.",
                   systemImage: "arrow.up.left.and.arrow.down.right")
         }
         .font(.subheadline)

@@ -35,6 +35,14 @@ final class ReceiverController: ObservableObject {
 
     private var fallbackName: String { Host.current().localizedName ?? "Mac" }
 
+    /// On by default — this Mac is acting as a display, so the whole screen is
+    /// nearly always what's wanted. The panel's toggle binds straight to this,
+    /// so the default lives here only.
+    @Published var opensFullScreen = UserDefaults.standard.object(forKey: "receiverFullScreen") == nil
+        || UserDefaults.standard.bool(forKey: "receiverFullScreen") {
+        didSet { UserDefaults.standard.set(opensFullScreen, forKey: "receiverFullScreen") }
+    }
+
     func start() {
         guard receiver == nil else { return }
         let receiver = StreamReceiver(displayLayer: AVSampleBufferDisplayLayer(),
@@ -61,7 +69,6 @@ final class ReceiverController: ObservableObject {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] streaming in
-                Log.info("streaming -> \(streaming) (window: \(self?.window == nil ? "nil" : "exists"))")
                 self?.streaming = streaming
                 if streaming { self?.showWindow() } else { self?.closeWindow() }
             }
@@ -126,11 +133,9 @@ final class ReceiverController: ObservableObject {
     /// Bring the video window (back) up — also bound to the panel button for
     /// when the user closed the window while the stream keeps running.
     func showWindow() {
-        guard let receiver, streaming || window != nil else {
-            Log.info("showWindow: guard failed (receiver: \(receiver != nil), streaming: \(streaming), window: \(window != nil))")
-            return
-        }
-        if window == nil {
+        guard let receiver, streaming || window != nil else { return }
+        let created = window == nil
+        if created {
             let w = NSWindow(contentRect: initialContentRect(video: receiver.videoSize),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
                              backing: .buffered, defer: false)
@@ -140,7 +145,6 @@ final class ReceiverController: ObservableObject {
             w.collectionBehavior.insert(.fullScreenPrimary)
             w.center()
             window = w
-            Log.info("showWindow: created window, frame=\(w.frame)")
         }
         // Resizes keep the stream's shape; re-set on every show because a
         // reconnect can arrive with new dimensions in the same window.
@@ -150,14 +154,14 @@ final class ReceiverController: ObservableObject {
         // activating synchronously loses that race and the window never
         // comes forward. Defer to the next run loop turn, after it's gone.
         DispatchQueue.main.async { [weak self] in
-            NSApp.activate(ignoringOtherApps: true)
-            self?.window?.makeKeyAndOrderFront(nil)
-            if let w = self?.window {
-                Log.info("showWindow: after activate — isVisible=\(w.isVisible) isKeyWindow=\(w.isKeyWindow) "
-                         + "isOnActiveSpace=\(w.isOnActiveSpace) occlusionState=\(w.occlusionState.contains(.visible)) "
-                         + "activationPolicy=\(NSApp.activationPolicy().rawValue) frontmost=\(NSApp.isActive) "
-                         + "frame=\(w.frame) content=\(w.contentView?.frame ?? .zero)")
-            }
+            guard let self, let w = window else { return }
+            NSApp.activate()
+            w.makeKeyAndOrderFront(nil)
+            // Only for a window we just built — re-showing one the user
+            // deliberately took out of full screen must not drag it back in.
+            if created, opensFullScreen { w.toggleFullScreen(nil) }
+            Log.info("stream window shown: \(Int(w.frame.width))x\(Int(w.frame.height))"
+                     + (created && opensFullScreen ? " entering full screen" : ""))
         }
     }
 
@@ -166,8 +170,8 @@ final class ReceiverController: ObservableObject {
         window = nil
     }
 
-    /// Windowed at ~70% of the screen to start — the green button (native
-    /// full screen) is the "use the whole panel" gesture.
+    /// The windowed size: used as-is when "Open in full screen" is off, and as
+    /// the frame to restore to when it's on.
     private func initialContentRect(video: CGSize) -> NSRect {
         let visible = NSScreen.screens.first?.visibleFrame.size
             ?? CGSize(width: 1440, height: 900)
@@ -367,12 +371,6 @@ private final class OverlayHostingView: NSHostingView<ReceiverPerfOverlay> {
         // content is an empty `if` — min == max == zero — so the window
         // collapsed and never appeared at all.
         sizingOptions = []
-    }
-
-    /// Belt and braces alongside `sizingOptions` above: the HUD is an overlay,
-    /// so it must never publish a size the video view has to honour.
-    override var intrinsicContentSize: NSSize {
-        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
     }
 
     @MainActor required dynamic init?(coder: NSCoder) {
