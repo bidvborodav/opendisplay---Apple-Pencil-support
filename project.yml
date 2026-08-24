@@ -129,6 +129,7 @@ targets:
       - Mac/Log.swift
       - Mac/LogPolicies.swift
       - Shared/LogSnapshot.swift
+      - Shared/VideoCodec.swift
     settings:
       base:
         # A hostless test bundle: the sources under test are compiled straight
