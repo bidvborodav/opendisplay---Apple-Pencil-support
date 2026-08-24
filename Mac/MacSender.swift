@@ -197,6 +197,28 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private var lastHello: PhoneInfo?
     private var helloContinuation: CheckedContinuation<PhoneInfo, Error>?
+
+    /// Chosen per session: HEVC only when the receiver offered it and the
+    /// capture is too wide for the hardware H.264 encoder. `forceH264` is a
+    /// hidden diagnostic override, matching pr-198.
+    private var negotiatedCodec: VideoCodec = .h264
+
+    private func selectCodec(captureWidth: Int) -> VideoCodec {
+        guard captureWidth > VideoCodec.h264MaxWidth else { return .h264 }
+        guard let info = lastHello, info.decodesHEVC else {
+            // Nothing can carry this stream: H.264 will reject every frame.
+            // Log it loudly rather than failing silently to a black screen.
+            Log.info("capture \(captureWidth)px exceeds the H.264 ceiling "
+                     + "(\(VideoCodec.h264MaxWidth)) and the receiver does not decode HEVC "
+                     + "— video will not encode; lower the quality setting")
+            return .h264
+        }
+        if UserDefaults.standard.bool(forKey: "forceH264") {
+            Log.info("HEVC offer overridden by forceH264 — using H.264")
+            return .h264
+        }
+        return .hevc
+    }
     private var inputInjector: InputInjector?
 
     // Liveness: both sides ping every 2s; if nothing arrives for 5s the link
@@ -607,6 +629,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func startCapture(display: SCDisplay, pixelsWide: Int, pixelsHigh: Int) async throws {
+        negotiatedCodec = selectCodec(captureWidth: pixelsWide)
+
         let filter = SCContentFilter(display: display, excludingWindows: [])
 
         let config = SCStreamConfiguration()
@@ -1352,7 +1376,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         return VTCompressionSessionCreate(
             allocator: nil,
             width: Int32(width), height: Int32(height),
-            codecType: kCMVideoCodecType_H264,
+            codecType: negotiatedCodec == .hevc ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264,
             encoderSpecification: spec,
             imageBufferAttributes: nil,
             compressedDataAllocator: nil,
@@ -1365,8 +1389,16 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private func setupEncoder(width: Int, height: Int) throws {
         // Low-latency rate control: the hardware encoder emits every frame
         // immediately instead of pipelining. (`-lowlatency NO` for A/B.)
-        let lowLatency = UserDefaults.standard.object(forKey: "lowlatency") == nil
-            || UserDefaults.standard.bool(forKey: "lowlatency")
+        // Apple's low-latency HEVC rate controller is excellent below 4K but
+        // throttles a 4480x2520 stream to ~19fps (measured on pr-198); the
+        // normal hardware pipeline sustains 47-48fps there. The explicit
+        // `lowlatency` default still wins when the user set one.
+        let lowLatency: Bool
+        if UserDefaults.standard.object(forKey: "lowlatency") != nil {
+            lowLatency = UserDefaults.standard.bool(forKey: "lowlatency")
+        } else {
+            lowLatency = !(negotiatedCodec == .hevc && width > VideoCodec.h264MaxWidth)
+        }
         // The spec filters which encoder VideoToolbox is allowed to pick, so an
         // unsupported key fails creation outright rather than being ignored the
         // way the properties below are: this key *requires* an encoder that
@@ -1385,6 +1417,15 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             status = createCompressionSession(width: width, height: height, lowLatency: false)
             usedFallback = true
         }
+        // An older machine can advertise no HEVC encoder at all (Intel Macs
+        // without one). Drop to H.264 rather than failing the session: the
+        // receiver detects the codec from the bitstream, so it follows us down.
+        if encoder == nil, negotiatedCodec == .hevc {
+            Log.info("HEVC compression session unavailable (status \(status)) — falling back to H.264")
+            negotiatedCodec = .h264
+            status = createCompressionSession(width: width, height: height, lowLatency: lowLatency)
+            usedFallback = true
+        }
         guard let encoder else {
             // Returning here used to leave the session "connected, all green"
             // with a dead encoder and a black receiver. Throw so the failure
@@ -1398,7 +1439,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // Low-latency settings: real-time, no B-frames, periodic keyframes.
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
-        VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
+        VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_ProfileLevel,
+                             value: negotiatedCodec == .hevc
+                                 ? kVTProfileLevel_HEVC_Main_AutoLevel
+                                 : kVTProfileLevel_H264_High_AutoLevel)
         // No periodic IDRs: each one is a bitrate spike → transmit-time hiccup.
         // TCP never loses data, and we force a keyframe on reconnect/drop.
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: 3600 as CFNumber)
@@ -1408,7 +1452,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_ExpectedFrameRate, value: 60 as CFNumber)
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality, value: kCFBooleanTrue)
         VTCompressionSessionPrepareToEncodeFrames(encoder)
-        Log.info("encoder ready: \(width)x\(height) H.264 \(quality.bitrate / 1_000_000)Mbps quality=\(quality.rawValue) lowLatencyRC=\(lowLatency && !usedFallback)\(usedFallback ? " (fallback)" : "")")
+        Log.info("encoder ready: \(width)x\(height) \(negotiatedCodec.rawValue.uppercased()) \(quality.bitrate / 1_000_000)Mbps quality=\(quality.rawValue) lowLatencyRC=\(lowLatency && !usedFallback)\(usedFallback ? " (fallback)" : "")")
     }
 
     // MARK: - Capture callback
