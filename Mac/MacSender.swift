@@ -1423,7 +1423,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         if encoder == nil, negotiatedCodec == .hevc {
             Log.info("HEVC compression session unavailable (status \(status)) — falling back to H.264")
             negotiatedCodec = .h264
-            status = createCompressionSession(width: width, height: height, lowLatency: lowLatency)
+            // If a low-latency attempt already failed above, don't re-request
+            // the same specification for H.264 — it will fail again for the
+            // same reason.
+            status = createCompressionSession(width: width, height: height,
+                                               lowLatency: lowLatency && !usedFallback)
             usedFallback = true
         }
         guard let encoder else {
@@ -1698,17 +1702,20 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 dataPointerOut: &ptr) == noErr, let ptr else { return nil }
 
         var out = Data(capacity: total + 128)
-        // On keyframes, prepend SPS/PPS (they live in the format description).
+        // On keyframes, prepend the parameter sets (they live in the format
+        // description): SPS/PPS for H.264, VPS/SPS/PPS for HEVC. Read the
+        // real count from the accessor rather than assuming 2 vs 3 — that's
+        // what the `parameterSetCountOut` out-param is for.
         if isKeyframe(sample), let fmt = CMSampleBufferGetFormatDescription(sample) {
-            for i in 0..<2 {           // index 0 = SPS, 1 = PPS
+            let getter = negotiatedCodec == .hevc
+                ? CMVideoFormatDescriptionGetHEVCParameterSetAtIndex
+                : CMVideoFormatDescriptionGetH264ParameterSetAtIndex
+            var count = 0
+            _ = getter(fmt, 0, nil, nil, &count, nil)
+            for i in 0..<count {
                 var psPtr: UnsafePointer<UInt8>?
                 var psLen = 0
-                if CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
-                        fmt, parameterSetIndex: i,
-                        parameterSetPointerOut: &psPtr,
-                        parameterSetSizeOut: &psLen,
-                        parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil) == noErr,
-                   let psPtr {
+                if getter(fmt, i, &psPtr, &psLen, nil, nil) == noErr, let psPtr {
                     out.append(contentsOf: startCode)
                     out.append(Data(bytes: psPtr, count: psLen))
                 }
