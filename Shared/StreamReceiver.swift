@@ -82,8 +82,11 @@ final class StreamReceiver: ObservableObject {
     private let queue = DispatchQueue(label: "receiver.video")
     private var buffer = Data()
     private var formatDesc: CMVideoFormatDescription?
+    private var vps: Data?
     private var sps: Data?
     private var pps: Data?
+    /// Sticky across frames: non-keyframes carry no parameter sets.
+    private var streamCodec: VideoCodec = .h264
 
     // Liveness: the Mac streams video and pings every 2s; if nothing arrives
     // for 5s the connection is half-open (Mac killed, tunnel died) — drop it
@@ -544,6 +547,7 @@ final class StreamReceiver: ObservableObject {
     private func resetStreamState() {
         buffer.removeAll(keepingCapacity: true)
         formatDesc = nil
+        vps = nil
         sps = nil
         pps = nil
         lastFrameAt = nil
@@ -715,59 +719,87 @@ final class StreamReceiver: ObservableObject {
         }
 
         var vclNALUs: [Data] = []
+        let codec = VideoCodec.detect(inNALUs: nalus, current: streamCodec)
+        if codec != streamCodec {
+            Log.info("stream codec changed: \(streamCodec.rawValue) -> \(codec.rawValue)")
+            streamCodec = codec
+            formatDesc = nil
+        }
         for nalu in nalus {
             guard let first = nalu.first else { continue }
-            switch first & 0x1F {
-            case 7:                                  // SPS (stream may change
-                if sps != nalu {                     //  size on rotation)
-                    sps = nalu
-                    formatDesc = nil
-                }
-            case 8:                                  // PPS
-                if pps != nalu {
-                    pps = nalu
-                    formatDesc = nil
-                }
-            case 6: break                            // SEI — skip
-            default: vclNALUs.append(nalu)           // slice data
+            switch codec.kind(ofNALUHeader: first) {
+            case .vps:
+                if vps != nalu { vps = nalu; formatDesc = nil }
+            case .sps:
+                if sps != nalu { sps = nalu; formatDesc = nil }
+            case .pps:
+                if pps != nalu { pps = nalu; formatDesc = nil }
+            case .sei:
+                break
+            case .slice:
+                vclNALUs.append(nalu)
             }
         }
         if formatDesc == nil, let sps, let pps {
             displayLayer.flush()   // drop any frames from the previous format
-            buildFormatDescription(sps: sps, pps: pps)
+            buildFormatDescription(vps: vps, sps: sps, pps: pps, codec: codec)
         }
         guard !vclNALUs.isEmpty else { return }
         // All slices of one wire frame go into ONE sample buffer.
         enqueueFrame(vclNALUs, captureMs: captureMs, sendMs: sendMs)
     }
 
-    private func buildFormatDescription(sps: Data, pps: Data) {
-        sps.withUnsafeBytes { spsBuf in
-            pps.withUnsafeBytes { ppsBuf in
-                let ptrs: [UnsafePointer<UInt8>] = [
-                    spsBuf.bindMemory(to: UInt8.self).baseAddress!,
-                    ppsBuf.bindMemory(to: UInt8.self).baseAddress!
-                ]
-                let sizes = [sps.count, pps.count]
-                let status = CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                    allocator: kCFAllocatorDefault,
-                    parameterSetCount: 2,
-                    parameterSetPointers: ptrs,
-                    parameterSetSizes: sizes,
-                    nalUnitHeaderLength: 4,
-                    formatDescriptionOut: &formatDesc
-                )
-                if status == noErr, let formatDesc {
-                    let dims = CMVideoFormatDescriptionGetDimensions(formatDesc)
-                    Log.info("format description built: \(dims.width)x\(dims.height)")
-                    DispatchQueue.main.async {
-                        self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
-                    }
-                    setStatus("Receiving \(dims.width)×\(dims.height)")
-                } else {
-                    Log.info("format description FAILED: \(status)")
-                }
+    private func buildFormatDescription(vps: Data?, sps: Data, pps: Data, codec: VideoCodec) {
+        // HEVC needs all three sets, in VPS, SPS, PPS order.
+        let sets: [Data] = codec == .hevc ? [vps, sps, pps].compactMap { $0 } : [sps, pps]
+        guard sets.count == (codec == .hevc ? 3 : 2) else { return }
+
+        // Copy into stable allocations: binding a pointer to a Swift Data's
+        // storage and using it after `withUnsafeBytes` returns is a
+        // use-after-free, and three nested closures is unreadable.
+        var pointers: [UnsafePointer<UInt8>] = []
+        var sizes: [Int] = []
+        var buffers: [UnsafeMutableRawPointer] = []
+        defer { buffers.forEach { $0.deallocate() } }
+        for set in sets {
+            let raw = UnsafeMutableRawPointer.allocate(byteCount: set.count, alignment: 1)
+            set.copyBytes(to: raw.assumingMemoryBound(to: UInt8.self), count: set.count)
+            buffers.append(raw)
+            pointers.append(UnsafePointer(raw.assumingMemoryBound(to: UInt8.self)))
+            sizes.append(set.count)
+        }
+
+        let status: OSStatus
+        if codec == .hevc {
+            status = CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                allocator: kCFAllocatorDefault,
+                parameterSetCount: sets.count,
+                parameterSetPointers: pointers,
+                parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4,
+                extensions: nil,
+                formatDescriptionOut: &formatDesc
+            )
+        } else {
+            status = CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                allocator: kCFAllocatorDefault,
+                parameterSetCount: sets.count,
+                parameterSetPointers: pointers,
+                parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4,
+                formatDescriptionOut: &formatDesc
+            )
+        }
+
+        if status == noErr, let formatDesc {
+            let dims = CMVideoFormatDescriptionGetDimensions(formatDesc)
+            Log.info("format description built: \(dims.width)x\(dims.height) \(codec.rawValue)")
+            DispatchQueue.main.async {
+                self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
             }
+            setStatus("Receiving \(dims.width)×\(dims.height)")
+        } else {
+            Log.info("format description FAILED: \(status) \(codec.rawValue)")
         }
     }
 
