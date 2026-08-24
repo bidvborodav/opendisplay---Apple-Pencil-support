@@ -177,16 +177,16 @@ implementation MUST support.
 Senders SHOULD switch to HEVC only when H.264 cannot carry the stream: Apple's
 hardware H.264 encoder refuses captures wider than 4096 samples, accepting the
 compression session and then rejecting every frame. Receivers MUST detect the
-codec from the stream itself — a VPS NALU (HEVC type 32, first byte `0x40`)
-means the stream is HEVC. Under H.264 bit layout that byte is type 0,
-"Unspecified", which encoders never emit. An H.264 SPS (`0x67`) or PPS
-(`0x68`) means the stream is H.264. Under HEVC bit layout those bytes are types
-51 and 52, in the 48-63 "unspecified" range, which encoders never emit. A frame
-carrying neither keeps the codec established by the last keyframe (non-keyframes
-carry no parameter sets, so detection must be sticky) — rather than assuming it
-from the handshake, because a rotation rebuild can change the capture size and
-therefore the codec mid-session, and because a sender whose HEVC session fails
-falls back to H.264 without renegotiating.
+codec from the stream itself — rather than assuming it from the handshake,
+because a rotation rebuild can change the capture size and therefore the codec
+mid-session, and because a sender whose HEVC session fails falls back to H.264
+without renegotiating. A VPS NALU (HEVC type 32, first byte `0x40`) means the
+stream is HEVC; under H.264 bit layout that byte is type 0, "Unspecified",
+which encoders never emit. An H.264 SPS (`0x67`) or PPS (`0x68`) means the
+stream is H.264; under HEVC bit layout those bytes are types 51 and 52, in the
+48-63 "unspecified" range, which encoders never emit. A frame carrying neither
+keeps the codec established by the last keyframe (non-keyframes carry no
+parameter sets, so detection must be sticky).
 
 ### 5.1 Frame layout
 
@@ -290,24 +290,14 @@ nothing before it arrives.
   transports and renames.
 * `pv` (int, optional): the receiver's protocol version. **Absent means
   1** (every pre-handshake install).
+* `hevc` (bool, optional): receiver hardware-decodes HEVC. **Absent means
+  `false`.** A sender MUST NOT send HEVC unless this is `true`.
 
 A receiver MUST re-send `hello` on the live connection whenever its
 announced dimensions change (rotation). The sender rebuilds the display in
 response; the official sender debounces this by 300 ms so an orientation
 flurry settles into one rebuild, and replies to *every* `hello` with a
 fresh `welcome` (receivers treat repeats idempotently).
-
-**`hello` fields:**
-
-| Field | Type | Since | Meaning |
-|---|---|---|---|
-| `pixelsWide` | int | pv 1 | Panel width in physical pixels, current orientation |
-| `pixelsHigh` | int | pv 1 | Panel height in physical pixels, current orientation |
-| `scale` | number | pv 1 | Device UI scale factor (2 or 3 on Apple hardware) |
-| `device` | string, optional | pv 1 | Device kind for UI text, e.g. `"iPhone"` or `"iPad"` |
-| `id` | string, optional | pv 1 | Stable per-install UUID; MUST match Bonjour TXT `id` |
-| `pv` | int, optional | pv 2 | Receiver's protocol version. Absent means `1` |
-| `hevc` | bool, optional | pv 3 | Receiver hardware-decodes HEVC. Absent means `false`. A sender MUST NOT send HEVC unless this is `true`. |
 
 **`ping`** carries `t` (number): milliseconds since the Unix epoch on the
 receiver's clock. The sender MUST reply with `pong` echoing `t` (section
