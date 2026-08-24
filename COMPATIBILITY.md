@@ -145,6 +145,12 @@ the floor once a force-capable build has spread.
   fields and new message types, gated on the peer's `pv`. Both apps already
   log-and-ignore unknown message types and tolerate missing optional fields, so
   additive changes never break an older peer.
+
+  _Worked example:_ HEVC for captures above the hardware H.264 width ceiling.
+  The receiver advertises `hello.hevc`; the sender uses HEVC only when it is
+  true. An old receiver omits the field, is treated as `false`, and gets
+  byte-identical behavior to before. No `pv` bump, no `minPeer` raise, no
+  two-phase dance.
 - Mac supports iOS receivers **≥ N releases back** — _N is TBD (see open
   questions); until decided, "all protocol-1 receivers."_
 - iOS supports Macs back to protocol 1 (no floor raised yet).

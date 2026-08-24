@@ -168,8 +168,25 @@ control data to route it to the video path).
 
 ## 5. Video
 
-The video stream is **H.264 Annex B**, one *access unit* (one encoded
-picture) per wire frame.
+The video stream is **H.264 Annex B** by default, one *access unit* (one
+encoded picture) per wire frame. A sender MAY instead send **HEVC Annex B**,
+but **only** when the receiver set `hello.hevc` to `true` (6.1). Receivers that
+omit the field therefore never see HEVC, and H.264 remains the baseline every
+implementation MUST support.
+
+Senders SHOULD switch to HEVC only when H.264 cannot carry the stream: Apple's
+hardware H.264 encoder refuses captures wider than 4096 samples, accepting the
+compression session and then rejecting every frame. Receivers MUST detect the
+codec from the stream itself — a VPS NALU (HEVC type 32, first byte `0x40`)
+means the stream is HEVC. Under H.264 bit layout that byte is type 0,
+"Unspecified", which encoders never emit. An H.264 SPS (`0x67`) or PPS
+(`0x68`) means the stream is H.264. Under HEVC bit layout those bytes are types
+51 and 52, in the 48-63 "unspecified" range, which encoders never emit. A frame
+carrying neither keeps the codec established by the last keyframe (non-keyframes
+carry no parameter sets, so detection must be sticky) — rather than assuming it
+from the handshake, because a rotation rebuild can change the capture size and
+therefore the codec mid-session, and because a sender whose HEVC session fails
+falls back to H.264 without renegotiating.
 
 ### 5.1 Frame layout
 
@@ -190,8 +207,9 @@ picture) per wire frame.
   only. (A receiver that also handles 3-byte codes works today by accident;
   do not rely on it in either direction.)
 * **Keyframes carry their parameter sets.** Every IDR frame MUST be
-  prefixed with the current SPS and PPS NALUs. Non-keyframes carry only
-  slice data (plus optional SEI, which receivers MAY skip).
+  prefixed with the current parameter sets: SPS and PPS for H.264; VPS, SPS
+  and PPS — in that order — for HEVC. Non-keyframes carry only slice data
+  (plus optional SEI, which receivers MAY skip).
 * All slices of one picture MUST travel in one wire frame; receivers SHOULD
   decode each wire frame as one sample.
 * **No presentation timestamps** cross the wire. The stream is low-latency
@@ -245,7 +263,7 @@ Coordinates use the conventions of section 7.
 
 | `type` | Since | Fields | Purpose |
 |---|---|---|---|
-| `hello` | pv 1 | `pixelsWide`, `pixelsHigh`, `scale`, `device`?, `id`?, `pv`? | Identify the panel; (re)sent on connect and on rotation |
+| `hello` | pv 1 | `pixelsWide`, `pixelsHigh`, `scale`, `device`?, `id`?, `pv`?, `hevc`? | Identify the panel; (re)sent on connect and on rotation |
 | `ping` | pv 1 | `t` | Liveness + clock sync probe |
 | `touch` | pv 1 | `phase`, `x`, `y`, `t`? | Finger input |
 | `scroll` | pv 1 | `dx`, `dy` | Two-finger scroll |
@@ -278,6 +296,18 @@ announced dimensions change (rotation). The sender rebuilds the display in
 response; the official sender debounces this by 300 ms so an orientation
 flurry settles into one rebuild, and replies to *every* `hello` with a
 fresh `welcome` (receivers treat repeats idempotently).
+
+**`hello` fields:**
+
+| Field | Type | Since | Meaning |
+|---|---|---|---|
+| `pixelsWide` | int | pv 1 | Panel width in physical pixels, current orientation |
+| `pixelsHigh` | int | pv 1 | Panel height in physical pixels, current orientation |
+| `scale` | number | pv 1 | Device UI scale factor (2 or 3 on Apple hardware) |
+| `device` | string, optional | pv 1 | Device kind for UI text, e.g. `"iPhone"` or `"iPad"` |
+| `id` | string, optional | pv 1 | Stable per-install UUID; MUST match Bonjour TXT `id` |
+| `pv` | int, optional | pv 2 | Receiver's protocol version. Absent means `1` |
+| `hevc` | bool, optional | pv 3 | Receiver hardware-decodes HEVC. Absent means `false`. A sender MUST NOT send HEVC unless this is `true`. |
 
 **`ping`** carries `t` (number): milliseconds since the Unix epoch on the
 receiver's clock. The sender MUST reply with `pong` echoing `t` (section
@@ -521,6 +551,10 @@ Mechanics at a glance (the policy behind them lives in COMPATIBILITY.md):
 | 2 | Version handshake: `pv` in `hello` and TXT, `welcome`, `updateRequired`, `sleeping`, `closing` |
 | 3 | `pencil`, `proximity`; below pv 3 the receiver degrades stylus to `touch` |
 | 4 (reserved) | Typed frame header replacing the section 4 demux heuristic (two-phase migration) |
+
+`hello.hevc` and the negotiated HEVC video path are additive within `pv` 3: an
+absent `hevc` is exactly the pre-existing H.264-only behavior, so no `minPeer`
+was raised and no version was consumed.
 
 ---
 
