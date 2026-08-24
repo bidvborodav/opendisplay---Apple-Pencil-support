@@ -561,6 +561,7 @@ final class StreamReceiver: ObservableObject {
     // MARK: - Control messages (phone -> Mac)
 
     private func sendHello(on conn: NWConnection) {
+        let hevc = VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC)
         sendControl([
             "type": "hello",
             "pixelsWide": devicePixelsWide,
@@ -569,8 +570,13 @@ final class StreamReceiver: ObservableObject {
             "device": deviceKind,
             "id": Self.installID,
             "pv": WireProtocol.version,   // issue #132 — absent on old receivers
+            // Hardware HEVC decode only. Software HEVC exists but cannot hold
+            // 60fps at 5K, so advertising it would trade a black screen for a
+            // slideshow. Absent on receivers that predate this field, which is
+            // why the sender treats absence as "H.264 only".
+            "hevc": hevc,
         ], on: conn)
-        Log.info("hello sent")
+        Log.info("hello sent (hevc: \(hevc))")
     }
 
     /// Touch events: x/y normalized [0,1] in video space, origin top-left.
