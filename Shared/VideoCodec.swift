@@ -46,16 +46,27 @@ enum VideoCodec: String {
 
     /// Identify the stream's codec from its bytes rather than the handshake.
     ///
+    /// Detection must work in both directions: a rotation rebuild or a
+    /// stream-death fallback can flip the sender's codec mid-session
+    /// (`startCapture` re-evaluates it every time), on a connection that
+    /// stays live, so the receiver never gets a fresh `resetStreamState()`
+    /// to re-arm detection — it must recover on its own from the bitstream.
+    ///
     /// A VPS NALU's first byte is 0x40, which in H.264 bit layout is type 0 —
-    /// "unspecified", which no encoder emits. So its presence is an unambiguous
-    /// HEVC marker. Detecting from the bitstream (rather than trusting the
-    /// negotiated value) is what lets a rotation rebuild change codec
-    /// mid-session without a control message, and matches how `pr-198`'s
-    /// receiver behaves.
+    /// "unspecified", which no encoder emits. So its presence is an
+    /// unambiguous HEVC marker. Conversely, an H.264 SPS/PPS first byte is
+    /// 0x67/0x68, which in HEVC bit layout is type 51/52 — reserved
+    /// (`RSV_IRAP_VCL`-adjacent range), never emitted by any encoder — so
+    /// their presence is an unambiguous H.264 marker. Detecting from the
+    /// bitstream (rather than trusting the negotiated value) is what lets a
+    /// rotation rebuild change codec mid-session without a control message,
+    /// and matches how `pr-198`'s receiver behaves.
     ///
     /// Sticky: non-keyframes carry no parameter sets, so a frame with no VPS
-    /// keeps whatever the last keyframe established.
+    /// and no H.264 SPS/PPS keeps whatever the last keyframe established.
     static func detect(inNALUs nalus: [Data], current: VideoCodec) -> VideoCodec {
-        nalus.contains { $0.first == 0x40 } ? .hevc : current
+        if nalus.contains(where: { $0.first == 0x40 }) { return .hevc }
+        if nalus.contains(where: { $0.first == 0x67 || $0.first == 0x68 }) { return .h264 }
+        return current
     }
 }

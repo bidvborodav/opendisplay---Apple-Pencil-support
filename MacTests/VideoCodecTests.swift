@@ -39,4 +39,33 @@ final class VideoCodecTests: XCTestCase {
         XCTAssertEqual(VideoCodec.detect(inNALUs: [Data()], current: .h264), .h264)
         XCTAssertEqual(VideoCodec.detect(inNALUs: [], current: .hevc), .hevc)
     }
+
+    // A live-connection rebuild (rotation, or HEVC-session failure) can drop
+    // the sender back to H.264 without a reconnect, so detection must recover
+    // from .hevc, not just latch onto it.
+    func testH264SPSSwitchesCurrentHEVCBackToH264() {
+        let sps = Data([0x67, 0x42, 0x00])
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [sps], current: .hevc), .h264)
+    }
+
+    func testH264PPSSwitchesCurrentHEVCBackToH264() {
+        let pps = Data([0x68, 0xCE])
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [pps], current: .hevc), .h264)
+    }
+
+    func testVPSStillSwitchesH264ToHEVC() {
+        let vps = Data([0x40, 0x01, 0x0C])
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [vps], current: .h264), .hevc)
+    }
+
+    // Sticky case, both directions: a bare slice with no parameter sets must
+    // never change the codec, whichever codec is currently latched.
+    func testBareSliceStaysStickyForBothCodecsCurrent() {
+        let h264Slice = Data([0x65, 0x88])       // H.264 IDR slice, type 5
+        let hevcSlice = Data([0x26, 0x01])       // HEVC IDR_W_RADL slice, type 19
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [h264Slice], current: .h264), .h264)
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [h264Slice], current: .hevc), .hevc)
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [hevcSlice], current: .h264), .h264)
+        XCTAssertEqual(VideoCodec.detect(inNALUs: [hevcSlice], current: .hevc), .hevc)
+    }
 }
