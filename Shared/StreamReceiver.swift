@@ -87,6 +87,7 @@ final class StreamReceiver: ObservableObject {
     private var pps: Data?
     /// Sticky across frames: non-keyframes carry no parameter sets.
     private var streamCodec: VideoCodec = .h264
+    private var lastIncompleteParamSetsLogged: String?
 
     // Liveness: the Mac streams video and pings every 2s; if nothing arrives
     // for 5s the connection is half-open (Mac killed, tunnel died) — drop it
@@ -752,7 +753,15 @@ final class StreamReceiver: ObservableObject {
     private func buildFormatDescription(vps: Data?, sps: Data, pps: Data, codec: VideoCodec) {
         // HEVC needs all three sets, in VPS, SPS, PPS order.
         let sets: [Data] = codec == .hevc ? [vps, sps, pps].compactMap { $0 } : [sps, pps]
-        guard sets.count == (codec == .hevc ? 3 : 2) else { return }
+        guard sets.count == (codec == .hevc ? 3 : 2) else {
+            let present = "vps=\(vps != nil) sps=true pps=true"
+            if present != lastIncompleteParamSetsLogged {
+                lastIncompleteParamSetsLogged = present
+                Log.info("format description incomplete for \(codec.rawValue): \(present)")
+            }
+            return
+        }
+        if lastIncompleteParamSetsLogged != nil { lastIncompleteParamSetsLogged = nil }
 
         // Copy into stable allocations: binding a pointer to a Swift Data's
         // storage and using it after `withUnsafeBytes` returns is a

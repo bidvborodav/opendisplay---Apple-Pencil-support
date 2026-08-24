@@ -55,8 +55,8 @@ enum VideoCodec: String {
     /// A VPS NALU's first byte is 0x40, which in H.264 bit layout is type 0 —
     /// "unspecified", which no encoder emits. So its presence is an
     /// unambiguous HEVC marker. Conversely, an H.264 SPS/PPS first byte is
-    /// 0x67/0x68, which in HEVC bit layout is type 51/52 — reserved
-    /// (`RSV_IRAP_VCL`-adjacent range), never emitted by any encoder — so
+    /// 0x67/0x68, which in HEVC bit layout is type 51/52 — in the 48-63
+    /// "unspecified" range, never emitted by any encoder — so
     /// their presence is an unambiguous H.264 marker. Detecting from the
     /// bitstream (rather than trusting the negotiated value) is what lets a
     /// rotation rebuild change codec mid-session without a control message,

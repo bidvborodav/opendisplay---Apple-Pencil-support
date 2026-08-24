@@ -629,8 +629,6 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     private func startCapture(display: SCDisplay, pixelsWide: Int, pixelsHigh: Int) async throws {
-        negotiatedCodec = selectCodec(captureWidth: pixelsWide)
-
         let filter = SCContentFilter(display: display, excludingWindows: [])
 
         let config = SCStreamConfiguration()
@@ -651,6 +649,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         config.showsCursor = !localCursor
 
         invalidateCapturePipeline(discardingLastFrame: true)
+        negotiatedCodec = selectCodec(captureWidth: pixelsWide)
         let generation = captureGenerationNow
         try setupEncoder(width: pixelsWide, height: pixelsHigh)
 
