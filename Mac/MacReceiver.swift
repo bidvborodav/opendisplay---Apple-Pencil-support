@@ -61,6 +61,7 @@ final class ReceiverController: ObservableObject {
             .removeDuplicates()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] streaming in
+                Log.info("streaming -> \(streaming) (window: \(self?.window == nil ? "nil" : "exists"))")
                 self?.streaming = streaming
                 if streaming { self?.showWindow() } else { self?.closeWindow() }
             }
@@ -125,7 +126,10 @@ final class ReceiverController: ObservableObject {
     /// Bring the video window (back) up — also bound to the panel button for
     /// when the user closed the window while the stream keeps running.
     func showWindow() {
-        guard let receiver, streaming || window != nil else { return }
+        guard let receiver, streaming || window != nil else {
+            Log.info("showWindow: guard failed (receiver: \(receiver != nil), streaming: \(streaming), window: \(window != nil))")
+            return
+        }
         if window == nil {
             let w = NSWindow(contentRect: initialContentRect(video: receiver.videoSize),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -136,12 +140,25 @@ final class ReceiverController: ObservableObject {
             w.collectionBehavior.insert(.fullScreenPrimary)
             w.center()
             window = w
+            Log.info("showWindow: created window, frame=\(w.frame)")
         }
         // Resizes keep the stream's shape; re-set on every show because a
         // reconnect can arrive with new dimensions in the same window.
         if receiver.videoSize != .zero { window?.contentAspectRatio = receiver.videoSize }
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // The MenuBarExtra panel (.menuBarExtraStyle(.window)) is still
+        // releasing focus when this fires from its "Show Window" button —
+        // activating synchronously loses that race and the window never
+        // comes forward. Defer to the next run loop turn, after it's gone.
+        DispatchQueue.main.async { [weak self] in
+            NSApp.activate(ignoringOtherApps: true)
+            self?.window?.makeKeyAndOrderFront(nil)
+            if let w = self?.window {
+                Log.info("showWindow: after activate — isVisible=\(w.isVisible) isKeyWindow=\(w.isKeyWindow) "
+                         + "isOnActiveSpace=\(w.isOnActiveSpace) occlusionState=\(w.occlusionState.contains(.visible)) "
+                         + "activationPolicy=\(NSApp.activationPolicy().rawValue) frontmost=\(NSApp.isActive) "
+                         + "frame=\(w.frame) content=\(w.contentView?.frame ?? .zero)")
+            }
+        }
     }
 
     private func closeWindow() {
@@ -337,11 +354,25 @@ struct ReceiverPerfOverlay: View {
     }
 }
 
-/// Full-bleed, non-interactive layer above the video. Subclassed only so the
-/// blank-cursor rect covers the HUD area too.
+/// Full-bleed, non-interactive layer above the video. Subclassed so the
+/// blank-cursor rect covers the HUD area too, and so the HUD cannot size the
+/// window.
 private final class OverlayHostingView: NSHostingView<ReceiverPerfOverlay> {
     required init(rootView: ReceiverPerfOverlay) {
         super.init(rootView: rootView)
+        // NSHostingView defaults to `.standardBounds`, which installs real
+        // min/max NSLayoutConstraints from the SwiftUI content's size. Pinned
+        // to all four edges of the video view, those clamped the window: with
+        // the HUD on it could not grow past the HUD, and with the HUD off the
+        // content is an empty `if` — min == max == zero — so the window
+        // collapsed and never appeared at all.
+        sizingOptions = []
+    }
+
+    /// Belt and braces alongside `sizingOptions` above: the HUD is an overlay,
+    /// so it must never publish a size the video view has to honour.
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
     }
 
     @MainActor required dynamic init?(coder: NSCoder) {
