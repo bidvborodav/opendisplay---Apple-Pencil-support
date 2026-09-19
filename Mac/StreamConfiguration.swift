@@ -22,6 +22,12 @@ enum StreamQuality: String, CaseIterable {
         }
     }
 
+    /// HEVC holds comparable quality at a lower rate — the point of offering
+    /// it over WiFi. A starting point to tune from live measurements.
+    func bitrate(for codec: String) -> Int {
+        codec == VideoStreamConfiguration.hevcCodec ? bitrate * 6 / 10 : bitrate
+    }
+
     var label: String {
         switch self {
         case .best: return "Best"
@@ -44,11 +50,12 @@ struct PixelSize: Equatable {
     let height: Int
 }
 
-/// One fully validated operating point for the current H.264 pipeline.
+/// One fully validated operating point for the current video pipeline.
 /// Every capture/recovery path builds this through `make`, so dimensions and
 /// frame rate cannot drift apart after a rotation or ScreenCaptureKit restart.
-struct H264StreamConfiguration: Equatable {
-    static let codec = "h264"
+struct VideoStreamConfiguration: Equatable {
+    static let h264Codec = "h264"
+    static let hevcCodec = "hevc"
     static let defaultFramesPerSecond = 60
     // H.264 High@L5.2 MaxFS and MaxMBPS. Keeping these as codec constraints,
     // rather than a model/display special case, is what makes 5K and future
@@ -58,6 +65,7 @@ struct H264StreamConfiguration: Equatable {
     // requested raster × rate crosses this boundary (issue #271).
     static let maxMacroblocksPerSecond = 2_073_600
 
+    let codec: String
     let encodedSize: PixelSize
     let bitrate: Int
     let framesPerSecond: Int
@@ -72,21 +80,27 @@ struct H264StreamConfiguration: Equatable {
             case .invalidSource:
                 return "The display reported an invalid video size."
             case .noCompatibleCodec:
-                return "The receiver does not support H.264 video."
+                return "The receiver does not support a video codec this Mac can send."
             case .noCompatibleConfiguration:
-                return "The receiver did not advertise a usable H.264 video configuration."
+                return "The receiver did not advertise a usable video configuration."
             }
         }
     }
 
+    /// `codec` is what the sender wants to encode. Anything but H.264 needs an
+    /// affirmative offer in `receiverCapabilities`; the legacy ceiling and the
+    /// H.264 level limits only ever apply to H.264.
     static func make(source: PixelSize,
                      quality: StreamQuality,
+                     codec: String = h264Codec,
                      legacyCeiling: PixelSize? = nil,
                      receiverCapabilities: [VideoCapability]? = nil,
                      displayMaxFrameRate: Int? = nil,
                      requestedFramesPerSecond: Int = defaultFramesPerSecond) throws -> Self {
         guard source.width > 0, source.height > 0 else { throw SelectionError.invalidSource }
 
+        let isH264 = codec == h264Codec
+        let legacyCeiling = isH264 ? legacyCeiling : nil
         let scaled = PixelSize(
             width: even(Int(Double(source.width) * quality.scale)),
             height: even(Int(Double(source.height) * quality.scale)))
@@ -96,16 +110,17 @@ struct H264StreamConfiguration: Equatable {
 
         // Absence is the legacy H.264 contract. When capabilities are present,
         // each matching entry is an alternative joint constraint set.
-        let h264Capabilities: [VideoCapability?]
+        let offered: [VideoCapability?]
         if let receiverCapabilities {
             let matches = receiverCapabilities.filter { $0.codec.lowercased() == codec }
             guard !matches.isEmpty else { throw SelectionError.noCompatibleCodec }
-            h264Capabilities = matches.map(Optional.some)
+            offered = matches.map(Optional.some)
         } else {
-            h264Capabilities = [nil]
+            guard isH264 else { throw SelectionError.noCompatibleCodec }
+            offered = [nil]
         }
 
-        let candidates = h264Capabilities.compactMap { capability -> Self? in
+        let candidates = offered.compactMap { capability -> Self? in
             if let ceiling = legacyCeiling,
                ceiling.width < 2 || ceiling.height < 2 {
                 return nil
@@ -122,7 +137,7 @@ struct H264StreamConfiguration: Equatable {
                 size = fit(size, maxWidth: capability.maxWidth,
                            maxHeight: capability.maxHeight)
             }
-            size = fitH264LevelFrame(size)
+            if isH264 { size = fitH264LevelFrame(size) }
 
             // Prefer detail and lower the rate first. If even one frame would
             // exceed the advertised throughput, reduce the raster as well.
@@ -144,10 +159,12 @@ struct H264StreamConfiguration: Equatable {
                 fps = min(fps, pixelsPerSecond / pixels)
             }
             guard fps > 0 else { return nil }
-            fps = safeH264FrameRate(width: size.width, height: size.height,
-                                    requested: fps)
-            return Self(encodedSize: size, bitrate: quality.bitrate,
-                        framesPerSecond: fps)
+            if isH264 {
+                fps = safeH264FrameRate(width: size.width, height: size.height,
+                                        requested: fps)
+            }
+            return Self(codec: codec, encodedSize: size,
+                        bitrate: quality.bitrate(for: codec), framesPerSecond: fps)
         }
 
         // Prefer the most detailed valid receiver constraint set, then the

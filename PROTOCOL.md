@@ -170,7 +170,8 @@ control data to route it to the video path).
 
 ## 5. Video
 
-The video stream is **H.264 Annex B**, one *access unit* (one encoded
+The video stream is **H.264 Annex B** unless `streamConfig` (6.5) announces
+`"hevc"`, in which case it is **HEVC Annex B**. One *access unit* (one encoded
 picture) per wire frame.
 
 ### 5.1 Frame layout
@@ -192,7 +193,7 @@ picture) per wire frame.
   only. (A receiver that also handles 3-byte codes works today by accident;
   do not rely on it in either direction.)
 * **Keyframes carry their parameter sets.** Every IDR frame MUST be
-  prefixed with the current SPS and PPS NALUs. Non-keyframes carry only
+  prefixed with the current SPS and PPS NALUs (HEVC: VPS, SPS and PPS). Non-keyframes carry only
   slice data (plus optional SEI, which receivers MAY skip).
 * All slices of one picture MUST travel in one wire frame; receivers SHOULD
   decode each wire frame as one sample.
@@ -492,7 +493,7 @@ instead of a silent failure.
 
 **`streamConfig`** announces the sender's selected video configuration before
 the first video frame and again after a reconnect or stream reconfiguration.
-`codec` is a lowercase token (`"h264"` today); `width` and `height` are encoded
+`codec` is a lowercase token (`"h264"` or `"hevc"`); `width` and `height` are encoded
 pixels; `framesPerSecond` is the maximum submission rate. Receivers MUST ignore
 unknown fields. A receiver that gets video without `streamConfig` MUST assume
 the legacy H.264 stream. A sender MUST NOT select a non-H.264 codec unless the
@@ -515,17 +516,25 @@ be freely combined. Unknown codecs and fields MUST be ignored. The sender
 intersects a receiver entry with its own encoder constraints and the requested
 desktop/quality policy, then reports the result with `streamConfig`.
 
-The official receiver currently advertises H.264 only. This structure makes a
-future codec additive without changing the meaning of panel dimensions or
-assuming support from a peer that merely ignored an unknown field.
+The official receivers advertise H.264. The Mac receiver additionally
+advertises `"hevc"` while its user setting is on and hardware HEVC decode is
+available; toggling it re-sends `hello`, and the sender reselects (HEVC when
+offered, falling back to H.264 if its encoder cannot start) and announces the
+result with `streamConfig`. HEVC uses the receiver's `hevc` entry only. This
+structure keeps a new codec additive without changing the meaning of panel
+dimensions or assuming support from a peer that merely ignored an unknown
+field.
 
 The current H.264 sender also enforces the High@L5.2 frame-size and
 macroblock-rate limits locally. For a 16:9 5K source that codec rule selects
-4096×2304 at 55 FPS; it is not a receiver-model or 5K-iMac exception. A future
-codec supplies its own encoder constraints while using the same capability
-intersection and `streamConfig` announcement.
+4096×2304 at 55 FPS; it is not a receiver-model or 5K-iMac exception. HEVC
+is not bound by that rule; it is limited only by the receiver's `hevc` entry.
+Any further codec supplies its own encoder constraints while using the same
+capability intersection and `streamConfig` announcement.
 
-`hello.maxEncodeWide` / `maxEncodeHigh` is the legacy H.264 decode ceiling:
+`hello.maxEncodeWide` / `maxEncodeHigh` is the legacy H.264 decode ceiling
+(it does not limit HEVC — an HEVC receiver states its limits in its `hevc`
+`videoCaps` entry):
 
 `hello.pixelsWide/High` sets the desktop size, and without further
 information it also sets the stream size — but a big panel says nothing

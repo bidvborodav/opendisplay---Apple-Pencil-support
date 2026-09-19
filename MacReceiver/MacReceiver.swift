@@ -14,6 +14,7 @@ import AVFoundation
 import Combine
 import IOKit.pwr_mgt
 import SwiftUI
+import VideoToolbox
 
 @MainActor
 final class ReceiverController: ObservableObject {
@@ -38,6 +39,9 @@ final class ReceiverController: ObservableObject {
 
     private var fallbackName: String { Host.current().localizedName ?? "Mac" }
 
+    private static let maxDecodeWide = 4096
+    private static let maxDecodeHigh = 2304
+
     func start() {
         guard receiver == nil else { return }
         // Legacy senders understand only this rectangle; new senders also
@@ -49,10 +53,11 @@ final class ReceiverController: ObservableObject {
         let receiver = StreamReceiver(displayLayer: AVSampleBufferDisplayLayer(),
                                       deviceKind: "Mac",
                                       fallbackServiceName: fallbackName,
-                                      maxEncodeWide: 4096, maxEncodeHigh: 2304)
+                                      maxEncodeWide: Self.maxDecodeWide, maxEncodeHigh: Self.maxDecodeHigh)
         let saved = UserDefaults.standard.string(forKey: "receiverName")
         receiver.serviceName = (saved?.isEmpty == false) ? saved! : fallbackName
         announcePanel(to: receiver)
+        receiver.setAdvertisesHEVC(Self.hevcEnabled)
         self.receiver = receiver
         receiver.start(port: 9000)
 
@@ -129,6 +134,18 @@ final class ReceiverController: ObservableObject {
         Log.info("receiver mode stopped")
     }
 
+    /// HEVC needs hardware decode to hold frame rate, so the setting is inert
+    /// on a Mac without it (the panel disables the toggle there).
+    static let hevcDecodeSupported = VTIsHardwareDecodeSupported(kCMVideoCodecType_HEVC)
+    private static var hevcEnabled: Bool {
+        hevcDecodeSupported && UserDefaults.standard.bool(forKey: "receiverHEVC")
+    }
+
+    /// Re-offer the codec set from the panel toggle; the sender switches live.
+    func setHEVCEnabled(_ enabled: Bool) {
+        receiver?.setAdvertisesHEVC(enabled && Self.hevcDecodeSupported)
+    }
+
     /// Re-published name from the panel's text field. Empty falls back to the
     /// computer name (mirrors the iOS Settings behavior).
     func setAdvertisedName(_ name: String) {
@@ -153,8 +170,9 @@ final class ReceiverController: ObservableObject {
     /// points and comically large UI. Announce the panel's *point* size at
     /// 2x instead: the sender's display then has the same point geometry as
     /// the panel and the receiver scales the stream down 2:1 on the way in.
-    /// Costs encode bandwidth (the quality presets scale capture down
-    /// anyway), buys a correct-looking desktop.
+    /// The stream ceiling is then the panel's real pixels (1x): the desktop
+    /// keeps its @2x geometry but the sender encodes no more pixels than this
+    /// panel can show, instead of a 2x stream that is scaled down here.
     private func announcePanel(to receiver: StreamReceiver) {
         guard let screen = NSScreen.screens.first else { return }
         let scale = max(screen.backingScaleFactor, 2)
@@ -169,6 +187,9 @@ final class ReceiverController: ObservableObject {
         if screen.backingScaleFactor < 2 {
             Log.info("non-Retina panel (\(screen.backingScaleFactor)x) — announcing points at 2x")
         }
+        receiver.setEncodeCeiling(
+            wide: min(Self.maxDecodeWide, Int(screen.frame.width * screen.backingScaleFactor)),
+            high: min(Self.maxDecodeHigh, Int(height * screen.backingScaleFactor)))
         receiver.setPanel(pixelsWide: Int(screen.frame.width * scale),
                           pixelsHigh: Int(height * scale),
                           scale: Double(scale))

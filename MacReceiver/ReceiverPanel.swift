@@ -7,6 +7,7 @@ import SwiftUI
 struct ReceiverSections: View {
     @ObservedObject var controller: ReceiverController
     @AppStorage("showAnalytics") private var showAnalytics = false
+    @AppStorage("receiverHEVC") private var useHEVC = false
 
     var body: some View {
         // The receiver exists only while receiver mode is on; observed in a
@@ -21,6 +22,17 @@ struct ReceiverSections: View {
             Text("Name")
         } footer: {
             Text("How this Mac appears in the other Mac's Devices list.")
+        }
+
+        Section {
+            Toggle("Use HEVC video (experimental)", isOn: $useHEVC)
+                .disabled(!ReceiverController.hevcDecodeSupported)
+                // The single-value onChange: the two-value form is macOS 14.
+                .onChange(of: useHEVC, perform: { controller.setHEVCEnabled($0) })
+        } footer: {
+            Text(ReceiverController.hevcDecodeSupported
+                 ? "Asks the sending Mac for a smaller, sharper stream — helpful over WiFi. It switches live; turn it off if the picture stutters."
+                 : "This Mac can't decode HEVC in hardware.")
         }
 
         Section {

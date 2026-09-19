@@ -310,7 +310,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // Selection and pacing cross the async capture setup task, the serial SCK
     // queue and VideoToolbox callbacks. Keep both under pipelineLock so a
     // reconfiguration cannot race a frame admission or announcement.
-    private var activeStreamConfiguration: H264StreamConfiguration?
+    private var activeStreamConfiguration: VideoStreamConfiguration?
     private var frameRateLimiter = FrameRateLimiter(framesPerSecond: 60)
 
     private var framesSent = 0
@@ -833,16 +833,26 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         } else {
             legacyCeiling = nil
         }
-        let selected = try H264StreamConfiguration.make(
-            source: PixelSize(width: sourcePixelsWide, height: sourcePixelsHigh),
-            quality: quality,
-            legacyCeiling: legacyCeiling,
-            receiverCapabilities: info.videoCaps,
-            displayMaxFrameRate: info.displayMaxFrameRate)
-        let pixelsWide = selected.encodedSize.width
-        let pixelsHigh = selected.encodedSize.height
+        func select(_ codec: String) throws -> VideoStreamConfiguration {
+            try VideoStreamConfiguration.make(
+                source: PixelSize(width: sourcePixelsWide, height: sourcePixelsHigh),
+                quality: quality,
+                codec: codec,
+                legacyCeiling: legacyCeiling,
+                receiverCapabilities: info.videoCaps,
+                displayMaxFrameRate: info.displayMaxFrameRate)
+        }
+        // HEVC only on an affirmative offer (PROTOCOL.md 6.5); any failure to
+        // select or start it keeps the session on H.264.
+        var chosen = try (try? select(VideoStreamConfiguration.hevcCodec))
+            ?? select(VideoStreamConfiguration.h264Codec)
+        var pixelsWide = chosen.encodedSize.width
+        var pixelsHigh = chosen.encodedSize.height
         let sourceDescription = "\(sourcePixelsWide)x\(sourcePixelsHigh)"
-        Log.info("stream selected: H.264 \(pixelsWide)x\(pixelsHigh) @\(selected.framesPerSecond)fps from \(sourceDescription) quality=\(quality.rawValue)")
+        func logSelection() {
+            Log.info("stream selected: \(chosen.codec.uppercased()) \(pixelsWide)x\(pixelsHigh) @\(chosen.framesPerSecond)fps from \(sourceDescription) quality=\(quality.rawValue)")
+        }
+        logSelection()
 
         let filter = SCContentFilter(display: display, excludingWindows: [])
 
@@ -867,7 +877,19 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         guard !stopped else { throw CancellationError() }
         invalidateCapturePipeline(discardingLastFrame: true)
         let generation = captureGenerationNow
-        try setupEncoder(selected)
+        do {
+            try setupEncoder(chosen)
+        } catch where chosen.codec == VideoStreamConfiguration.hevcCodec {
+            Log.info("HEVC encoder unavailable (\(error.localizedDescription)) — falling back to H.264")
+            chosen = try select(VideoStreamConfiguration.h264Codec)
+            pixelsWide = chosen.encodedSize.width
+            pixelsHigh = chosen.encodedSize.height
+            config.width = pixelsWide
+            config.height = pixelsHigh
+            logSelection()
+            try setupEncoder(chosen)
+        }
+        let selected = chosen
         setActiveStreamConfiguration(selected)
         // `queue` is also the SCK sample queue. Enqueue the selection before
         // capture starts so a new receiver sees it before the first video frame.
@@ -2122,15 +2144,23 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     /// Create the compression session into `encoder`, optionally requiring an
     /// encoder that supports low-latency rate control.
-    private func createCompressionSession(width: Int, height: Int, lowLatency: Bool) -> OSStatus {
-        let spec: CFDictionary? = lowLatency
-            ? [kVTVideoEncoderSpecification_EnableLowLatencyRateControl: kCFBooleanTrue] as CFDictionary
-            : nil
+    private func createCompressionSession(width: Int, height: Int,
+                                          codec: String, lowLatency: Bool) -> OSStatus {
+        let isHEVC = codec == VideoStreamConfiguration.hevcCodec
+        var spec: [CFString: Any] = [:]
+        if lowLatency {
+            spec[kVTVideoEncoderSpecification_EnableLowLatencyRateControl] = kCFBooleanTrue
+        }
+        // A software HEVC encoder cannot hold 60 fps: fail creation instead so
+        // the caller falls back to H.264.
+        if isHEVC {
+            spec[kVTVideoEncoderSpecification_RequireHardwareAcceleratedVideoEncoder] = kCFBooleanTrue
+        }
         return VTCompressionSessionCreate(
             allocator: nil,
             width: Int32(width), height: Int32(height),
-            codecType: kCMVideoCodecType_H264,
-            encoderSpecification: spec,
+            codecType: isHEVC ? kCMVideoCodecType_HEVC : kCMVideoCodecType_H264,
+            encoderSpecification: spec.isEmpty ? nil : spec as CFDictionary,
             imageBufferAttributes: nil,
             compressedDataAllocator: nil,
             outputCallback: nil,
@@ -2139,7 +2169,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         )
     }
 
-    private func setupEncoder(_ configuration: H264StreamConfiguration) throws {
+    private func setupEncoder(_ configuration: VideoStreamConfiguration) throws {
         let width = configuration.encodedSize.width
         let height = configuration.encodedSize.height
         // Low-latency rate control: the hardware encoder emits every frame
@@ -2157,11 +2187,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // prevents. Measured on Apple silicon at a paced 60fps: 5.3ms mean
         // submit→emit without the spec vs 6.1ms with it, 1 frame held either
         // way. (Overfeeding it at ~320fps does queue ~8 frames, hence the cap.)
-        var status = createCompressionSession(width: width, height: height, lowLatency: lowLatency)
+        var status = createCompressionSession(width: width, height: height,
+                                              codec: configuration.codec, lowLatency: lowLatency)
         var usedFallback = false
         if encoder == nil, lowLatency {
             Log.info("VTCompressionSessionCreate failed with low-latency rate control (status \(status)) — retrying without an encoder specification")
-            status = createCompressionSession(width: width, height: height, lowLatency: false)
+            status = createCompressionSession(width: width, height: height,
+                                              codec: configuration.codec, lowLatency: false)
             usedFallback = true
         }
         guard let encoder else {
@@ -2177,7 +2209,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // Low-latency settings: real-time, no B-frames, periodic keyframes.
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_RealTime, value: kCFBooleanTrue)
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_AllowFrameReordering, value: kCFBooleanFalse)
-        VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_ProfileLevel, value: kVTProfileLevel_H264_High_AutoLevel)
+        VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_ProfileLevel,
+                             value: configuration.codec == VideoStreamConfiguration.hevcCodec
+                                 ? kVTProfileLevel_HEVC_Main_AutoLevel
+                                 : kVTProfileLevel_H264_High_AutoLevel)
         // No periodic IDRs: each one is a bitrate spike → transmit-time hiccup.
         // TCP never loses data, and we force a keyframe on reconnect/drop.
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_MaxKeyFrameInterval, value: 3600 as CFNumber)
@@ -2189,7 +2224,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                              value: configuration.framesPerSecond as CFNumber)
         VTSessionSetProperty(encoder, key: kVTCompressionPropertyKey_PrioritizeEncodingSpeedOverQuality, value: kCFBooleanTrue)
         VTCompressionSessionPrepareToEncodeFrames(encoder)
-        Log.info("encoder ready: \(width)x\(height) H.264 \(configuration.bitrate / 1_000_000)Mbps @\(configuration.framesPerSecond)fps quality=\(quality.rawValue) lowLatencyRC=\(lowLatency && !usedFallback)\(usedFallback ? " (fallback)" : "")")
+        Log.info("encoder ready: \(width)x\(height) \(configuration.codec.uppercased()) \(configuration.bitrate / 1_000_000)Mbps @\(configuration.framesPerSecond)fps quality=\(quality.rawValue) lowLatencyRC=\(lowLatency && !usedFallback)\(usedFallback ? " (fallback)" : "")")
     }
 
     // MARK: - Capture callback
@@ -2445,7 +2480,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         Log.info("unparseable control message (\(report.detail) bytes, \(report.count) since last report)")
     }
 
-    // MARK: - H.264 -> Annex B
+    // MARK: - H.264 / HEVC -> Annex B
 
     private func annexB(from sample: CMSampleBuffer) -> Data? {
         guard let block = CMSampleBufferGetDataBuffer(sample) else { return nil }
@@ -2456,17 +2491,25 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 dataPointerOut: &ptr) == noErr, let ptr else { return nil }
 
         var out = Data(capacity: total + 128)
-        // On keyframes, prepend SPS/PPS (they live in the format description).
+        // On keyframes, prepend the parameter sets (they live in the format
+        // description): SPS/PPS for H.264, VPS/SPS/PPS for HEVC.
         if isKeyframe(sample), let fmt = CMSampleBufferGetFormatDescription(sample) {
-            for i in 0..<2 {           // index 0 = SPS, 1 = PPS
+            let isHEVC = CMFormatDescriptionGetMediaSubType(fmt) == kCMVideoCodecType_HEVC
+            for i in 0..<(isHEVC ? 3 : 2) {
                 var psPtr: UnsafePointer<UInt8>?
                 var psLen = 0
-                if CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+                let status = isHEVC
+                    ? CMVideoFormatDescriptionGetHEVCParameterSetAtIndex(
                         fmt, parameterSetIndex: i,
                         parameterSetPointerOut: &psPtr,
                         parameterSetSizeOut: &psLen,
-                        parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil) == noErr,
-                   let psPtr {
+                        parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
+                    : CMVideoFormatDescriptionGetH264ParameterSetAtIndex(
+                        fmt, parameterSetIndex: i,
+                        parameterSetPointerOut: &psPtr,
+                        parameterSetSizeOut: &psLen,
+                        parameterSetCountOut: nil, nalUnitHeaderLengthOut: nil)
+                if status == noErr, let psPtr {
                     out.append(contentsOf: startCode)
                     out.append(Data(bytes: psPtr, count: psLen))
                 }
@@ -2508,11 +2551,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     /// Announce the operating point before video. Legacy receivers ignore the
     /// unknown control type and continue decoding the unchanged H.264 stream.
-    private func sendStreamConfiguration(_ configuration: H264StreamConfiguration,
+    private func sendStreamConfiguration(_ configuration: VideoStreamConfiguration,
                                          on readyConnection: NWConnection? = nil) {
         let selected: [String: Any] = [
             "type": WireMessage.streamConfig,
-            "codec": H264StreamConfiguration.codec,
+            "codec": configuration.codec,
             "width": configuration.encodedSize.width,
             "height": configuration.encodedSize.height,
             "framesPerSecond": configuration.framesPerSecond,
@@ -2609,13 +2652,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         await MainActor.run { onStatus?(text) }
     }
 
-    private var activeStreamConfigurationSnapshot: H264StreamConfiguration? {
+    private var activeStreamConfigurationSnapshot: VideoStreamConfiguration? {
         pipelineLock.lock()
         defer { pipelineLock.unlock() }
         return activeStreamConfiguration
     }
 
-    private func setActiveStreamConfiguration(_ configuration: H264StreamConfiguration) {
+    private func setActiveStreamConfiguration(_ configuration: VideoStreamConfiguration) {
         pipelineLock.lock()
         activeStreamConfiguration = configuration
         frameRateLimiter = FrameRateLimiter(framesPerSecond: configuration.framesPerSecond)

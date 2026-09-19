@@ -117,6 +117,13 @@ final class StreamReceiver: ObservableObject {
     private var formatDesc: CMVideoFormatDescription?
     private var sps: Data?
     private var pps: Data?
+    private var vps: Data?            // HEVC only
+    /// Codec of the incoming stream: H.264 until a `streamConfig` says otherwise
+    /// (old senders never announce one). Confined to `queue`, like the video path.
+    private var streamCodec = "h264"
+    /// Whether hello offers HEVC (PROTOCOL.md 6.5) — off unless the platform
+    /// layer enables it, so the offer is always a deliberate opt-in.
+    private var advertisesHEVC = false
 
     // Liveness: the Mac streams video and pings every 2s; if nothing arrives
     // for 5s the connection is half-open (Mac killed, tunnel died) — drop it
@@ -224,8 +231,8 @@ final class StreamReceiver: ObservableObject {
     // Decode ceiling advertised in hello (PROTOCOL.md 6.5): the largest
     // stream this machine can actually sustain, which a big panel says
     // nothing about. nil = advertise nothing (sender streams full size).
-    private let maxEncodeWide: Int?
-    private let maxEncodeHigh: Int?
+    private var maxEncodeWide: Int?
+    private var maxEncodeHigh: Int?
     /// Decoder throughput ceiling advertised in `hello.videoCaps`
     /// (PROTOCOL.md 6.5). The sender keeps the raster and lowers the frame
     /// rate to stay under it. nil = advertise none.
@@ -296,6 +303,22 @@ final class StreamReceiver: ObservableObject {
         devicePixelsWide = w
         devicePixelsHigh = h
         Log.info("panel changed -> \(w)x\(h) @\(scale)x")
+        if let connection { sendHello(on: connection) }
+    }
+
+    /// Replace the decode ceiling (PROTOCOL.md 6.5). Re-sends hello if connected.
+    func setEncodeCeiling(wide: Int, high: Int) {
+        guard wide != maxEncodeWide || high != maxEncodeHigh else { return }
+        maxEncodeWide = wide
+        maxEncodeHigh = high
+        if let connection { sendHello(on: connection) }
+    }
+
+    /// Offer (or stop offering) HEVC in hello. Re-sends hello if connected, so
+    /// the sender reselects the codec without a reconnect.
+    func setAdvertisesHEVC(_ enabled: Bool) {
+        guard enabled != advertisesHEVC else { return }
+        advertisesHEVC = enabled
         if let connection { sendHello(on: connection) }
     }
 
@@ -815,14 +838,22 @@ final class StreamReceiver: ObservableObject {
             // operating point so future codecs never have to be guessed from
             // the first binary frame.
             let codec = (obj["codec"] as? String)?.lowercased() ?? "h264"
-            guard codec == "h264" else {
+            guard codec == "h264" || (codec == "hevc" && advertisesHEVC) else {
                 Log.info("unsupported stream codec selected: \(codec)")
                 return
+            }
+            if codec != streamCodec {
+                // New codec, new parameter sets: never mix them across a switch.
+                streamCodec = codec
+                vps = nil
+                sps = nil
+                pps = nil
+                formatDesc = nil
             }
             let width = obj["width"] as? Int ?? 0
             let height = obj["height"] as? Int ?? 0
             let fps = obj["framesPerSecond"] as? Int ?? 0
-            Log.info("stream configuration: H.264 \(width)x\(height) @\(fps)fps")
+            Log.info("stream configuration: \(codec.uppercased()) \(width)x\(height) @\(fps)fps")
         case WireMessage.updateRequired:
             // The Mac refuses this pairing until we update from the App Store.
             let message = obj["message"] as? String
@@ -858,8 +889,10 @@ final class StreamReceiver: ObservableObject {
     private func resetStreamState() {
         buffer.removeAll(keepingCapacity: true)
         formatDesc = nil
+        vps = nil
         sps = nil
         pps = nil
+        streamCodec = "h264"
         lastFrameAt = nil
         frameIntervals.removeAll()
         decodeFlushes = 0
@@ -897,7 +930,15 @@ final class StreamReceiver: ObservableObject {
             h264["maxHeight"] = maxEncodeHigh
         }
         if let maxPixelsPerSecond { h264["maxPixelsPerSecond"] = maxPixelsPerSecond }
-        hello["videoCaps"] = [h264]
+        var caps = [h264]
+        if advertisesHEVC {
+            // Same rectangle as H.264; a sender reads only the entry of the
+            // codec it selects.
+            var hevc = h264
+            hevc["codec"] = "hevc"
+            caps.append(hevc)
+        }
+        hello["videoCaps"] = caps
         // Additive capability: only offered while the UDP listener is bound,
         // so a sender never dials a port nobody answers on.
         let announcesCursorPort = includeCursorPort && cursorListenerReady
@@ -1105,60 +1146,80 @@ final class StreamReceiver: ObservableObject {
             sendMs = meta["snd"] as? Double
         }
 
+        let isHEVC = streamCodec == "hevc"
         var vclNALUs: [Data] = []
         for nalu in nalus {
             guard let first = nalu.first else { continue }
-            switch first & 0x1F {
-            case 7:                                  // SPS (stream may change
+            // H.264: type in the low 5 bits (SPS 7, PPS 8, SEI 6).
+            // HEVC: type in bits 1...6 (VPS 32, SPS 33, PPS 34, SEI 39/40).
+            let type = isHEVC ? Int((first >> 1) & 0x3F) : Int(first & 0x1F)
+            switch (isHEVC, type) {
+            case (true, 32):                         // VPS
+                if vps != nalu {
+                    vps = nalu
+                    formatDesc = nil
+                }
+            case (false, 7), (true, 33):             // SPS (stream may change
                 if sps != nalu {                     //  size on rotation)
                     sps = nalu
                     formatDesc = nil
                 }
-            case 8:                                  // PPS
+            case (false, 8), (true, 34):             // PPS
                 if pps != nalu {
                     pps = nalu
                     formatDesc = nil
                 }
-            case 6: break                            // SEI — skip
+            case (false, 6), (true, 39), (true, 40): break   // SEI — skip
             default: vclNALUs.append(nalu)           // slice data
             }
         }
-        if formatDesc == nil, let sps, let pps {
+        if formatDesc == nil, let sps, let pps, !isHEVC || vps != nil {
             displayLayer.flushAndRemoveImage()   // drop the previous format's last image
-            buildFormatDescription(sps: sps, pps: pps)
+            buildFormatDescription(vps: vps, sps: sps, pps: pps)
         }
         guard !vclNALUs.isEmpty else { return }
         // All slices of one wire frame go into ONE sample buffer.
         enqueueFrame(vclNALUs, captureMs: captureMs, sendMs: sendMs)
     }
 
-    private func buildFormatDescription(sps: Data, pps: Data) {
-        sps.withUnsafeBytes { spsBuf in
-            pps.withUnsafeBytes { ppsBuf in
-                let ptrs: [UnsafePointer<UInt8>] = [
-                    spsBuf.bindMemory(to: UInt8.self).baseAddress!,
-                    ppsBuf.bindMemory(to: UInt8.self).baseAddress!
-                ]
-                let sizes = [sps.count, pps.count]
-                let status = CMVideoFormatDescriptionCreateFromH264ParameterSets(
-                    allocator: kCFAllocatorDefault,
-                    parameterSetCount: 2,
-                    parameterSetPointers: ptrs,
-                    parameterSetSizes: sizes,
-                    nalUnitHeaderLength: 4,
-                    formatDescriptionOut: &formatDesc
-                )
-                if status == noErr, let formatDesc {
-                    let dims = CMVideoFormatDescriptionGetDimensions(formatDesc)
-                    Log.info("format description built: \(dims.width)x\(dims.height)")
-                    DispatchQueue.main.async {
-                        self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
-                    }
-                    setStatus("Receiving \(dims.width)×\(dims.height)")
-                } else {
-                    Log.info("format description FAILED: \(status)")
-                }
+    /// `vps` is non-nil exactly for HEVC, whose parameter sets are VPS+SPS+PPS.
+    private func buildFormatDescription(vps: Data?, sps: Data, pps: Data) {
+        let sets = [vps, sps, pps].compactMap { $0 }
+        // Pointers into the Data buffers are only valid inside their closures,
+        // so keep private copies alive for the create call.
+        let owned = sets.map { set -> UnsafeMutablePointer<UInt8> in
+            let p = UnsafeMutablePointer<UInt8>.allocate(capacity: set.count)
+            set.copyBytes(to: p, count: set.count)
+            return p
+        }
+        defer { owned.forEach { $0.deallocate() } }
+        let ptrs = owned.map { UnsafePointer($0) }
+        let sizes = sets.map { $0.count }
+        let status = vps != nil
+            ? CMVideoFormatDescriptionCreateFromHEVCParameterSets(
+                allocator: kCFAllocatorDefault,
+                parameterSetCount: sets.count,
+                parameterSetPointers: ptrs,
+                parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4,
+                extensions: nil,
+                formatDescriptionOut: &formatDesc)
+            : CMVideoFormatDescriptionCreateFromH264ParameterSets(
+                allocator: kCFAllocatorDefault,
+                parameterSetCount: sets.count,
+                parameterSetPointers: ptrs,
+                parameterSetSizes: sizes,
+                nalUnitHeaderLength: 4,
+                formatDescriptionOut: &formatDesc)
+        if status == noErr, let formatDesc {
+            let dims = CMVideoFormatDescriptionGetDimensions(formatDesc)
+            Log.info("format description built: \(dims.width)x\(dims.height)")
+            DispatchQueue.main.async {
+                self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
             }
+            setStatus("Receiving \(dims.width)×\(dims.height)")
+        } else {
+            Log.info("format description FAILED: \(status)")
         }
     }
 
