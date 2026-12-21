@@ -419,7 +419,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // launch — the permission panel's Grant button triggers the system
         // dialog, so the request always has visible context.
         if !CGPreflightScreenCaptureAccess() {
-            await status("Screen Recording permission needed — see Permissions below")
+            await status("Screen Recording permission needed — see Permissions")
             Log.info("Screen Recording permission missing — waiting for grant via the permission panel")
             while !CGPreflightScreenCaptureAccess() {
                 try await Task.sleep(for: .seconds(2))
@@ -475,7 +475,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             // streaming works without it, so don't interrupt with a prompt —
             // the permission panel's Grant button asks when the user is ready.
             if !AXIsProcessTrusted() {
-                await status("Extending — touch input needs permission, see Permissions below")
+                await status("Extending — touch input needs permission, see Permissions")
                 // Event posting is trust-checked per-post, so it starts working
                 // the moment the user grants — poll just to log/report it.
                 while !AXIsProcessTrusted() {

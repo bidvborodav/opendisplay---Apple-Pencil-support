@@ -33,7 +33,7 @@ enum PermissionPolicy {
 
     static func guide(for kind: PermissionKind, os: OperatingSystemVersion,
                       appName: String) -> PermissionGuide {
-        // macOS 27.3 stopped prompting for these and split Accessibility.
+        // macOS 27.3 split Accessibility and is reported to stop prompting.
         let manual = (os.majorVersion, os.minorVersion) >= (27, 3)
         let pane: String
         switch kind {
@@ -55,6 +55,8 @@ enum PermissionPolicy {
             steps = "In \(pane), click +, choose \(appName), then Override System Protections "
                 + "(not Choose Apps). macOS shows a warning and asks for your password."
         }
-        return PermissionGuide(pane: pane, canPrompt: !manual, steps: steps)
+        // An entry left by another build of the app looks on but does nothing.
+        let stale = manual ? " Already listed but not working? Remove it with − and add it again." : ""
+        return PermissionGuide(pane: pane, canPrompt: !manual, steps: steps + stale)
     }
 }

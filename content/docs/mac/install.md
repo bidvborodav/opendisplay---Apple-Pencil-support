@@ -63,8 +63,8 @@ Recording or touch input is missing, the section is at the top.
 ### macOS 27.3 and later
 
 macOS 27.3 moved the permission to control your Mac from **Accessibility** to
-**System & App Protection Override**, and apps add it from System Settings
-instead of a dialog. The panel names the pane and lists the steps; **Open
+**System & App Protection Override**, and macOS may no longer show a
+permission dialog. The panel names the pane and lists the steps; **Open
 Settings** takes you there.
 
 - **Screen & System Audio Recording:** click **+**, choose OpenDisplay and
@@ -73,8 +73,8 @@ Settings** takes you there.
   **Override System Protections**. *Choose Apps* is not enough for touch
   input. macOS shows a warning and asks for your password.
 
-If the panel says a permission was allowed before and OpenDisplay is still
-listed, remove it with **−** and add it again.
+If OpenDisplay is already listed but the panel still shows the permission as
+missing, remove it with **−** and add it again.
 
 ### Earlier versions of macOS
 

@@ -1218,7 +1218,7 @@ struct ContentView: View {
                                            os: ProcessInfo.processInfo.operatingSystemVersion,
                                            appName: appName)
         let lost = state == .lost
-            ? "Allowed before, but not now. If \(appName) is still listed, remove it with − and add it again.\n"
+            ? "Allowed before, but not now.\n"
             : ""
         return permissionRow(guide.pane, granted: state == .granted,
                              help: "\(purpose)\n\(lost)\(guide.steps)",

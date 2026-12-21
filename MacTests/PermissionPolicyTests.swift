@@ -34,6 +34,12 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertFalse(guide(.accessibility, 26).steps.contains("Choose Apps"))
     }
 
+    func testStaleEntryAdviceOn27_3() {
+        for kind in [PermissionKind.screenRecording, .accessibility] {
+            XCTAssertTrue(guide(kind, 27, 3).steps.contains("Remove it with −"))
+        }
+    }
+
     func testState() {
         XCTAssertEqual(PermissionPolicy.state(granted: true, wasGranted: false), .granted)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: false), .missing)
