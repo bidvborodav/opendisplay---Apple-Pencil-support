@@ -1286,8 +1286,8 @@ struct ContentView: View {
                 granted: !controller.discovered.isEmpty,
                 uncertain: controller.discovered.isEmpty && !controller.localNetworkDenied,
                 help: controller.localNetworkDenied
-                    ? "Off for OpenDisplay on this Mac, so WiFi mode finds no devices. Allow OpenDisplay under Privacy & Security → Local Network."
-                    : "Required for WiFi mode. If no device appears in the Devices list, allow OpenDisplay under Privacy & Security → Local Network on this Mac AND on the device — and keep the OpenDisplay app open there.",
+                    ? "Off for OpenDisplay on this Mac, so WiFi mode finds no devices. Click Open Settings, then Local Network, and turn on OpenDisplay."
+                    : "Required for WiFi mode. If no device appears in the Devices list, click Open Settings, then Local Network, and turn on OpenDisplay. Allow it on the device too, and keep the app open there.",
                 anchor: "Privacy_LocalNetwork"
             )
         }
