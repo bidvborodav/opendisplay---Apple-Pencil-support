@@ -19,6 +19,16 @@ enum AppPresentation: String, CaseIterable {
 }
 
 @main
+enum Entry {
+    static func main() {
+        // Answer a permission check and leave before any app state exists.
+        if CommandLine.arguments.contains(PermissionMonitor.checkArgument) {
+            exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
+        }
+        OpenSidecarMacApp.main()
+    }
+}
+
 struct OpenSidecarMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var controller = SenderController.shared
@@ -1005,14 +1015,47 @@ final class PermissionMonitor: ObservableObject {
     func refresh() {
         // `AXIsProcessTrusted()` stays true after a revocation; a tap doesn't.
         accessibility = state(.accessibility, granted: PortalCapture.mayTap())
-        screenRecording = state(.screenRecording, granted: CGPreflightScreenCaptureAccess())
+        if CGPreflightScreenCaptureAccess() {
+            screenRecording = state(.screenRecording, granted: true)
+        } else {
+            // This process keeps reading false after a grant; a new one doesn't.
+            Task {
+                let allowed = await Self.freshProcessMayRecord()
+                screenRecording = state(.screenRecording, granted: false, liveGranted: allowed)
+            }
+        }
+    }
+
+    static let checkArgument = "--preflight-screen"
+
+    private static func freshProcessMayRecord() async -> Bool {
+        await withCheckedContinuation { continuation in
+            let check = Process()
+            check.executableURL = Bundle.main.executableURL
+            check.arguments = [checkArgument]
+            check.terminationHandler = { continuation.resume(returning: $0.terminationStatus == 0) }
+            do { try check.run() } catch { continuation.resume(returning: false) }
+        }
+    }
+
+    static func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                           configuration: configuration) { app, error in
+            DispatchQueue.main.async {
+                if app != nil { NSApp.terminate(nil) }
+                else { Log.info("Relaunch failed: \(error?.localizedDescription ?? "unknown")") }
+            }
+        }
     }
 
     /// Remembers a grant, so a later loss can be told apart from a first run.
-    private func state(_ kind: PermissionKind, granted: Bool) -> PermissionState {
+    private func state(_ kind: PermissionKind, granted: Bool,
+                       liveGranted: Bool = false) -> PermissionState {
         let key = "permissionGranted.\(kind.rawValue)"
-        if granted { UserDefaults.standard.set(true, forKey: key) }
-        return PermissionPolicy.state(granted: granted,
+        if granted || liveGranted { UserDefaults.standard.set(true, forKey: key) }
+        return PermissionPolicy.state(granted: granted, liveGranted: liveGranted,
                                       wasGranted: UserDefaults.standard.bool(forKey: key))
     }
 
@@ -1249,10 +1292,13 @@ struct ContentView: View {
                                            os: ProcessInfo.processInfo.operatingSystemVersion,
                                            appName: appName)
         let lost = state == .lost ? "Allowed before, but not now.\n" : ""
-        let help = "\(purpose)\n\(lost)\(guide.steps)"
+        let help = state == .needsRelaunch
+            ? "Allowed. Relaunch \(appName) to start using it."
+            : "\(purpose)\n\(lost)\(guide.steps)"
         return permissionRow(guide.pane, granted: state == .granted, help: help,
                              anchor: kind.anchor, request: request,
                              canPrompt: guide.canPrompt,
+                             relaunch: state == .needsRelaunch,
                              reset: { permissions.reset(kind) })
     }
 
@@ -1261,6 +1307,7 @@ struct ContentView: View {
                                help: String, anchor: String,
                                request: (() -> Void)? = nil,
                                canPrompt: Bool = true,
+                               relaunch: Bool = false,
                                reset: (() -> Void)? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: uncertain ? "questionmark.circle.fill"
@@ -1273,7 +1320,7 @@ struct ContentView: View {
                     Text(help)
                         .font(.caption)
                         .foregroundStyle(.secondary)
-                    if let reset {
+                    if let reset, !relaunch {
                         Button("Reset Entry", action: reset)
                             .buttonStyle(.link)
                             .font(.caption)
@@ -1282,7 +1329,10 @@ struct ContentView: View {
                 }
             }
             Spacer()
-            if uncertain || !granted {
+            if relaunch {
+                Button("Relaunch") { PermissionMonitor.relaunch() }
+                    .controlSize(.small)
+            } else if uncertain || !granted {
                 if let request, canPrompt {
                     Button("Grant…") { request() }
                         .controlSize(.small)

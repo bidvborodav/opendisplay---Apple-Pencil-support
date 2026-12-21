@@ -13,6 +13,8 @@ enum PermissionKind: String {
 
 enum PermissionState {
     case granted, missing
+    /// Allowed, but this process started before the grant and can't see it.
+    case needsRelaunch
     /// Granted before and not now, e.g. macOS no longer matches the old entry.
     case lost
 }
@@ -27,8 +29,9 @@ struct PermissionGuide {
 }
 
 enum PermissionPolicy {
-    static func state(granted: Bool, wasGranted: Bool) -> PermissionState {
-        granted ? .granted : wasGranted ? .lost : .missing
+    static func state(granted: Bool, liveGranted: Bool = false,
+                      wasGranted: Bool) -> PermissionState {
+        granted ? .granted : liveGranted ? .needsRelaunch : wasGranted ? .lost : .missing
     }
 
     static func guide(for kind: PermissionKind, os: OperatingSystemVersion,
