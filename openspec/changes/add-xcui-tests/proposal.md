@@ -8,7 +8,8 @@ OpenDisplay has unit tests (`MacTests/`) but nothing that launches an app and ch
 
 - XCUITest smoke tests for the three Apple apps: Mac sender, Mac receiver, iOS receiver.
 - Page Objects: selectors and actions live in one type per screen; tests only call those.
-- One command to run them locally: `pnpm test:ui` (all), or `test:ui:mac`, `test:ui:receiver`, `test:ui:ios`.
+- One command to run them locally: `pnpm test:ui` (both platforms), `test:ui:ios` (iOS Simulator) or `test:ui:mac` (macOS desktop: sender and receiver).
+- An end-to-end test: the Mac sender connects to the iOS app in the Simulator and streams to it (`pnpm test:ui:e2e`).
 - A short how-to in `CONTRIBUTING.md`.
 
 ## Capabilities

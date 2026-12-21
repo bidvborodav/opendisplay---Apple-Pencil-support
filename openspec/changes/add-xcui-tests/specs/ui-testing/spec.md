@@ -7,15 +7,19 @@ Lets a developer check what the OpenDisplay apps show on screen by running UI te
 ## ADDED Requirements
 
 ### Requirement: One-command local run
-The project SHALL run the UI tests of one app, or of all three, with a single command that needs no manual project generation.
+The project SHALL run the UI tests of one platform (iOS Simulator or macOS desktop), or of both, with a single command that needs no manual project generation.
 
-#### Scenario: Run one app
-- **WHEN** the developer runs the command for the iOS app
+#### Scenario: iOS Simulator
+- **WHEN** the developer runs the iOS command
 - **THEN** the project is generated, the app is built, its UI tests run on a simulator, and the command exits non-zero if any test fails
 
+#### Scenario: macOS desktop
+- **WHEN** the developer runs the macOS command
+- **THEN** the UI tests of the sender and of the Mac receiver run
+
 #### Scenario: Run everything
-- **WHEN** the developer runs the command without naming an app
-- **THEN** the UI tests of all three apps run
+- **WHEN** the developer runs the command without naming a platform
+- **THEN** the UI tests of both platforms run
 
 ### Requirement: Tests do not disturb the developer's setup
 UI test runs MUST NOT connect to devices, check for updates, replace the existing Debug build, end a running Debug app, or change its settings or permission grants.
@@ -38,6 +42,17 @@ Each app SHALL have a UI test that launches it and verifies its main screen.
 #### Scenario: iOS app
 - **WHEN** the iOS app is launched and Settings & Help is opened and closed
 - **THEN** the idle screen, the settings sheet and the idle screen again are shown
+
+### Requirement: End-to-end run of both apps
+The suite SHALL connect the Mac sender to the iOS app running in the Simulator and verify on both sides that a stream is up.
+
+#### Scenario: Connect and stream
+- **WHEN** the developer runs the end-to-end command, with Screen Recording granted to the test sender
+- **THEN** the sender reports one connected device, the iOS app leaves its idle screen, and disconnecting returns both to idle
+
+#### Scenario: Permission missing
+- **WHEN** the end-to-end run starts without that permission
+- **THEN** it fails with a message naming the permission and the app to grant it to
 
 ### Requirement: Unchanged CI
 Existing CI test and build commands MUST NOT start running UI tests.

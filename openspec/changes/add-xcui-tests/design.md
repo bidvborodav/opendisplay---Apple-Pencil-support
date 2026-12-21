@@ -8,9 +8,19 @@
 
 **Goals:** smoke tests, a structure that makes the next test cheap, a safe one-command run.
 
-**Non-Goals:** CI integration, Android/Linux/Windows, streaming or Apple Pencil end-to-end tests, permission-dialog automation.
+**Non-Goals:** CI integration, Android/Linux/Windows, Apple Pencil or touch input end-to-end, Mac-to-Mac streaming, permission-dialog automation.
+
+## Platform map
+
+| Platform | Apps | Schemes | Command | Tasks |
+|---|---|---|---|---|
+| iOS Simulator | iOS receiver | `UITests-iOS` | `pnpm test:ui:ios` | group 1 |
+| macOS desktop | sender, Mac receiver | `UITests-Mac`, `UITests-Receiver` | `pnpm test:ui:mac` | group 2 |
 
 ## Decisions
+
+- **End to end uses two test runs at once.** One XCUITest process drives one destination, so `tools/uitest.sh e2e` builds both, then runs the iOS test (waits for the stream, then for it to end) alongside the Mac test (connects, verifies, disconnects).
+- **Reach the Simulator by manual endpoint.** It shares the Mac's network, so `-host 127.0.0.1 -port 9000 -autostart NO` lists it as a device without auto-connecting to anything.
 
 - **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), then `UITests/{Mac,Receiver,iOS}/` with `*Screen.swift` page objects and `*UITests.swift`.
 - **Own identity for Mac test builds.** A debug-type `UITest` configuration, used only by the `UITests-*` schemes, gives sender and receiver their own bundle ID, product name and display name (`….mac.uitest`, `….mac.receiver.uitest`), set per target in `project.yml`. macOS ties permission grants and preferences to the bundle ID, so sharing the Debug ID could knock out the grants of `OpenDisplay Dev`.
@@ -19,9 +29,11 @@
 - **Query by visible text**, only inside page objects. Alternative: accessibility identifiers, which would touch app files; add them when text proves unstable.
 - **Read-only smoke tests.** They change no setting, so each run starts the same.
 - **Separate build folder** `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests`, so the app `run.sh` launches is never rebuilt. It must be outside `~/Documents`: test bundles built there have failed to load.
-- **One script**, `tools/uitest.sh [mac|receiver|ios|all]`, wrapped by pnpm scripts. iOS uses an iPad simulator, overridable with `UITEST_DESTINATION`.
+- **One script**, `tools/uitest.sh [ios|mac|all]`, wrapped by pnpm scripts. iOS uses an iPad simulator, overridable with `UITEST_DESTINATION`.
 
 ## Risks / Trade-offs
+
+- [Streaming needs Screen Recording for the test sender, granted by hand] → once per machine; without `DEVELOPMENT_TEAM` the ad hoc signature changes on rebuild, so the script gives the test app a stable requirement, as `run.sh` does.
 
 - [Mac UI tests take over the mouse and keyboard] → documented; the script says so before starting.
 - [First Mac run asks for a password to enable UI automation] → documented; not bypassed.
