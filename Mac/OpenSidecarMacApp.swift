@@ -1059,11 +1059,20 @@ final class PermissionMonitor: ObservableObject {
                                       wasGranted: UserDefaults.standard.bool(forKey: key))
     }
 
+    private var askedScreenRecording = false
+
     /// Fire the system permission dialog on demand. Opening System Settings at
     /// the same time would cover it, so the dialog's own button does that.
     func requestScreenRecording() {
-        NSApp.activate(ignoringOtherApps: true)
-        CGRequestScreenCaptureAccess()
+        // macOS shows the dialog once per launch; after that the request is
+        // silent, so go to the pane instead of doing nothing.
+        if askedScreenRecording {
+            Self.openPrivacyPane(PermissionKind.screenRecording.anchor)
+        } else {
+            askedScreenRecording = true
+            NSApp.activate(ignoringOtherApps: true)
+            CGRequestScreenCaptureAccess()
+        }
         refresh()
     }
 
@@ -1094,6 +1103,7 @@ final class PermissionMonitor: ObservableObject {
             // process; ScreenCaptureKit asks again.
             // One call only: each one without an entry can open a dialog.
             // The timer picks up the result.
+            askedScreenRecording = true
             Task { _ = try? await SCShareableContent.current }
         } else {
             Self.openPrivacyPane(kind.anchor)
