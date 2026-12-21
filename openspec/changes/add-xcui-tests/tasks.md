@@ -19,6 +19,6 @@
 ## 3. Both platforms
 
 - [x] 3.0 Add the end-to-end test (Mac sender to Mac receiver) and `pnpm test:ui:e2e`; verify it passes with a real stream
-- [ ] 3.3 Add the cable test and `pnpm test:ui:cable`; verify it passes against a second Mac over USB-C
+- [x] 3.3 Add the cable test and `pnpm test:ui:cable`; verify it passes against a second Mac over USB-C
 - [ ] 3.1 Document setup and commands in `CONTRIBUTING.md`; verify the commands run as written
 - [ ] 3.2 Verify `pnpm test:ui` passes and `xcodebuild test -scheme OpenSidecarMac` still runs unit tests only
