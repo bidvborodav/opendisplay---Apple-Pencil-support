@@ -52,12 +52,19 @@ final class SenderWindow: Screen {
     }
 
     /// The session row reads "<transport> · <status>".
-    func verifyStreaming(over transport: String = "") -> Self {
-        let streaming = text(containing: "\(transport)\(transport.isEmpty ? "" : " ")· Extending")
+    func verifyStreaming() -> Self {
+        let streaming = text(containing: "· Extending")
         XCTAssertTrue(streaming.waitForExistence(timeout: 30),
                       text(containing: "Screen Recording permission needed").exists
                           ? "Screen Recording is missing for “OpenDisplay UITest”: run pnpm test:ui:permissions"
-                          : "no stream started \(transport.isEmpty ? "" : "over \(transport)")")
+                          : "no stream started")
+        return self
+    }
+
+    /// Only the transport: a session that moved onto the cable reads
+    /// "Cable · Connected to …", not "Extending".
+    func verifyOverCable() -> Self {
+        XCTAssertTrue(text(containing: "Cable · ").waitForExistence(timeout: 10), "not on the cable")
         return self
     }
 

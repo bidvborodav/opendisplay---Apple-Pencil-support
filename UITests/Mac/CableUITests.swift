@@ -16,12 +16,12 @@ final class CableUITests: XCTestCase {
         let name = environment["OD_REMOTE_RECEIVER"] ?? ""
         try XCTSkipUnless(!name.isEmpty, "no receiver named")
         let log = environment["OD_SENDER_LOG"] ?? ""
-        /// Receiver reports, as logged by the sender, that count shown frames.
+        /// Receiver reports, logged by the sender, of frames shown over the cable.
         func reports() -> [Substring] {
             ((try? String(contentsOfFile: log, encoding: .utf8)) ?? "")
                 .split(separator: "\n")
-                .filter { $0.contains("PHONE-STATS") && $0.range(
-                    of: "\"fps\":[1-9]", options: .regularExpression) != nil }
+                .filter { $0.contains("PHONE-STATS") && $0.contains("\"transport\":\"Cable\"")
+                    && $0.range(of: "\"fps\":[1-9]", options: .regularExpression) != nil }
         }
 
         app.launchArguments = SenderWindow.testArguments + ["-mode", "extend"]
@@ -30,14 +30,14 @@ final class CableUITests: XCTestCase {
         XCTAssertTrue(sender.screenRecordingGranted,
                       "“OpenDisplay UITest” may not record the screen: run pnpm test:ui:permissions")
         let before = reports().count
-        _ = sender.connect(name).verifyStreaming(over: "Cable")
+        _ = sender.connect(name)
 
         let frames = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in reports().count > before }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [frames], timeout: 40), .completed,
-                       "the receiver reported no frames")
+                       "the receiver reported no frames over the cable")
         let report = reports().last.map(String.init) ?? ""
         XCTContext.runActivity(named: "Receiver report: \(report)") { _ in }
-        _ = sender.disconnect()
+        _ = sender.verifyOverCable().disconnect()
     }
 }
