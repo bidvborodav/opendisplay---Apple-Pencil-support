@@ -25,14 +25,25 @@ final class SenderWindow: Screen {
 
     /// Connect the row of the `-host`/`-port` endpoint, and no other device.
     func connectManual(_ endpoint: String) -> Self {
-        let row = require(window.staticTexts["Manual (\(endpoint))"])
-        let buttons = window.buttons.matching(identifier: "Connect").allElementsBoundByIndex
-        let nearest = buttons.min {
-            abs($0.frame.midY - row.frame.midY) < abs($1.frame.midY - row.frame.midY)
-        }
-        XCTAssertNotNil(nearest, "no Connect button")
-        nearest?.click()
+        require(window.staticTexts["Manual (\(endpoint))"])
+        let connect = button("Connect", inRowOf: "Manual (\(endpoint))")
+        XCTAssertNotNil(connect, "no Connect button")
+        connect?.click()
         return self
+    }
+
+    /// A granted permission has no "Grant…" button in its row.
+    var screenRecordingGranted: Bool {
+        require(window.staticTexts["Screen Recording"])
+        return button("Grant…", inRowOf: "Screen Recording") == nil
+    }
+
+    func requestScreenRecording() -> ScreenRecordingPrompt {
+        require(window.staticTexts["Screen Recording"])
+        let grant = button("Grant…", inRowOf: "Screen Recording")
+        XCTAssertNotNil(grant, "Screen Recording is already granted")
+        grant?.click()
+        return ScreenRecordingPrompt()
     }
 
     func verifyStreaming() -> Self {
@@ -49,6 +60,13 @@ final class SenderWindow: Screen {
         XCTAssertTrue(disconnectAllButton.waitForNonExistence(timeout: 10), "still connected")
         require(window.staticTexts["Idle"])
         return self
+    }
+
+    /// SwiftUI rows are flat in the tree: pick the button level with the text.
+    private func button(_ name: String, inRowOf text: String) -> XCUIElement? {
+        let y = window.staticTexts[text].frame.midY
+        return window.buttons.matching(identifier: name).allElementsBoundByIndex
+            .first { abs($0.frame.midY - y) < 20 }
     }
 
     private func text(beginningWith prefix: String) -> XCUIElement {

@@ -14,6 +14,7 @@
     "test:ui": "tools/uitest.sh",
     "test:ui:mac": "tools/uitest.sh mac",
     "test:ui:e2e": "tools/uitest.sh e2e",
+    "test:ui:permissions": "tools/uitest.sh permissions",
     "test:ui:ios": "tools/uitest.sh ios"
   },
   "dependencies": {

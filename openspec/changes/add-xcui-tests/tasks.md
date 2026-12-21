@@ -11,7 +11,9 @@
 - [x] 2.1 Add the `UITest` configuration with its own bundle IDs; verify with `xcodebuild -showBuildSettings` that the Debug and Release IDs are unchanged
 - [x] 2.2 Add the sender target, scheme, page object and test; verify `pnpm test:ui:mac` passes and the app log shows no connect attempt
 - [x] 2.3 Add the receiver target, scheme, page object and test; verify `pnpm test:ui:mac` runs both Mac apps and passes
-- [ ] 2.4 Run the Mac tests with `OpenDisplay Dev` open; verify it keeps running and keeps its permission grants
+- [x] 2.4 Run the Mac tests with `OpenDisplay Dev` open; verify it keeps running and keeps its permission grants
+
+- [x] 2.5 Add System Settings and prompt page objects, the permission tests and `pnpm test:ui:permissions`; verify both tests pass
 
 ## 3. Both platforms
 

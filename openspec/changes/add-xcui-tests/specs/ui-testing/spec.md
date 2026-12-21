@@ -54,6 +54,17 @@ The suite SHALL connect the Mac sender to the iOS app running in the Simulator a
 - **WHEN** the end-to-end run starts without that permission
 - **THEN** it fails with a message naming the permission and the app to grant it to
 
+### Requirement: Permission flow through the system UI
+On request, the suite SHALL grant Screen Recording to the test sender through the system prompt and System Settings, changing no other app's permissions.
+
+#### Scenario: Grant
+- **WHEN** the developer runs the permission command
+- **THEN** the test asks from the app, follows the prompt to System Settings, switches on the test app only, and the relaunched app shows it as granted
+
+#### Scenario: Debug app's grants
+- **WHEN** the permission command runs
+- **THEN** it reports, without changing anything, whether the Debug app is still allowed to record the screen and listed for app control
+
 ### Requirement: Unchanged CI
 Existing CI test and build commands MUST NOT start running UI tests.
 

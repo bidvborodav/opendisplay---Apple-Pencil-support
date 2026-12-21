@@ -69,7 +69,8 @@ of them at once, so every change, small or large, is held to the same bar.
 Needs Xcode, XcodeGen and `pnpm install`.
 
 ```sh
-pnpm test:ui:mac   # macOS desktop: sender and receiver
+pnpm test:ui:mac           # macOS desktop: sender and receiver
+pnpm test:ui:permissions   # system prompt and System Settings
 ```
 
 - macOS asks for your password to allow UI automation, and the tests use your
@@ -78,6 +79,15 @@ pnpm test:ui:mac   # macOS desktop: sender and receiver
   your Debug apps keep their permissions and settings.
 - Page objects (`UITests/*/*Window.swift`, `*Panel.swift`, `*Screen.swift`) hold
   every selector; tests only call them.
+
+- `test:ui:permissions` resets and grants Screen Recording for the UITest sender
+  only, and checks (without changing) what `OpenDisplay Dev` is allowed. Answer
+  the Touch ID or password dialog yourself.
+- To inspect a running app's accessibility tree without a test:
+  `tools/axtree.sh <bundle id>` (the terminal needs Accessibility access).
+- When a test fails, the result bundle holds a screen recording:
+  `xcrun xcresulttool export attachments --path <bundle>.xcresult --output-path <dir>`.
+  Bundles are in `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests/Results`.
 
 `test:ui:ios` and `test:ui:e2e` (sender streaming to the Simulator) are work in
 progress: see `openspec/changes/add-xcui-tests/tasks.md`.

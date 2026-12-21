@@ -8,7 +8,7 @@
 
 **Goals:** smoke tests, a structure that makes the next test cheap, a safe one-command run.
 
-**Non-Goals:** CI integration, Android/Linux/Windows, Apple Pencil or touch input end-to-end, Mac-to-Mac streaming, permission-dialog automation.
+**Non-Goals:** CI integration, Android/Linux/Windows, Apple Pencil or touch input end-to-end, Mac-to-Mac streaming.
 
 ## Platform map
 
@@ -18,6 +18,9 @@
 | macOS desktop | sender, Mac receiver | `UITests-Mac`, `UITests-Receiver` | `pnpm test:ui:mac` | group 2 |
 
 ## Decisions
+
+- **One test drives several apps.** Page objects for the sender, for System Settings (`<App name>_Toggle`) and for the Screen Recording prompt, which `com.apple.accessibility.universalAccessAuthWarn` owns.
+- **Permission tests run only on request**, so the other commands never change privacy settings.
 
 - **End to end uses two test runs at once.** One XCUITest process drives one destination, so `tools/uitest.sh e2e` builds both, then runs the iOS test (waits for the stream, then for it to end) alongside the Mac test (connects, verifies, disconnects).
 - **Reach the Simulator by manual endpoint.** It shares the Mac's network, so `-host 127.0.0.1 -port 9000 -autostart NO` lists it as a device without auto-connecting to anything.
@@ -37,6 +40,7 @@
 
 - [Mac UI tests take over the mouse and keyboard] → documented; the script says so before starting.
 - [First Mac run asks for a password to enable UI automation] → documented; not bypassed.
-- [The test apps are new to macOS and hold no permissions] → tests need none and click no prompt.
+- [The test apps are new to macOS and hold no permissions] → the smoke tests need none; only the permission tests click a prompt.
+- [UI automation could change another app's grant] → rows are matched by exact identifier, a prompt is clicked only when it names the test app, `tccutil reset` is always given the test bundle ID, and no password is ever typed by a test.
 - [The receiver under test advertises on the network and listens on its usual port] → quit other receivers first.
 - [The permission-guidance branch changes the sender panel] → only the sender page object may need updating.

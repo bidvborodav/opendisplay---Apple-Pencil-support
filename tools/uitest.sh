@@ -1,5 +1,6 @@
 #!/bin/zsh
-# UI tests: tools/uitest.sh [ios|mac|e2e|all]
+# UI tests: tools/uitest.sh [ios|mac|e2e|permissions|all]
+#   permissions: grants Screen Recording to the UITest sender through System Settings.
 #   ios: the iOS Simulator. mac: the sender and receiver on this desktop.
 #   e2e: the sender streams to the iOS app in the Simulator.
 # UITEST_DESTINATION overrides the iOS simulator.
@@ -82,8 +83,8 @@ e2e() {
 
 target="${1:-all}"
 case "$target" in
-  ios|mac|e2e|all) ;;
-  *) echo "usage: tools/uitest.sh [ios|mac|e2e|all]" >&2; exit 2 ;;
+  ios|mac|e2e|permissions|all) ;;
+  *) echo "usage: tools/uitest.sh [ios|mac|e2e|permissions|all]" >&2; exit 2 ;;
 esac
 
 if lsof -nP -iTCP:9000 -sTCP:LISTEN >/dev/null && [[ $target == (e2e|all) ]]; then
@@ -95,8 +96,15 @@ fi
 failed=0
 [[ $target == (ios|all) ]] && { ios || failed=1; }
 if [[ $target == (mac|all) ]]; then
-  mac_test UITests-Mac -skip-testing:OpenDisplayMacUITests/EndToEndUITests || failed=1
+  mac_test UITests-Mac -skip-testing:OpenDisplayMacUITests/EndToEndUITests \
+    -skip-testing:OpenDisplayMacUITests/PermissionsUITests || failed=1
   mac_test UITests-Receiver || failed=1
 fi
 [[ $target == (e2e|all) ]] && { e2e || failed=1; }
+if [[ $target == permissions ]]; then
+  echo "macOS asks for Touch ID or your password: answer it yourself, the test waits 2 minutes."
+  # Always with the bundle ID: without it every app would lose the permission.
+  tccutil reset ScreenCapture com.peetzweg.opensidecar.mac.uitest
+  mac_test UITests-Mac -only-testing:OpenDisplayMacUITests/PermissionsUITests || failed=1
+fi
 exit $failed
