@@ -1,0 +1,29 @@
+# Design
+
+## Context
+
+`project.yml` (XcodeGen) is the source of the Xcode project; `generate.sh` builds it. The sender is a menu bar app by default. `AGENTS.md` requires stable Debug bundle IDs and signing, because macOS ties permission grants to them.
+
+## Goals / Non-Goals
+
+**Goals:** smoke tests, a structure that makes the next test cheap, a safe one-command run.
+
+**Non-Goals:** CI integration, Android/Linux/Windows, streaming or Apple Pencil end-to-end tests, permission-dialog automation.
+
+## Decisions
+
+- **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), then `UITests/{Mac,Receiver,iOS}/` with `*Screen.swift` page objects and `*UITests.swift`.
+- **Separate schemes** (`UITests-Mac`, `UITests-Receiver`, `UITests-iOS`). Adding UI tests to `OpenSidecarMac` would make CI run them.
+- **Launch arguments instead of test hooks.** `UserDefaults` reads them without any app change: sender `-presentation dock -autostart NO -SUEnableAutomaticChecks NO`; receiver `-SUEnableAutomaticChecks NO`; iOS `-onboardingDismissed YES`. Dock mode gives a normal window, avoiding menu bar automation.
+- **Query by visible text**, only inside page objects. Alternative: accessibility identifiers, which would touch app files; add them when text proves unstable.
+- **Read-only tests.** They change no setting, since the Debug apps share preferences with the developer's own runs.
+- **Separate build folder** `build/uitests`, so the app `run.sh` launches is never rebuilt.
+- **One script**, `tools/uitest.sh [mac|receiver|ios|all]`, wrapped by pnpm scripts. iOS uses an iPad simulator, overridable with `UITEST_DESTINATION`.
+
+## Risks / Trade-offs
+
+- [Mac UI tests take over the mouse and keyboard] → documented; the script says so before starting.
+- [First Mac run asks for a password to enable UI automation] → documented; not bypassed.
+- [The test build has the Debug bundle ID but, without `DEVELOPMENT_TEAM`, a different ad hoc signature] → it may show permission prompts; tests click none, and the how-to says to deny them.
+- [The receiver under test advertises on the network and listens on its usual port] → quit other receivers first.
+- [The permission-guidance branch changes the sender panel] → only the sender page object may need updating.
