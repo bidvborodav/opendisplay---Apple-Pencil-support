@@ -16,6 +16,17 @@ For agents in particular:
 - Keep diffs in shared, busy files (`Mac/MacSender.swift`, `Shared/`) small and
   mechanical.
 
+# Every task follows OpenSpec
+
+Any task that changes this repository goes through [OpenSpec](https://openspec.dev):
+propose (`/openspec-propose`), then implement (`/openspec-apply-change`), then
+archive (`/openspec-archive-change`). Do not edit code before the change under
+`openspec/changes/` exists. Its proposal and tasks replace a separate `PLAN.md`.
+
+The CLI is a dev dependency, not a global install: run `pnpm install` once, then
+wherever a skill says `openspec`, run `pnpm exec openspec`. To opt out of its
+usage telemetry, set `OPENSPEC_TELEMETRY=0`.
+
 # Local macOS development
 
 Keep the development app identities stable. macOS TCC associates Screen
