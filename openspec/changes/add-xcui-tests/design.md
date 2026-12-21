@@ -17,7 +17,7 @@
 - **Launch arguments instead of test hooks.** `UserDefaults` reads them without any app change: sender `-presentation dock -autostart NO -SUEnableAutomaticChecks NO`; receiver `-SUEnableAutomaticChecks NO`; iOS `-onboardingDismissed YES`. Dock mode gives a normal window, avoiding menu bar automation.
 - **Query by visible text**, only inside page objects. Alternative: accessibility identifiers, which would touch app files; add them when text proves unstable.
 - **Read-only tests.** They change no setting, since the Debug apps share preferences with the developer's own runs.
-- **Separate build folder** `build/uitests`, so the app `run.sh` launches is never rebuilt.
+- **Separate build folder** `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests`, so the app `run.sh` launches is never rebuilt. It must be outside `~/Documents`: test bundles built there have failed to load.
 - **One script**, `tools/uitest.sh [mac|receiver|ios|all]`, wrapped by pnpm scripts. iOS uses an iPad simulator, overridable with `UITEST_DESTINATION`.
 
 ## Risks / Trade-offs
