@@ -192,7 +192,7 @@ final class PortalCapture {
     /// for every app. Asking for a throwaway tap goes to the window server,
     /// which knows: it refuses within the same half second. The cheap check
     /// comes first so a Mac that never granted it is not asked.
-    private static func mayTap() -> Bool {
+    static func mayTap() -> Bool {
         guard AXIsProcessTrusted(), let probe = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .tailAppendEventTap, options: .defaultTap,
             eventsOfInterest: CGEventMask(1) << CGEventType.mouseMoved.rawValue,

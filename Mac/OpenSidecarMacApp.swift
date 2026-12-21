@@ -1,3 +1,4 @@
+import ScreenCaptureKit
 import SwiftUI
 import Network
 import Combine
@@ -1002,29 +1003,84 @@ final class PermissionMonitor: ObservableObject {
     }
 
     func refresh() {
-        screenRecording = state(.screenRecording, granted: CGPreflightScreenCaptureAccess())
-        accessibility = state(.accessibility, granted: AXIsProcessTrusted())
+        // `AXIsProcessTrusted()` stays true after a revocation; a tap doesn't.
+        accessibility = state(.accessibility, granted: PortalCapture.mayTap())
+        let preflight = CGPreflightScreenCaptureAccess()
+        // ScreenCaptureKit sees the real status, but shows a dialog when there
+        // is no entry yet, so only try it after we have asked once.
+        guard !preflight, UserDefaults.standard.bool(forKey: Self.askedScreenKey) else {
+            screenRecording = state(.screenRecording, granted: preflight)
+            return
+        }
+        Task {
+            let live = (try? await SCShareableContent.current) != nil
+            screenRecording = state(.screenRecording, granted: false, liveGranted: live)
+        }
     }
 
     /// Remembers a grant, so a later loss can be told apart from a first run.
-    private func state(_ kind: PermissionKind, granted: Bool) -> PermissionState {
+    private func state(_ kind: PermissionKind, granted: Bool,
+                       liveGranted: Bool = false) -> PermissionState {
         let key = "permissionGranted.\(kind.rawValue)"
-        if granted { UserDefaults.standard.set(true, forKey: key) }
-        return PermissionPolicy.state(granted: granted,
+        if granted || liveGranted { UserDefaults.standard.set(true, forKey: key) }
+        return PermissionPolicy.state(granted: granted, liveGranted: liveGranted,
                                       wasGranted: UserDefaults.standard.bool(forKey: key))
     }
 
-    /// Fire the system permission dialog on demand. macOS only shows each
-    /// dialog once per reset — after that the call just (re)registers the
-    /// app in System Settings, so the row exists to toggle manually.
+    private static let askedScreenKey = "permissionAsked.screenRecording"
+
+    /// Fire the system permission dialog on demand. Opening System Settings at
+    /// the same time would cover it, so the dialog's own button does that.
     func requestScreenRecording() {
+        NSApp.activate(ignoringOtherApps: true)
         CGRequestScreenCaptureAccess()
+        UserDefaults.standard.set(true, forKey: Self.askedScreenKey)
         refresh()
     }
 
     func requestAccessibility() {
         _ = InputInjector.ensureAccessibilityPermission()
         refresh()
+    }
+
+    /// Removes this app's own entry, e.g. one left by another build, so it can
+    /// be asked for or added again.
+    func reset(_ kind: PermissionKind) {
+        guard let id = Bundle.main.bundleIdentifier else { return }
+        let tccutil = Process()
+        tccutil.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
+        tccutil.arguments = ["reset", kind == .screenRecording ? "ScreenCapture" : "Accessibility", id]
+        do {
+            try tccutil.run()
+            tccutil.waitUntilExit()
+        } catch {
+            Log.info("Permission reset failed: \(error.localizedDescription)")
+            return
+        }
+        Log.info("Permission reset for \(kind.rawValue): status \(tccutil.terminationStatus)")
+        UserDefaults.standard.removeObject(forKey: "permissionGranted.\(kind.rawValue)")
+        NSApp.activate(ignoringOtherApps: true)
+        if kind == .screenRecording {
+            // After a reset, `CGRequestScreenCaptureAccess` stays silent in this
+            // process; ScreenCaptureKit asks again.
+            UserDefaults.standard.set(true, forKey: Self.askedScreenKey)
+            Task { _ = try? await SCShareableContent.current }
+        } else {
+            Self.openPrivacyPane(kind.anchor)
+        }
+        refresh()
+    }
+
+    static func relaunch() {
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                           configuration: configuration) { app, error in
+            DispatchQueue.main.async {
+                if app != nil { NSApp.terminate(nil) }
+                else { Log.info("Relaunch failed: \(error?.localizedDescription ?? "unknown")") }
+            }
+        }
     }
 
     static func openPrivacyPane(_ anchor: String) {
@@ -1217,20 +1273,25 @@ struct ContentView: View {
         let guide = PermissionPolicy.guide(for: kind,
                                            os: ProcessInfo.processInfo.operatingSystemVersion,
                                            appName: appName)
-        let lost = state == .lost
-            ? "Allowed before, but not now.\n"
-            : ""
-        return permissionRow(guide.pane, granted: state == .granted,
-                             help: "\(purpose)\n\(lost)\(guide.steps)",
+        let help = switch state {
+        case .needsRelaunch: "Allowed. Quit and reopen \(appName) to start using it."
+        case .lost: "\(purpose)\nAllowed before, but not now.\n\(guide.steps)"
+        default: "\(purpose)\n\(guide.steps)"
+        }
+        return permissionRow(guide.pane, granted: state == .granted, help: help,
                              anchor: kind.anchor, request: request,
-                             canPrompt: guide.canPrompt)
+                             canPrompt: guide.canPrompt,
+                             relaunch: state == .needsRelaunch,
+                             reset: { permissions.reset(kind) })
     }
 
     @ViewBuilder
     private func permissionRow(_ title: String, granted: Bool, uncertain: Bool = false,
                                help: String, anchor: String,
                                request: (() -> Void)? = nil,
-                               canPrompt: Bool = true) -> some View {
+                               canPrompt: Bool = true,
+                               relaunch: Bool = false,
+                               reset: (() -> Void)? = nil) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: uncertain ? "questionmark.circle.fill"
                             : granted ? "checkmark.circle.fill" : "xmark.circle.fill")
@@ -1242,10 +1303,19 @@ struct ContentView: View {
                     Text(help)
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                    if let reset, !relaunch {
+                        Button("Reset Entry", action: reset)
+                            .buttonStyle(.link)
+                            .font(.caption)
+                            .help("Listed but not working? This removes the app’s own entry so it can be added again.")
+                    }
                 }
             }
             Spacer()
-            if uncertain || !granted {
+            if relaunch {
+                Button("Relaunch") { PermissionMonitor.relaunch() }
+                    .controlSize(.small)
+            } else if uncertain || !granted {
                 if let request, canPrompt {
                     Button("Grant…") { request() }
                         .controlSize(.small)

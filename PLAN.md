@@ -22,3 +22,20 @@
 ## Verify
 - Unit tests, sender and receiver build, then a manual grant on macOS 27.4.
 - Pre-27.3 behaviour: unit tests only.
+
+## Round 2: live status and re-request (measured on macOS 27.4)
+
+Measured with throwaway apps and the system log:
+- Screen Recording still shows a dialog (`phase=shown`). Opening Settings in the same click got in its way.
+- Accessibility and PostEvent prompts are refused (`phase=notEntitled`): manual only.
+- `tccutil reset <service> <own id>` works without admin; the next ScreenCaptureKit call asks again.
+
+Change:
+1. Screen Recording keeps "Grant…" (app activated first); no Settings in the same click.
+2. Live status: a throwaway event tap for control; ScreenCaptureKit for screen, only after we
+   asked and preflight says no. That case shows "Relaunch".
+3. "Reset Entry" clears a stale entry and asks again.
+4. Shorter help text.
+
+MacPaw PermissionsKit has no Screen Recording or Accessibility support, so it is not a
+dependency. Only its idea (try the protected resource) is used; no code is copied.

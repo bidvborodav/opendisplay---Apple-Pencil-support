@@ -13,6 +13,8 @@ enum PermissionKind: String {
 
 enum PermissionState {
     case granted, missing
+    /// Allowed, but this process started before the grant and can't see it.
+    case needsRelaunch
     /// Granted before and not now, e.g. macOS no longer matches the old entry.
     case lost
 }
@@ -21,42 +23,36 @@ enum PermissionState {
 struct PermissionGuide {
     /// The pane's name in Privacy & Security.
     let pane: String
-    /// Whether macOS still shows its own permission dialog on request.
+    /// Whether macOS shows its own permission dialog on request.
     let canPrompt: Bool
     let steps: String
 }
 
 enum PermissionPolicy {
-    static func state(granted: Bool, wasGranted: Bool) -> PermissionState {
-        granted ? .granted : wasGranted ? .lost : .missing
+    static func state(granted: Bool, liveGranted: Bool = false,
+                      wasGranted: Bool) -> PermissionState {
+        granted ? .granted : liveGranted ? .needsRelaunch : wasGranted ? .lost : .missing
     }
 
     static func guide(for kind: PermissionKind, os: OperatingSystemVersion,
                       appName: String) -> PermissionGuide {
-        // macOS 27.3 split Accessibility and is reported to stop prompting.
-        let manual = (os.majorVersion, os.minorVersion) >= (27, 3)
+        // macOS 27.3 split Accessibility.
+        let split = (os.majorVersion, os.minorVersion) >= (27, 3)
         let pane: String
         switch kind {
         case .screenRecording:
             pane = os.majorVersion >= 15 ? "Screen & System Audio Recording" : "Screen Recording"
         case .accessibility:
-            pane = manual ? "System & App Protection Override"
+            pane = split ? "System & App Protection Override"
                 : os.majorVersion >= 27 ? "Device Control and Data Access" : "Accessibility"
         }
-        let steps: String
-        if !manual {
-            steps = "Turn on \(appName) in \(pane). If it isn’t listed, click +."
-        } else if kind == .screenRecording {
-            steps = "In \(pane), click +, choose \(appName) and turn it on. "
-                + "If macOS asks, choose Quit & Reopen."
-        } else {
-            // "Choose Apps" grants control of named apps only, which is not
-            // enough to post input anywhere on a display.
-            steps = "In \(pane), click +, choose \(appName), then Override System Protections "
-                + "(not Choose Apps). macOS shows a warning and asks for your password."
-        }
-        // An entry left by another build of the app looks on but does nothing.
-        let stale = manual ? " Already listed but not working? Remove it with − and add it again." : ""
-        return PermissionGuide(pane: pane, canPrompt: !manual, steps: steps + stale)
+        // On 27.4 the Accessibility dialog is refused; Screen Recording still asks.
+        let canPrompt = kind == .screenRecording || !split
+        // "Choose Apps" grants control of named apps only, which is not
+        // enough to post input anywhere on a display.
+        let steps = canPrompt
+            ? "Turn on \(appName) in \(pane). If it isn’t listed, click +."
+            : "Click +, add \(appName), then choose Override System Protections (not Choose Apps)."
+        return PermissionGuide(pane: pane, canPrompt: canPrompt, steps: steps)
     }
 }

@@ -20,11 +20,10 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertEqual(guide(.screenRecording, 27, 4).pane, "Screen & System Audio Recording")
     }
 
-    func testSystemPromptIsOfferedOnlyBeforeMacOS27_3() {
-        for kind in [PermissionKind.screenRecording, .accessibility] {
-            XCTAssertTrue(guide(kind, 27, 2).canPrompt)
-            XCTAssertFalse(guide(kind, 27, 3).canPrompt)
-        }
+    func testScreenPromptIsAlwaysOfferedAndControlOnlyBeforeMacOS27_3() {
+        XCTAssertTrue(guide(.screenRecording, 27, 4).canPrompt)
+        XCTAssertTrue(guide(.accessibility, 27, 2).canPrompt)
+        XCTAssertFalse(guide(.accessibility, 27, 3).canPrompt)
     }
 
     func testControlStepsWarnAgainstChooseAppsOn27_3() {
@@ -34,15 +33,11 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertFalse(guide(.accessibility, 26).steps.contains("Choose Apps"))
     }
 
-    func testStaleEntryAdviceOn27_3() {
-        for kind in [PermissionKind.screenRecording, .accessibility] {
-            XCTAssertTrue(guide(kind, 27, 3).steps.contains("Remove it with −"))
-        }
-    }
-
     func testState() {
         XCTAssertEqual(PermissionPolicy.state(granted: true, wasGranted: false), .granted)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: false), .missing)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: true), .lost)
+        XCTAssertEqual(PermissionPolicy.state(granted: false, liveGranted: true, wasGranted: false),
+                       .needsRelaunch)
     }
 }
