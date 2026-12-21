@@ -13,10 +13,11 @@
 ## Decisions
 
 - **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), then `UITests/{Mac,Receiver,iOS}/` with `*Screen.swift` page objects and `*UITests.swift`.
+- **Own identity for Mac test builds.** A debug-type `UITest` configuration, used only by the `UITests-*` schemes, gives sender and receiver their own bundle ID, product name and display name (`….mac.uitest`, `….mac.receiver.uitest`), set per target in `project.yml`. macOS ties permission grants and preferences to the bundle ID, so sharing the Debug ID could knock out the grants of `OpenDisplay Dev`.
 - **Separate schemes** (`UITests-Mac`, `UITests-Receiver`, `UITests-iOS`). Adding UI tests to `OpenSidecarMac` would make CI run them.
 - **Launch arguments instead of test hooks.** `UserDefaults` reads them without any app change: sender `-presentation dock -autostart NO -SUEnableAutomaticChecks NO`; receiver `-SUEnableAutomaticChecks NO`; iOS `-onboardingDismissed YES`. Dock mode gives a normal window, avoiding menu bar automation.
 - **Query by visible text**, only inside page objects. Alternative: accessibility identifiers, which would touch app files; add them when text proves unstable.
-- **Read-only tests.** They change no setting, since the Debug apps share preferences with the developer's own runs.
+- **Read-only smoke tests.** They change no setting, so each run starts the same.
 - **Separate build folder** `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests`, so the app `run.sh` launches is never rebuilt. It must be outside `~/Documents`: test bundles built there have failed to load.
 - **One script**, `tools/uitest.sh [mac|receiver|ios|all]`, wrapped by pnpm scripts. iOS uses an iPad simulator, overridable with `UITEST_DESTINATION`.
 
@@ -24,6 +25,6 @@
 
 - [Mac UI tests take over the mouse and keyboard] → documented; the script says so before starting.
 - [First Mac run asks for a password to enable UI automation] → documented; not bypassed.
-- [The test build has the Debug bundle ID but, without `DEVELOPMENT_TEAM`, a different ad hoc signature] → it may show permission prompts; tests click none, and the how-to says to deny them.
+- [The test apps are new to macOS and hold no permissions] → tests need none and click no prompt.
 - [The receiver under test advertises on the network and listens on its usual port] → quit other receivers first.
 - [The permission-guidance branch changes the sender panel] → only the sender page object may need updating.

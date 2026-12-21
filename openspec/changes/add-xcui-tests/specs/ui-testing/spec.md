@@ -18,11 +18,11 @@ The project SHALL run the UI tests of one app, or of all three, with a single co
 - **THEN** the UI tests of all three apps run
 
 ### Requirement: Tests do not disturb the developer's setup
-UI test runs MUST NOT connect to devices, check for updates, replace the existing Debug build, or end a running Debug app.
+UI test runs MUST NOT connect to devices, check for updates, replace the existing Debug build, end a running Debug app, or change its settings or permission grants.
 
 #### Scenario: Debug app already running
-- **WHEN** a Mac UI test run is started while the Debug app under test is running
-- **THEN** the run stops with a message asking the developer to quit it, and the app keeps running
+- **WHEN** a Mac UI test run happens while the Debug app is running
+- **THEN** the Debug app keeps running, and its settings and permission grants are unchanged
 
 #### Scenario: Sender under test
 - **WHEN** the sender is launched by a UI test with a device plugged in

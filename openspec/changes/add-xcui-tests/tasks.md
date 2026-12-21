@@ -8,9 +8,10 @@
 
 ## 2. Mac apps
 
-- [ ] 2.1 Add the sender target, scheme, page object and test; verify `pnpm test:ui:mac` passes and the app log shows no connect attempt
-- [ ] 2.2 Add the receiver target, scheme, page object and test; verify `pnpm test:ui:receiver` passes
-- [ ] 2.3 Refuse to run when the Debug app is running; verify the message and that the app keeps running
+- [ ] 2.1 Add the `UITest` configuration with its own bundle IDs; verify with `xcodebuild -showBuildSettings` that the Debug and Release IDs are unchanged
+- [ ] 2.2 Add the sender target, scheme, page object and test; verify `pnpm test:ui:mac` passes and the app log shows no connect attempt
+- [ ] 2.3 Add the receiver target, scheme, page object and test; verify `pnpm test:ui:receiver` passes
+- [ ] 2.4 Run the Mac tests with `OpenDisplay Dev` open; verify it keeps running and keeps its permission grants
 
 ## 3. Integration
 
