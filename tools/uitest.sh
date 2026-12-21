@@ -11,11 +11,31 @@ DERIVED="$HOME/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests"
 IOS="${UITEST_DESTINATION:-platform=iOS Simulator,name=iPad Pro 11-inch (M5)}"
 
 # xc <action> <scheme> <destination> [options]
+# A test run ends with one passed/failed line, and the names of what failed.
 xc() {
-  local action=$1 scheme=$2 destination=$3
+  local action=$1 scheme=$2 destination=$3 result="$DERIVED/Results/$2.xcresult" rc
   shift 3
+  local extra=()
+  [[ $action == test* ]] && { rm -rf "$result"; extra=(-resultBundlePath "$result"); }
+  # With -quiet, xcodebuild reports some successful steps as errors: drop those.
   xcodebuild "$action" -quiet -project OpenSidecar.xcodeproj -scheme "$scheme" \
-    -destination "$destination" -derivedDataPath "$DERIVED" "$@"
+    -destination "$destination" -derivedDataPath "$DERIVED" $extra "$@" 2>&1 |
+    grep -v "failed with exit code 0 but produced no further output"
+  rc=$pipestatus[1]
+  [[ $action == test* ]] && report "$scheme" "$result"
+  return $rc
+}
+
+report() {
+  local json i=0 text
+  json=$(xcrun xcresulttool get test-results summary --path "$2" 2>/dev/null) ||
+    { echo "-- $1: no test results"; return; }
+  field() { plutil -extract "$1" raw -o - - <<<"$json" 2>/dev/null; }
+  echo "-- $1: $(field result), $(field passedTests) passed, $(field failedTests) failed"
+  while text=$(field testFailures.$i.failureText); do
+    echo "   $(field testFailures.$i.testName): $text"
+    (( i++ ))
+  done
 }
 
 # As run.sh: an ad hoc build's requirement is its cdhash, so macOS would forget

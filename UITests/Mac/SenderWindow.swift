@@ -12,6 +12,11 @@ final class SenderWindow: Screen {
     @discardableResult
     func verify() -> Self {
         require(window)
+        require(window.staticTexts["OpenDisplay"])
+        require(window.radioButtons["Extend"])
+        require(window.radioButtons["Mirror"])
+        require(window.staticTexts["Quality"])
+        require(window.staticTexts["Show app in"])
         require(window.staticTexts["Screen Recording"])
         require(window.staticTexts["Accessibility"])
         require(quitButton)
