@@ -63,3 +63,21 @@ of them at once, so every change, small or large, is held to the same bar.
 - Local setup (Debug bundle IDs, permissions, test hosts, the Linux workspace)
   is in [AGENTS.md](AGENTS.md).
 - Release PRs get a release impact record ([RELEASING.md](RELEASING.md)).
+
+## UI tests
+
+Needs Xcode, XcodeGen and `pnpm install`.
+
+```sh
+pnpm test:ui:mac   # macOS desktop: sender and receiver
+```
+
+- macOS asks for your password to allow UI automation, and the tests use your
+  mouse and keyboard while they run.
+- The apps under test are separate "UITest" builds with their own bundle IDs, so
+  your Debug apps keep their permissions and settings.
+- Page objects (`UITests/*/*Window.swift`, `*Panel.swift`, `*Screen.swift`) hold
+  every selector; tests only call them.
+
+`test:ui:ios` and `test:ui:e2e` (sender streaming to the Simulator) are work in
+progress: see `openspec/changes/add-xcui-tests/tasks.md`.
