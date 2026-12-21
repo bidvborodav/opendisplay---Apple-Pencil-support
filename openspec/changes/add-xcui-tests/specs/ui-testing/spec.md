@@ -54,6 +54,13 @@ The suite SHALL connect the Mac sender to the Mac receiver on the same desktop a
 - **WHEN** the end-to-end run starts without that permission
 - **THEN** it fails with a message naming the app to grant it to and the command that grants it
 
+### Requirement: End-to-end run over the cable
+On request, the suite SHALL connect the Mac sender to the named receiver on a second, cabled Mac.
+
+#### Scenario: Stream over the cable
+- **WHEN** the developer runs the cable command with the receiver app open on the second Mac
+- **THEN** the sender reports a stream over the cable and the receiver reports shown frames
+
 ### Requirement: Permission flow through the system UI
 On request, the suite SHALL grant Screen Recording to the test sender through the system prompt and System Settings, changing no other app's permissions.
 

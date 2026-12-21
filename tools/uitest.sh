@@ -1,8 +1,10 @@
 #!/bin/zsh
 # UI tests: tools/uitest.sh [ios|mac|e2e|permissions|all]
+#           tools/uitest.sh cable "<receiver name>"
 #   permissions: grants Screen Recording to the UITest sender through System Settings.
 #   ios: the iOS Simulator. mac: the sender and receiver on this desktop.
 #   e2e: the sender streams to the Mac receiver on this desktop.
+#   cable: the sender streams to the receiver open on a cabled second Mac.
 # UITEST_DESTINATION overrides the iOS simulator.
 cd "$(dirname "$0")/.."
 
@@ -75,13 +77,14 @@ e2e() {
 target="${1:-all}"
 case "$target" in
   ios|mac|e2e|permissions|all) ;;
-  *) echo "usage: tools/uitest.sh [ios|mac|e2e|permissions|all]" >&2; exit 2 ;;
+  cable) [[ -n $2 ]] || { echo 'usage: tools/uitest.sh cable "<receiver name>"' >&2; exit 2; } ;;
+  *) echo "usage: tools/uitest.sh [ios|mac|e2e|permissions|all|cable <name>]" >&2; exit 2 ;;
 esac
 
 # A running sender dials any Mac receiver that shows up on a direct cable,
-# the test receiver included. Refuse rather than quit the developer's app.
-if [[ $target == (mac|e2e|all) ]] && pgrep -x "OpenDisplay( Dev)?" >/dev/null; then
-  echo "Quit OpenDisplay and OpenDisplay Dev first: they would connect to the test receiver." >&2
+# the test receiver and a cabled Mac's included. Refuse rather than quit the developer's app.
+if [[ $target == (mac|e2e|cable|all) ]] && pgrep -x "OpenDisplay( Dev)?" >/dev/null; then
+  echo "Quit OpenDisplay and OpenDisplay Dev first: they would connect to the receiver under test." >&2
   exit 1
 fi
 
@@ -95,10 +98,16 @@ failed=0
 [[ $target == (ios|all) ]] && { ios || failed=1; }
 if [[ $target == (mac|all) ]]; then
   mac_test UITests-Mac -skip-testing:OpenDisplayMacUITests/EndToEndUITests \
-    -skip-testing:OpenDisplayMacUITests/PermissionsUITests || failed=1
+    -skip-testing:OpenDisplayMacUITests/PermissionsUITests \
+    -skip-testing:OpenDisplayMacUITests/CableUITests || failed=1
   mac_test UITests-Receiver || failed=1
 fi
 [[ $target == (e2e|all) ]] && { e2e || failed=1; }
+if [[ $target == cable ]]; then
+  export TEST_RUNNER_OD_REMOTE_RECEIVER="$2"
+  export TEST_RUNNER_OD_SENDER_LOG="$HOME/Library/Logs/OpenDisplay UITest/opendisplay.log"
+  mac_test UITests-Mac -only-testing:OpenDisplayMacUITests/CableUITests || failed=1
+fi
 if [[ $target == permissions ]]; then
   echo "macOS asks for Touch ID or your password: answer it yourself, the test waits 2 minutes."
   # Always with the bundle ID: without it every app would lose the permission.

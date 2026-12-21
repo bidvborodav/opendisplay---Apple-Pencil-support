@@ -72,6 +72,7 @@ Needs Xcode, XcodeGen and `pnpm install`.
 pnpm test:ui:mac           # macOS desktop: sender and receiver
 pnpm test:ui:permissions   # system prompt and System Settings
 pnpm test:ui:e2e           # sender streams to the Mac receiver
+pnpm test:ui:cable "Name"  # sender streams to a cabled second Mac
 ```
 
 - macOS asks for your password to allow UI automation, and the tests use your
@@ -97,6 +98,9 @@ pnpm test:ui:e2e           # sender streams to the Mac receiver
   `test:ui:mac` or `test:ui:e2e`: a running sender connects to the test receiver.
 - `test:ui:e2e` needs the Screen Recording grant above and port 9000 free. A
   temporary extra display appears while it streams.
+
+- `test:ui:cable` needs the receiver app open on the second Mac; pass the name
+  shown in its window.
 
 `test:ui:ios` is work in
 progress: see `openspec/changes/add-xcui-tests/tasks.md`.

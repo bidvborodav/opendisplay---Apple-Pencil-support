@@ -25,8 +25,13 @@ final class SenderWindow: Screen {
 
     /// Connect the row of the `-host`/`-port` endpoint, and no other device.
     func connectManual(_ endpoint: String) -> Self {
-        require(window.staticTexts["Manual (\(endpoint))"])
-        let connect = button("Connect", inRowOf: "Manual (\(endpoint))")
+        connect("Manual (\(endpoint))")
+    }
+
+    /// Connect the device row with this exact title, and no other.
+    func connect(_ title: String) -> Self {
+        require(window.staticTexts[title])
+        let connect = button("Connect", inRowOf: title)
         XCTAssertNotNil(connect, "no Connect button")
         connect?.click()
         return self
@@ -47,12 +52,12 @@ final class SenderWindow: Screen {
     }
 
     /// The session row reads "<transport> · <status>".
-    func verifyStreaming() -> Self {
-        let streaming = text(containing: "· Extending")
+    func verifyStreaming(over transport: String = "") -> Self {
+        let streaming = text(containing: "\(transport)\(transport.isEmpty ? "" : " ")· Extending")
         XCTAssertTrue(streaming.waitForExistence(timeout: 30),
                       text(containing: "Screen Recording permission needed").exists
                           ? "Screen Recording is missing for “OpenDisplay UITest”: run pnpm test:ui:permissions"
-                          : "no stream started")
+                          : "no stream started \(transport.isEmpty ? "" : "over \(transport)")")
         return self
     }
 
