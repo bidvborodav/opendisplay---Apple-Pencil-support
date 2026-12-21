@@ -14,6 +14,7 @@
 - [x] 2.4 Run the Mac tests with `OpenDisplay Dev` open; verify it keeps running and keeps its permission grants
 
 - [x] 2.5 Add System Settings and prompt page objects, the permission tests and `pnpm test:ui:permissions`; verify both tests pass
+- [x] 2.6 Add the `AuthenticationSheet` page object with cancel and approve paths; verify `pnpm test:ui:permissions` passes with a person at the keyboard
 
 ## 3. Both platforms
 

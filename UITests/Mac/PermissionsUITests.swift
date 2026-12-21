@@ -52,7 +52,14 @@ final class PermissionsUITests: XCTestCase {
         let settings = sender.requestScreenRecording().openSystemSettings()
         // Quit first, or macOS asks to "Quit & Reopen" after the switch.
         app.terminate()
-        settings.open(.screenRecording).allow("OpenDisplay UITest")
+        let name = "OpenDisplay UITest"
+        XCTAssertFalse(settings.open(.screenRecording).isAllowed(name), "already switched on")
+
+        settings.toggle(name).cancel()
+        XCTAssertTrue(settings.waitUntil(name, allowed: false), "on after Cancel")
+
+        settings.toggle(name).waitForPerson()
+        XCTAssertTrue(settings.waitUntil(name, allowed: true), "cancelled or refused at the sheet")
 
         app.launch()
         XCTAssertTrue(SenderWindow(app).verify().screenRecordingGranted)

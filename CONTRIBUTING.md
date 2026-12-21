@@ -81,8 +81,9 @@ pnpm test:ui:permissions   # system prompt and System Settings
   every selector; tests only call them.
 
 - `test:ui:permissions` resets and grants Screen Recording for the UITest sender
-  only, and checks (without changing) what `OpenDisplay Dev` is allowed. Answer
-  the Touch ID or password dialog yourself.
+  only, and checks (without changing) what `OpenDisplay Dev` is allowed. The
+  test cancels the first Touch ID sheet itself; answer the second one with Touch
+  ID or your password within two minutes. No test can do that part for you.
 - To inspect a running app's accessibility tree without a test:
   `tools/axtree.sh <bundle id>`. It needs accessibility access for the terminal
   (System & App Protection Override on macOS 27.3+), which lets anything run

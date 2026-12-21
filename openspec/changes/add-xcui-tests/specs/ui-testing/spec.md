@@ -65,6 +65,21 @@ On request, the suite SHALL grant Screen Recording to the test sender through th
 - **WHEN** the permission command runs
 - **THEN** it reports, without changing anything, whether the Debug app is still allowed to record the screen and listed for app control, and records what the app itself shows if it was not already running
 
+### Requirement: Touch ID confirmation
+The permission test SHALL recognise the macOS authentication sheet, and MUST leave the fingerprint or password to the person at the keyboard: it never types or stores a credential and does not try to bypass the sheet.
+
+#### Scenario: Cancelled
+- **WHEN** the test cancels the sheet
+- **THEN** the switch stays off
+
+#### Scenario: Approved
+- **WHEN** a person confirms with Touch ID or password
+- **THEN** the switch is on and the relaunched app shows the permission as granted
+
+#### Scenario: Nobody answers
+- **WHEN** the sheet is still open after two minutes
+- **THEN** the test fails saying that nobody answered it
+
 ### Requirement: Unchanged CI
 Existing CI test and build commands MUST NOT start running UI tests.
 

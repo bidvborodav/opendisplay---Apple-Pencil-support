@@ -28,26 +28,17 @@ final class SystemSettings: Screen {
         "\(require(app.switches["\(name)_Toggle"]).value ?? "")" == "1"
     }
 
-    /// The Touch ID or password sheet macOS shows before it changes a switch.
-    private var authentication: XCUIElement {
-        app.staticTexts.matching(NSPredicate(
-            format: "value CONTAINS %@", "is trying to modify your system settings")).firstMatch
+    /// Clicks the row's switch, which macOS answers with an authentication sheet.
+    func toggle(_ name: String) -> AuthenticationSheet {
+        require(app.switches["\(name)_Toggle"]).click()
+        return AuthenticationSheet(app).verify()
     }
 
-    /// Switches the row on. The person at the keyboard answers the
-    /// authentication sheet; the test reads it and waits, never types.
-    func allow(_ name: String) {
-        if isAllowed(name) { return }
-        app.switches["\(name)_Toggle"].click()
-        if authentication.waitForExistence(timeout: 5) {
-            let message = "\(authentication.value ?? "")"
-            XCTContext.runActivity(named: "Read authentication sheet: \(message)") { _ in }
-            XCTAssertTrue(authentication.waitForNonExistence(timeout: 120),
-                          "not confirmed with Touch ID or password: \(message)")
-        } else {
-            XCTContext.runActivity(named: "No authentication sheet read") { _ in }
-        }
-        XCTAssertTrue(isAllowed(name), "“\(name)” was not switched on")
+    /// The switch can change a moment after the sheet closes.
+    func waitUntil(_ name: String, allowed: Bool) -> Bool {
+        let row = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.isAllowed(name) == allowed }, object: nil)
+        return XCTWaiter().wait(for: [row], timeout: 10) == .completed
     }
 
     /// Also dismisses any sheet left open.

@@ -20,6 +20,7 @@
 ## Decisions
 
 - **One test drives several apps.** Page objects for the sender, for System Settings (`<App name>_Toggle`) and for the Screen Recording prompt, which `com.apple.accessibility.universalAccessAuthWarn` owns.
+- **Touch ID is a person's step.** Apple documents no way to simulate it on a Mac, and advises against interruption monitors for expected modals, so an `AuthenticationSheet` page object queries the sheet directly. One test cancels it (needs no person), raises it again and waits.
 - **Permission tests run only on request**, so the other commands never change privacy settings.
 
 - **End to end uses two test runs at once.** One XCUITest process drives one destination, so `tools/uitest.sh e2e` builds both, then runs the iOS test (waits for the stream, then for it to end) alongside the Mac test (connects, verifies, disconnects).
