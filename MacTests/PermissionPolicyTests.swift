@@ -37,7 +37,5 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertEqual(PermissionPolicy.state(granted: true, wasGranted: false), .granted)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: false), .missing)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: true), .lost)
-        XCTAssertEqual(PermissionPolicy.state(granted: false, liveGranted: true, wasGranted: false),
-                       .needsRelaunch)
     }
 }

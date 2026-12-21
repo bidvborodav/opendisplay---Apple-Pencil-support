@@ -68,8 +68,6 @@ For Screen Recording or Accessibility, a missing row offers:
   & Security*.
 - **Reset Entry** removes OpenDisplay's own entry, for when it is listed but
   does not work (for example after switching between builds).
-- **Relaunch** appears when Screen Recording is allowed but the running app
-  cannot use it yet.
 
 ### macOS 27.3 and later
 

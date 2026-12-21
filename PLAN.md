@@ -32,8 +32,8 @@ Measured with throwaway apps and the system log:
 
 Change:
 1. Screen Recording keeps "Grant…" (app activated first); no Settings in the same click.
-2. Live status: a throwaway event tap for control; ScreenCaptureKit for screen, only after we
-   asked and preflight says no. That case shows "Relaunch".
+2. Live status: a throwaway event tap for control. Screen stays on preflight until measured
+   which check updates without a relaunch (ScreenCaptureKit can open dialogs, so no polling).
 3. "Reset Entry" clears a stale entry and asks again.
 4. Shorter help text.
 
