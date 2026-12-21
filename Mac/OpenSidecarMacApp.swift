@@ -986,8 +986,8 @@ final class SenderController: ObservableObject {
 /// exactly what's missing instead of failing silently.
 @MainActor
 final class PermissionMonitor: ObservableObject {
-    @Published var screenRecording = false
-    @Published var accessibility = false
+    @Published var screenRecording = PermissionState.missing
+    @Published var accessibility = PermissionState.missing
     private var timer: Timer?
 
     init() {
@@ -997,9 +997,21 @@ final class PermissionMonitor: ObservableObject {
         }
     }
 
+    var needsAttention: Bool {
+        screenRecording != .granted || accessibility != .granted
+    }
+
     func refresh() {
-        screenRecording = CGPreflightScreenCaptureAccess()
-        accessibility = AXIsProcessTrusted()
+        screenRecording = state(.screenRecording, granted: CGPreflightScreenCaptureAccess())
+        accessibility = state(.accessibility, granted: AXIsProcessTrusted())
+    }
+
+    /// Remembers a grant, so a later loss can be told apart from a first run.
+    private func state(_ kind: PermissionKind, granted: Bool) -> PermissionState {
+        let key = "permissionGranted.\(kind.rawValue)"
+        if granted { UserDefaults.standard.set(true, forKey: key) }
+        return PermissionPolicy.state(granted: granted,
+                                      wasGranted: UserDefaults.standard.bool(forKey: key))
     }
 
     /// Fire the system permission dialog on demand. macOS only shows each
@@ -1055,6 +1067,9 @@ struct ContentView: View {
 
             // Settings
             Form {
+                // Above the fold while something is missing; out of the way after.
+                if permissions.needsAttention { permissionsSection }
+
                 Section("Devices") {
                     if controller.deviceEntries.isEmpty {
                         Text("No devices found — plug one in via USB, or open the OpenDisplay app on a device on this WiFi network.")
@@ -1133,34 +1148,7 @@ struct ContentView: View {
                 }
                 .help("Opens System Settings → Displays, where you can position the extended displays relative to your Mac screen (Arrange…). Each device shows up as its own display, named after the device.")
 
-                Section("Permissions") {
-                    permissionRow(
-                        "Screen Recording",
-                        granted: permissions.screenRecording,
-                        help: "Required to capture the display.",
-                        anchor: "Privacy_ScreenCapture",
-                        request: { permissions.requestScreenRecording() }
-                    )
-                    permissionRow(
-                        "Accessibility",
-                        granted: permissions.accessibility,
-                        help: "Required for touch input from the device, and to share this Mac's mouse and keyboard with a receiving Mac.",
-                        anchor: "Privacy_Accessibility",
-                        request: { permissions.requestAccessibility() }
-                    )
-                    // macOS offers no API to query Local Network access, so
-                    // infer from discovery: a blocked browse is a definite no,
-                    // an empty one may just mean no receiver is open.
-                    permissionRow(
-                        "Local Network",
-                        granted: !controller.discovered.isEmpty,
-                        uncertain: controller.discovered.isEmpty && !controller.localNetworkDenied,
-                        help: controller.localNetworkDenied
-                            ? "Off for OpenDisplay on this Mac, so WiFi mode finds no devices. Allow OpenDisplay under Privacy & Security → Local Network."
-                            : "Required for WiFi mode. If no device appears in the Devices list, allow OpenDisplay under Privacy & Security → Local Network on this Mac AND on the device — and keep the OpenDisplay app open there.",
-                        anchor: "Privacy_LocalNetwork"
-                    )
-                }
+                if !permissions.needsAttention { permissionsSection }
             }
             .formStyle(.grouped)
             // Scrollable + fixed panel height: MenuBarExtra windows mis-measure
@@ -1198,14 +1186,56 @@ struct ContentView: View {
         .frame(width: 440, height: 540)
     }
 
+    private var permissionsSection: some View {
+        Section("Permissions") {
+            privacyRow(.screenRecording, state: permissions.screenRecording,
+                       purpose: "Required to capture the display.",
+                       request: permissions.requestScreenRecording)
+            privacyRow(.accessibility, state: permissions.accessibility,
+                       purpose: "Required for touch input from the device, and to share this Mac's mouse and keyboard with a receiving Mac.",
+                       request: permissions.requestAccessibility)
+            // macOS offers no API to query Local Network access, so
+            // infer from discovery: a blocked browse is a definite no,
+            // an empty one may just mean no receiver is open.
+            permissionRow(
+                "Local Network",
+                granted: !controller.discovered.isEmpty,
+                uncertain: controller.discovered.isEmpty && !controller.localNetworkDenied,
+                help: controller.localNetworkDenied
+                    ? "Off for OpenDisplay on this Mac, so WiFi mode finds no devices. Allow OpenDisplay under Privacy & Security → Local Network."
+                    : "Required for WiFi mode. If no device appears in the Devices list, allow OpenDisplay under Privacy & Security → Local Network on this Mac AND on the device — and keep the OpenDisplay app open there.",
+                anchor: "Privacy_LocalNetwork"
+            )
+        }
+    }
+
+    /// A row for a permission macOS can report on, worded for this macOS.
+    private func privacyRow(_ kind: PermissionKind, state: PermissionState, purpose: String,
+                            request: @escaping () -> Void) -> some View {
+        let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+            ?? "OpenDisplay"
+        let guide = PermissionPolicy.guide(for: kind,
+                                           os: ProcessInfo.processInfo.operatingSystemVersion,
+                                           appName: appName)
+        let lost = state == .lost
+            ? "Allowed before, but not now. If \(appName) is still listed, remove it with − and add it again.\n"
+            : ""
+        return permissionRow(guide.pane, granted: state == .granted,
+                             help: "\(purpose)\n\(lost)\(guide.steps)",
+                             anchor: kind.anchor, request: request,
+                             canPrompt: guide.canPrompt)
+    }
+
     @ViewBuilder
     private func permissionRow(_ title: String, granted: Bool, uncertain: Bool = false,
                                help: String, anchor: String,
-                               request: (() -> Void)? = nil) -> some View {
+                               request: (() -> Void)? = nil,
+                               canPrompt: Bool = true) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Image(systemName: uncertain ? "questionmark.circle.fill"
                             : granted ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .foregroundStyle(uncertain ? .orange : granted ? .green : .red)
+                .accessibilityLabel(uncertain ? "Unknown" : granted ? "Allowed" : "Not allowed")
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                 if uncertain || !granted {
@@ -1216,12 +1246,14 @@ struct ContentView: View {
             }
             Spacer()
             if uncertain || !granted {
-                if let request {
+                if let request, canPrompt {
                     Button("Grant…") { request() }
                         .controlSize(.small)
                         .help("Ask macOS for this permission. If the system dialog was already dismissed once, this registers the app under \(title) in System Settings — flip the toggle there.")
                 }
                 Button("Open Settings") {
+                    // Without a dialog, the request can still list the app.
+                    if !canPrompt { request?() }
                     PermissionMonitor.openPrivacyPane(anchor)
                 }
                 .controlSize(.small)

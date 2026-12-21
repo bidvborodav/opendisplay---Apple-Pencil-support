@@ -50,8 +50,9 @@ with the device list and the settings.
 ## Permissions
 
 macOS asks for up to three permissions (Local Network only on macOS 15 and
-later). The **Permissions** section at the bottom
-of the panel shows each one with a green checkmark when it is granted.
+later). The **Permissions** section of the panel
+shows each one with a green checkmark when it is granted. While Screen
+Recording or touch input is missing, the section is at the top.
 
 | Permission | What it is for | Without it |
 |---|---|---|
@@ -59,7 +60,26 @@ of the panel shows each one with a green checkmark when it is granted.
 | Accessibility | Touch input from the device, and sharing this Mac's mouse and keyboard with a [receiving Mac](/docs/mac/mac-to-mac/) | Taps on the device do nothing |
 | Local Network | Finding devices over WiFi, and spare Macs on any connection | No WiFi device or spare Mac appears in the list. An iPhone, iPad or Android device on a cable works without it |
 
-For Screen Recording or Accessibility, when it is missing, the row has two
+### macOS 27.3 and later
+
+macOS 27.3 moved the permission to control your Mac from **Accessibility** to
+**System & App Protection Override**, and apps add it from System Settings
+instead of a dialog. The panel names the pane and lists the steps; **Open
+Settings** takes you there.
+
+- **Screen & System Audio Recording:** click **+**, choose OpenDisplay and
+  turn it on.
+- **System & App Protection Override:** click **+**, choose OpenDisplay, then
+  **Override System Protections**. *Choose Apps* is not enough for touch
+  input. macOS shows a warning and asks for your password.
+
+If the panel says a permission was allowed before and OpenDisplay is still
+listed, remove it with **−** and add it again.
+
+### Earlier versions of macOS
+
+For Screen Recording or Accessibility (*Device Control and Data Access* on
+macOS 27.0 to 27.2), when it is missing, the row has two
 buttons:
 
 - **Grant…** asks macOS for it. If you dismissed the macOS dialog once

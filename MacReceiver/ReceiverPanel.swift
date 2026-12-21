@@ -45,24 +45,31 @@ struct ReceiverSections: View {
             if sharedInput {
                 // The same row the sending Mac shows for its permissions.
                 let granted = !controller.sharedInputNeedsPermission
+                let guide = PermissionPolicy.guide(
+                    for: .accessibility, os: ProcessInfo.processInfo.operatingSystemVersion,
+                    appName: Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+                        ?? "OpenDisplay Receiver")
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: granted ? "checkmark.circle.fill" : "xmark.circle.fill")
                         .foregroundStyle(granted ? .green : .red)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Accessibility")
+                        Text(guide.pane)
                         if !granted {
-                            Text("Required for the other Mac's mouse and keyboard to work here.")
+                            Text("Required for the other Mac's mouse and keyboard to work here.\n\(guide.steps)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     Spacer()
                     if !granted {
-                        Button("Grant…") { controller.requestSharedInputPermission() }
-                            .controlSize(.small)
-                            .help("Ask macOS for this permission. If the system dialog was already dismissed once, this registers the app under Accessibility in System Settings; flip the toggle there.")
+                        if guide.canPrompt {
+                            Button("Grant…") { controller.requestSharedInputPermission() }
+                                .controlSize(.small)
+                                .help("Ask macOS for this permission. If the system dialog was already dismissed once, this registers the app under \(guide.pane) in System Settings; flip the toggle there.")
+                        }
                         Button("Open Settings") {
-                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                            if !guide.canPrompt { controller.requestSharedInputPermission() }
+                            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?\(PermissionKind.accessibility.anchor)") {
                                 NSWorkspace.shared.open(url)
                             }
                         }

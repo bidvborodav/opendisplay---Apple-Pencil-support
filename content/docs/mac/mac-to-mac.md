@@ -33,7 +33,9 @@ cable** between the two Macs and is **off by default**.
    and keyboard**.
 2. A row named **Accessibility** appears under the switch. Click **Grant…**
    and allow *OpenDisplay Receiver* under *System Settings > Privacy &
-   Security > Accessibility*. The row turns green.
+   Security > Accessibility*. The row turns green. On macOS 27.3 and later the
+   row is **System & App Protection Override**: follow the
+   [steps for that version](/docs/mac/install/#macos-273-and-later).
 3. On the sending Mac, open OpenDisplay. Under **Permissions**, Accessibility
    must be green too. It usually is already: touch input from an iPhone or
    iPad uses the same permission.

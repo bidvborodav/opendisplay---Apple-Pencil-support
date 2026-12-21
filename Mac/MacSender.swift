@@ -475,7 +475,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             // streaming works without it, so don't interrupt with a prompt —
             // the permission panel's Grant button asks when the user is ready.
             if !AXIsProcessTrusted() {
-                await status("Extending — grant Accessibility for touch input")
+                await status("Extending — touch input needs permission, see Permissions below")
                 // Event posting is trust-checked per-post, so it starts working
                 // the moment the user grants — poll just to log/report it.
                 while !AXIsProcessTrusted() {

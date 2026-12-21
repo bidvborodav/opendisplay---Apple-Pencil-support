@@ -25,7 +25,7 @@ The panel of the Mac app shows most problems directly:
 | A WiFi device does not appear | Local Network: *System Settings > Privacy & Security > Local Network* on the Mac and *Settings > Privacy & Security > Local Network* on an iPhone or iPad. Both prompts can be missed silently. An iPhone, iPad or Android device on a cable needs neither; a spare Mac needs it on the Mac even over a cable. |
 | An iPhone or iPad on a cable does not appear | The cable carries data (a charge-only cable does not work), the device is unlocked and trusts this Mac, and the OpenDisplay app is open on it. Avoid hubs and adapters you are not sure about. |
 | The device shows no picture | Screen Recording is granted for OpenDisplay. |
-| Taps and scrolls on the device do nothing | Accessibility is granted for OpenDisplay. |
+| Taps and scrolls on the device do nothing | Accessibility is granted for OpenDisplay (*System & App Protection Override* on macOS 27.3 and later). |
 | An Android device on a cable does not appear | The device is in its default USB mode or file transfer (not PTP, MIDI or tethering), and you ticked **Always** on the USB accessory prompt. With USB debugging on, run `adb kill-server` on the Mac. See [Android](/docs/third-party/android/#over-a-usb-cable). |
 | A spare Mac does not move onto the cable | The cable is one of those listed under [Connect](/docs/mac/receiver/#connect), and with a USB-C cable you approved the *allow accessory to connect* prompt on both Macs. |
 | The picture hitches on WiFi | Set AirDrop on the sending Mac to *Contacts Only* or *No One*. Try **Fast** quality, or a cable. See [Which settings to use](/docs/mac/display-size/#which-settings-to-use). |

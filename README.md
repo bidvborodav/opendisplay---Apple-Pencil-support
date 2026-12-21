@@ -556,7 +556,7 @@ phone, or tap Settings & Help when idle).
 | Where | Permission | Needed for | If missing |
 |---|---|---|---|
 | Mac | Screen Recording | capturing the display | black screen on the phone |
-| Mac | Accessibility | touch/scroll input | taps do nothing |
+| Mac | Accessibility (**System & App Protection Override** on macOS 27.3+, added with **+**) | touch/scroll input | taps do nothing |
 | Mac | **Local Network** | WiFi discovery | no device in the Connection menu |
 | iPhone | **Local Network** | WiFi discovery | Mac can't find the phone |
 

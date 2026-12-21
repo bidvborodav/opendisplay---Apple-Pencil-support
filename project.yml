@@ -113,6 +113,7 @@ targets:
       - Mac/PortalWire.swift
       - Mac/BackgroundCursor.swift
       - Mac/CheckForUpdatesView.swift
+      - Mac/PermissionPolicy.swift
     dependencies:
       - package: Sparkle
     info:
@@ -158,6 +159,7 @@ targets:
       - Mac/StreamConfiguration.swift
       - Mac/VirtualCanvasSizing.swift
       - Mac/PhoneInfo.swift
+      - Mac/PermissionPolicy.swift
       - Mac/DesktopPolicy.swift
       - Mac/CaptureSourceCheck.swift
       - Mac/AndroidUSBFunction.swift
