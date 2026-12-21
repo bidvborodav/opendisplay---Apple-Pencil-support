@@ -200,6 +200,7 @@ targets:
     sources:
       - UITests/Support
       - UITests/Mac
+      - UITests/Receiver/ReceiverPanel.swift
     dependencies:
       - target: OpenSidecarMac
     settings:

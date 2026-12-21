@@ -24,9 +24,9 @@ The project SHALL run the UI tests of one platform (iOS Simulator or macOS deskt
 ### Requirement: Tests do not disturb the developer's setup
 UI test runs MUST NOT connect to devices, check for updates, replace the existing Debug build, end a running Debug app, or change its settings or permission grants.
 
-#### Scenario: Debug app already running
-- **WHEN** a Mac UI test run happens while the Debug app is running
-- **THEN** the Debug app keeps running, and its settings and permission grants are unchanged
+#### Scenario: Developer's sender already running
+- **WHEN** a command that starts the test receiver is run while `OpenDisplay` or `OpenDisplay Dev` is running
+- **THEN** it stops with a message asking to quit that app, and leaves it running with its settings and permission grants unchanged
 
 #### Scenario: Sender under test
 - **WHEN** the sender is launched by a UI test with a device plugged in
@@ -44,15 +44,15 @@ Each app SHALL have a UI test that launches it and verifies its main screen.
 - **THEN** the idle screen, the settings sheet and the idle screen again are shown
 
 ### Requirement: End-to-end run of both apps
-The suite SHALL connect the Mac sender to the iOS app running in the Simulator and verify on both sides that a stream is up.
+The suite SHALL connect the Mac sender to the Mac receiver on the same desktop and verify on both sides that a stream is up.
 
 #### Scenario: Connect and stream
 - **WHEN** the developer runs the end-to-end command, with Screen Recording granted to the test sender
-- **THEN** the sender reports one connected device, the iOS app leaves its idle screen, and disconnecting returns both to idle
+- **THEN** the sender reports one connected device, the receiver reports the connection and receives frames in a windowed video window, and disconnecting returns both to idle
 
 #### Scenario: Permission missing
 - **WHEN** the end-to-end run starts without that permission
-- **THEN** it fails with a message naming the permission and the app to grant it to
+- **THEN** it fails with a message naming the app to grant it to and the command that grants it
 
 ### Requirement: Permission flow through the system UI
 On request, the suite SHALL grant Screen Recording to the test sender through the system prompt and System Settings, changing no other app's permissions.

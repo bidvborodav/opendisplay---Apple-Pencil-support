@@ -8,7 +8,7 @@
 
 **Goals:** smoke tests, a structure that makes the next test cheap, a safe one-command run.
 
-**Non-Goals:** CI integration, Android/Linux/Windows, Apple Pencil or touch input end-to-end, Mac-to-Mac streaming.
+**Non-Goals:** CI integration, Android/Linux/Windows, Apple Pencil or touch input end-to-end, streaming to the iOS Simulator or to a second Mac.
 
 ## Platform map
 
@@ -23,8 +23,7 @@
 - **Touch ID is a person's step.** Apple documents no way to simulate it on a Mac, and advises against interruption monitors for expected modals, so an `AuthenticationSheet` page object queries the sheet directly. One test cancels it (needs no person), raises it again and waits.
 - **Permission tests run only on request**, so the other commands never change privacy settings.
 
-- **End to end uses two test runs at once.** One XCUITest process drives one destination, so `tools/uitest.sh e2e` builds both, then runs the iOS test (waits for the stream, then for it to end) alongside the Mac test (connects, verifies, disconnects).
-- **Reach the Simulator by manual endpoint.** It shares the Mac's network, so `-host 127.0.0.1 -port 9000 -autostart NO` lists it as a device without auto-connecting to anything.
+- **End to end is one test on one desktop.** It launches the receiver (by URL, `OD_RECEIVER_APP`) and the sender, and connects over `-host 127.0.0.1 -port 9000`. The receiver gets `-receiverFullscreen "<false/>"` (a string "NO" would read as unset, which means fullscreen), shared input off, and its own name so no remembered sender matches it.
 
 - **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), then `UITests/{Mac,Receiver,iOS}/` with `*Screen.swift` page objects and `*UITests.swift`.
 - **Own identity for Mac test builds.** A debug-type `UITest` configuration, used only by the `UITests-*` schemes, gives sender and receiver their own bundle ID, product name and display name (`….mac.uitest`, `….mac.receiver.uitest`), set per target in `project.yml`. macOS ties permission grants and preferences to the bundle ID, so sharing the Debug ID could knock out the grants of `OpenDisplay Dev`.
@@ -44,4 +43,5 @@
 - [The test apps are new to macOS and hold no permissions] → the smoke tests need none; only the permission tests click a prompt.
 - [UI automation could change another app's grant] → rows are matched by exact identifier, a prompt is clicked only when it names the test app, `tccutil reset` is always given the test bundle ID, and no password is ever typed by a test.
 - [The receiver under test advertises on the network and listens on its usual port] → quit other receivers first.
+- [A running sender dials any Mac receiver that appears on a direct cable, which happened during a smoke run] → the script refuses while `OpenDisplay` or `OpenDisplay Dev` runs. A sender on another Mac is out of its reach.
 - [The permission-guidance branch changes the sender panel] → only the sender page object may need updating.

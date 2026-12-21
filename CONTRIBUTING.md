@@ -71,6 +71,7 @@ Needs Xcode, XcodeGen and `pnpm install`.
 ```sh
 pnpm test:ui:mac           # macOS desktop: sender and receiver
 pnpm test:ui:permissions   # system prompt and System Settings
+pnpm test:ui:e2e           # sender streams to the Mac receiver
 ```
 
 - macOS asks for your password to allow UI automation, and the tests use your
@@ -92,5 +93,10 @@ pnpm test:ui:permissions   # system prompt and System Settings
   `xcrun xcresulttool export attachments --path <bundle>.xcresult --output-path <dir>`.
   Bundles are in `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests/Results`.
 
-`test:ui:ios` and `test:ui:e2e` (sender streaming to the Simulator) are work in
+- Quit `OpenDisplay` and `OpenDisplay Dev`, here and on a cabled Mac, before
+  `test:ui:mac` or `test:ui:e2e`: a running sender connects to the test receiver.
+- `test:ui:e2e` needs the Screen Recording grant above and port 9000 free. A
+  temporary extra display appears while it streams.
+
+`test:ui:ios` is work in
 progress: see `openspec/changes/add-xcui-tests/tasks.md`.

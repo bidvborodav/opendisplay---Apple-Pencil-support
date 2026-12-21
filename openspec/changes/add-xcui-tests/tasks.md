@@ -18,6 +18,6 @@
 
 ## 3. Both platforms
 
-- [ ] 3.0 Add the end-to-end tests and `pnpm test:ui:e2e`; verify it passes with a real stream to the Simulator, and fails with a clear message without Screen Recording
+- [x] 3.0 Add the end-to-end test (Mac sender to Mac receiver) and `pnpm test:ui:e2e`; verify it passes with a real stream
 - [ ] 3.1 Document setup and commands in `CONTRIBUTING.md`; verify the commands run as written
 - [ ] 3.2 Verify `pnpm test:ui` passes and `xcodebuild test -scheme OpenSidecarMac` still runs unit tests only

@@ -46,11 +46,12 @@ final class SenderWindow: Screen {
         return ScreenRecordingPrompt()
     }
 
+    /// The session row reads "<transport> · <status>".
     func verifyStreaming() -> Self {
-        let streaming = text(beginningWith: "Extending")
+        let streaming = text(containing: "· Extending")
         XCTAssertTrue(streaming.waitForExistence(timeout: 30),
-                      text(beginningWith: "Screen Recording permission needed").exists
-                          ? "Grant Screen Recording to “OpenDisplay UITest” in System Settings, then run again"
+                      text(containing: "Screen Recording permission needed").exists
+                          ? "Screen Recording is missing for “OpenDisplay UITest”: run pnpm test:ui:permissions"
                           : "no stream started")
         return self
     }
@@ -69,9 +70,9 @@ final class SenderWindow: Screen {
             .first { abs($0.frame.midY - y) < 20 }
     }
 
-    private func text(beginningWith prefix: String) -> XCUIElement {
+    private func text(containing part: String) -> XCUIElement {
         window.staticTexts.matching(
-            NSPredicate(format: "value BEGINSWITH %@ OR label BEGINSWITH %@", prefix, prefix)
+            NSPredicate(format: "value CONTAINS %@ OR label CONTAINS %@", part, part)
         ).firstMatch
     }
 }
