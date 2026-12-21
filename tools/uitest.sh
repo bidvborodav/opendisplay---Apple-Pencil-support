@@ -105,6 +105,9 @@ if [[ $target == permissions ]]; then
   echo "macOS asks for Touch ID or your password: answer it yourself, the test waits 2 minutes."
   # Always with the bundle ID: without it every app would lose the permission.
   tccutil reset ScreenCapture com.peetzweg.opensidecar.mac.uitest
+  # The Debug app of the main checkout (also from a worktree), only read.
+  main=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
+  export TEST_RUNNER_OD_DEV_APP="$main/build/Build/Products/Debug/OpenDisplay Dev.app"
   mac_test UITests-Mac -only-testing:OpenDisplayMacUITests/PermissionsUITests || failed=1
 fi
 exit $failed

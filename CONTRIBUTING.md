@@ -84,7 +84,9 @@ pnpm test:ui:permissions   # system prompt and System Settings
   only, and checks (without changing) what `OpenDisplay Dev` is allowed. Answer
   the Touch ID or password dialog yourself.
 - To inspect a running app's accessibility tree without a test:
-  `tools/axtree.sh <bundle id>` (the terminal needs Accessibility access).
+  `tools/axtree.sh <bundle id>`. It needs accessibility access for the terminal
+  (System & App Protection Override on macOS 27.3+), which lets anything run
+  there control the Mac.
 - When a test fails, the result bundle holds a screen recording:
   `xcrun xcresulttool export attachments --path <bundle>.xcresult --output-path <dir>`.
   Bundles are in `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests/Results`.

@@ -41,8 +41,11 @@ final class SystemSettings: Screen {
         app.switches["\(name)_Toggle"].click()
         if authentication.waitForExistence(timeout: 5) {
             let message = "\(authentication.value ?? "")"
+            XCTContext.runActivity(named: "Read authentication sheet: \(message)") { _ in }
             XCTAssertTrue(authentication.waitForNonExistence(timeout: 120),
                           "not confirmed with Touch ID or password: \(message)")
+        } else {
+            XCTContext.runActivity(named: "No authentication sheet read") { _ in }
         }
         XCTAssertTrue(isAllowed(name), "“\(name)” was not switched on")
     }

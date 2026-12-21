@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 
 /// Run with `pnpm test:ui:permissions`; the other commands skip these.
@@ -17,6 +18,28 @@ final class PermissionsUITests: XCTestCase {
         XCTAssertTrue(settings.isAllowed("OpenDisplay Dev"), "Screen Recording is off")
         XCTAssertTrue(settings.open(.appControl).isListed("OpenDisplay Dev"),
                       "not listed under System & App Protection Override")
+    }
+
+    /// What the Debug app itself reports. A Settings row can look on and be
+    /// stale. Launching would end a running instance, so it is left alone.
+    func testDevAppReportsItsPermissions() throws {
+        let path = ProcessInfo.processInfo.environment["OD_DEV_APP"] ?? ""
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: path), "no Debug app at “\(path)”")
+        try XCTSkipUnless(NSRunningApplication.runningApplications(
+            withBundleIdentifier: "com.peetzweg.opensidecar.mac.debug").isEmpty,
+            "OpenDisplay Dev is running: quit it to check what it reports")
+
+        let app = XCUIApplication(url: URL(fileURLWithPath: path))
+        app.launchArguments = SenderWindow.testArguments
+        app.launch()
+        defer { app.terminate() }
+
+        let window = app.windows["OpenDisplay"]
+        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        let texts = window.staticTexts.allElementsBoundByIndex.map { "\($0.value ?? $0.label)" }
+        let buttons = window.buttons.allElementsBoundByIndex.map(\.label)
+        XCTContext.runActivity(named: "Dev texts: \(texts.joined(separator: " | "))") { _ in }
+        XCTContext.runActivity(named: "Dev buttons: \(buttons.joined(separator: " | "))") { _ in }
     }
 
     func testGrantScreenRecording() {

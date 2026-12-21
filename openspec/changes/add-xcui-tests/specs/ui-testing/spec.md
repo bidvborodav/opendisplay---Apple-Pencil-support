@@ -63,7 +63,7 @@ On request, the suite SHALL grant Screen Recording to the test sender through th
 
 #### Scenario: Debug app's grants
 - **WHEN** the permission command runs
-- **THEN** it reports, without changing anything, whether the Debug app is still allowed to record the screen and listed for app control
+- **THEN** it reports, without changing anything, whether the Debug app is still allowed to record the screen and listed for app control, and records what the app itself shows if it was not already running
 
 ### Requirement: Unchanged CI
 Existing CI test and build commands MUST NOT start running UI tests.
