@@ -26,7 +26,7 @@
 - **End to end is one test on one desktop.** It launches the receiver (by URL, `OD_RECEIVER_APP`) and the sender, and connects over `-host 127.0.0.1 -port 9000`. The receiver gets `-receiverFullscreen "<false/>"` (a string "NO" would read as unset, which means fullscreen), shared input off, and its own name so no remembered sender matches it.
 
 - **Cable run drives the sender only.** The receiver on the second Mac is opened by the developer and named on the command line, so no other device is ever connected. Frames are proven by the receiver statistics in the sender log.
-- **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), then `UITests/{Mac,Receiver,iOS}/` with `*Screen.swift` page objects and `*UITests.swift`.
+- **Layout:** `UITests/Support/Screen.swift` (base: app handle, wait helpers), page objects in `UITests/PageObjects/{Mac,Receiver,iOS}/`, tests in `UITests/Tests/{Mac,Receiver,iOS}/`.
 - **Own identity for Mac test builds.** A debug-type `UITest` configuration, used only by the `UITests-*` schemes, gives sender and receiver their own bundle ID, product name and display name (`….mac.uitest`, `….mac.receiver.uitest`), set per target in `project.yml`. macOS ties permission grants and preferences to the bundle ID, so sharing the Debug ID could knock out the grants of `OpenDisplay Dev`.
 - **Separate schemes** (`UITests-Mac`, `UITests-Receiver`, `UITests-iOS`). Adding UI tests to `OpenSidecarMac` would make CI run them.
 - **Launch arguments instead of test hooks.** `UserDefaults` reads them without any app change: sender `-presentation dock -autostart NO -SUEnableAutomaticChecks NO`; receiver `-SUEnableAutomaticChecks NO`; iOS `-onboardingDismissed YES`. Dock mode gives a normal window, avoiding menu bar automation.

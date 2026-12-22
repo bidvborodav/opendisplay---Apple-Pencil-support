@@ -199,8 +199,9 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - UITests/Support
-      - UITests/Mac
-      - UITests/Receiver/ReceiverPanel.swift
+      - UITests/PageObjects/Mac
+      - UITests/PageObjects/Receiver
+      - UITests/Tests/Mac
     dependencies:
       - target: OpenSidecarMac
     settings:
@@ -212,7 +213,8 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - UITests/Support
-      - UITests/Receiver
+      - UITests/PageObjects/Receiver
+      - UITests/Tests/Receiver
     dependencies:
       - target: OpenSidecarMacReceiver
     settings:
@@ -272,7 +274,8 @@ targets:
     deploymentTarget: "15.0"
     sources:
       - UITests/Support
-      - UITests/iOS
+      - UITests/PageObjects/iOS
+      - UITests/Tests/iOS
     dependencies:
       - target: OpenSidecariOS
     settings:

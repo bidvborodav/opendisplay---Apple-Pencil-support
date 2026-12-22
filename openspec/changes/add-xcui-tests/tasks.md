@@ -15,6 +15,7 @@
 
 - [x] 2.5 Add System Settings and prompt page objects, the permission tests and `pnpm test:ui:permissions`; verify both tests pass
 - [x] 2.6 Add the `AuthenticationSheet` page object with cancel and approve paths; verify `pnpm test:ui:permissions` passes with a person at the keyboard
+- [x] 2.7 Separate page objects (`UITests/PageObjects/`) from tests (`UITests/Tests/`); verify all three UI schemes build for testing
 
 ## 3. Both platforms
 

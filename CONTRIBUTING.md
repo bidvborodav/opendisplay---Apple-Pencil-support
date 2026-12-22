@@ -79,8 +79,8 @@ pnpm test:ui:cable "Name"  # sender streams to a cabled second Mac
   mouse and keyboard while they run.
 - The apps under test are separate "UITest" builds with their own bundle IDs, so
   your Debug apps keep their permissions and settings.
-- Page objects (`UITests/*/*Window.swift`, `*Panel.swift`, `*Screen.swift`) hold
-  every selector; tests only call them.
+- Page objects (`UITests/PageObjects/`) hold every selector; tests
+  (`UITests/Tests/`) only call them. Shared helpers are in `UITests/Support/`.
 
 - `test:ui:permissions` resets and grants Screen Recording for the UITest sender
   only, and checks (without changing) what `OpenDisplay Dev` is allowed. The
