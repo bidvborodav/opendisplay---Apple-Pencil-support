@@ -10,7 +10,13 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node tools/prerender.mjs && node tools/docs.mjs",
     "preview": "vite preview",
     "tweets:pull": "node tools/pull-tweets.mjs",
-    "check": "node tools/check-site.mjs"
+    "check": "node tools/check-site.mjs",
+    "test:ui": "tools/uitest.sh",
+    "test:ui:mac": "tools/uitest.sh mac",
+    "test:ui:e2e": "tools/uitest.sh e2e",
+    "test:ui:cable": "tools/uitest.sh cable",
+    "test:ui:permissions": "tools/uitest.sh permissions",
+    "test:ui:ios": "tools/uitest.sh ios"
   },
   "dependencies": {
     "motion": "^12.42.0",
@@ -19,6 +25,7 @@
     "react-tweet": "^3.3.1"
   },
   "devDependencies": {
+    "@fission-ai/openspec": "^2.4.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",

@@ -63,3 +63,44 @@ of them at once, so every change, small or large, is held to the same bar.
 - Local setup (Debug bundle IDs, permissions, test hosts, the Linux workspace)
   is in [AGENTS.md](AGENTS.md).
 - Release PRs get a release impact record ([RELEASING.md](RELEASING.md)).
+
+## UI tests
+
+Needs Xcode, XcodeGen and `pnpm install`.
+
+```sh
+pnpm test:ui:mac           # macOS desktop: sender and receiver
+pnpm test:ui:permissions   # system prompt and System Settings
+pnpm test:ui:e2e           # sender streams to the Mac receiver
+pnpm test:ui:cable "Name"  # sender streams to a cabled second Mac
+```
+
+- macOS asks for your password to allow UI automation, and the tests use your
+  mouse and keyboard while they run.
+- The apps under test are separate "UITest" builds with their own bundle IDs, so
+  your Debug apps keep their permissions and settings.
+- Page objects (`UITests/PageObjects/`) hold every selector; tests
+  (`UITests/Tests/`) only call them. Shared helpers are in `UITests/Support/`.
+
+- `test:ui:permissions` resets and grants Screen Recording for the UITest sender
+  only, and checks (without changing) what `OpenDisplay Dev` is allowed. The
+  test cancels the first Touch ID sheet itself; answer the second one with Touch
+  ID or your password within two minutes. No test can do that part for you.
+- To inspect a running app's accessibility tree without a test:
+  `tools/axtree.sh <bundle id>`. It needs accessibility access for the terminal
+  (System & App Protection Override on macOS 27.3+), which lets anything run
+  there control the Mac.
+- When a test fails, the result bundle holds a screen recording:
+  `xcrun xcresulttool export attachments --path <bundle>.xcresult --output-path <dir>`.
+  Bundles are in `~/Library/Developer/Xcode/DerivedData/OpenDisplay-UITests/Results`.
+
+- Quit `OpenDisplay` and `OpenDisplay Dev`, here and on a cabled Mac, before
+  `test:ui:mac` or `test:ui:e2e`: a running sender connects to the test receiver.
+- `test:ui:e2e` needs the Screen Recording grant above and port 9000 free. A
+  temporary extra display appears while it streams.
+
+- `test:ui:cable` needs the receiver app open on the second Mac; pass the name
+  shown in its window.
+
+`test:ui:ios` is work in
+progress: see `openspec/changes/add-xcui-tests/tasks.md`.
