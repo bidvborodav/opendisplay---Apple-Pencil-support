@@ -56,7 +56,9 @@ struct ModeHost: View {
             case nil where !Self.newInterface: Text("which mac is this?").padding(24)
             case nil:
                 #if DEBUG
-                ScrollView { ODGallery() }.frame(height: 640)
+                // `-view <name>` shows one of the views that can be rendered.
+                ScrollView { RenderCommand.views[UserDefaults.standard.string(forKey: "view") ?? "gallery"]?() }
+                    .frame(height: 640)
                 #else
                 EmptyView()
                 #endif

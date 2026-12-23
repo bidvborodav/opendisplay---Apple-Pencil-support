@@ -5,7 +5,10 @@ import SwiftUI
 enum RenderCommand {
     /// Each slice adds its views here.
     @MainActor static var views: [String: () -> AnyView] {
-        ["gallery": { AnyView(ODGallery()) }]
+        ["gallery": { AnyView(ODGallery()) },
+         "figures": { AnyView(ODFigureGallery()) },
+         "figures-wifi": { AnyView(ODFigureGallery(link: .wifi)) },
+         "parts": { AnyView(ODPartGallery()) }]
     }
 
     static func runIfAsked() -> Bool {

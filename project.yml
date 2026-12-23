@@ -281,6 +281,8 @@ targets:
       - iOS/PanelRateHold.swift
       - One/App/AppMode.swift
       - One/UI/Kit/ODPalette.swift
+      - One/UI/Art/SVGPath.swift
+      - One/UI/Art/ODFigureLook.swift
       # Pure types of the one app. Optional: git keeps no empty folder.
       - path: One/Model
         optional: true
