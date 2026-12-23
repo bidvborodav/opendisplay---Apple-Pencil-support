@@ -94,7 +94,7 @@ enum ReceiverState: CaseIterable {
 
     func say(_ other: String) -> String {
         switch self {
-        case .waiting: "this mac is listening on port 9000. press connect on the other mac."
+        case .waiting: "this mac is ready. press connect on the other mac."
         case .receiving: "this mac is a display for \(other)."
         case .hidden: "the picture still arrives. press show window to see it."
         case .shared: "the other mac's mouse and keyboard are working here."
