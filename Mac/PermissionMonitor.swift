@@ -46,9 +46,13 @@ final class PermissionMonitor: ObservableObject {
         }
     }
 
+    /// Tells the new copy that this one is quitting.
+    static let relaunchArgument = "--relaunched"
+
     static func relaunch() {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
+        configuration.arguments = [relaunchArgument]
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
                                            configuration: configuration) { app, error in
             // Not the main queue: a receiver delays quitting until its goodbye

@@ -226,6 +226,14 @@ targets:
       - UITests/Tests/One
     dependencies:
       - target: OpenDisplayOne
+    postBuildScripts:
+      # Made here because macOS won't open an app the sandboxed test runner copied.
+      - name: Second copy of the app, in another folder
+        basedOnDependencyAnalysis: false
+        script: |
+          app="OpenDisplay One UITest.app"
+          rm -rf "$BUILT_PRODUCTS_DIR/SecondCopy"
+          ditto "$BUILT_PRODUCTS_DIR/$app" "$BUILT_PRODUCTS_DIR/SecondCopy/$app"
     settings:
       base:
         GENERATE_INFOPLIST_FILE: "YES"

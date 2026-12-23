@@ -6,7 +6,7 @@ final class ModeUITests: XCTestCase {
     }
 
     override func tearDown() {
-        XCUIApplication(bundleIdentifier: OneWindow.bundleID).terminate()
+        XCUIApplication(url: OneWindow.url).terminate()
     }
 
     func testChoosesAndChangesMode() {
@@ -20,14 +20,21 @@ final class ModeUITests: XCTestCase {
 
     func testAsksBeforeEndingASession() {
         // Nothing listens on port 9: the session keeps trying, which counts as busy.
-        let window = launch(["-appMode", "transmitter", "-host", "127.0.0.1", "-port", "9"])
+        _ = launch(["-appMode", "transmitter", "-host", "127.0.0.1", "-port", "9"])
             .verifyTransmitter()
-        _ = SenderWindow(window.app).connectManual("127.0.0.1:9")
-        _ = window.askThenStay(changingTo: "receiver").verifyTransmitter()
+            .connectManual("127.0.0.1:9")
+            .askThenStay(changingTo: "receiver").verifyTransmitter()
+    }
+
+    func testSecondCopyShowsTheFirst() {
+        _ = launch(["-appMode", "transmitter"])
+            .verifyTransmitter()
+            .openSecondCopy()
+            .verifyTransmitter()
     }
 
     private func launch(_ arguments: [String]) -> OneWindow {
-        let app = XCUIApplication()
+        let app = XCUIApplication(url: OneWindow.url)
         app.launchArguments = SenderWindow.testArguments + arguments
         app.launch()
         return OneWindow(app)

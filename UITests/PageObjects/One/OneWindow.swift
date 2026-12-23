@@ -3,7 +3,14 @@ import XCTest
 
 /// The one app's window: the mode switcher above the current mode's screen.
 final class OneWindow: Screen {
-    static let bundleID = "com.peetzweg.opensidecar.mac.one.uitest"
+    private static let bundleID = "com.peetzweg.opensidecar.mac.one.uitest"
+    /// The build under test, next to the test runner. A path, because a bundle
+    /// ID does not say which copy is meant.
+    static let url = Bundle.main.bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("OpenDisplay One UITest.app")
+    /// The same build in another folder, put there by the test target.
+    private static let secondURL = Bundle.main.bundleURL.deletingLastPathComponent()
+        .appendingPathComponent("SecondCopy/OpenDisplay One UITest.app")
 
     private var window: XCUIElement { app.windows["OpenDisplay"] }
     private var question: XCUIElement { window.staticTexts["which mac is this?"] }
@@ -35,6 +42,13 @@ final class OneWindow: Screen {
         return self
     }
 
+    /// The device list starts at the window's lower edge, where a click misses.
+    func connectManual(_ endpoint: String) -> Self {
+        window.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -290)
+        _ = SenderWindow(app).connectManual(endpoint)
+        return self
+    }
+
     /// Changing mode relaunches: exactly one process is left, and it is new.
     func change(to mode: String) -> OneWindow {
         let old = Self.running.map(\.processIdentifier)
@@ -45,7 +59,7 @@ final class OneWindow: Screen {
         }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [relaunched], timeout: 15), .completed,
                        "the old process did not quit, or no new one started")
-        return OneWindow(XCUIApplication(bundleIdentifier: Self.bundleID))
+        return OneWindow(XCUIApplication(url: Self.url))
     }
 
     /// While a device is connected, a change asks; "stay" changes nothing.
@@ -56,6 +70,30 @@ final class OneWindow: Screen {
         require(stayButton).click()
         XCTAssertTrue(stayButton.waitForNonExistence(timeout: 5), "still asking after stay")
         XCTAssertEqual(Self.running.map(\.processIdentifier), old, "stay relaunched the app")
+        return self
+    }
+
+    /// Opening a copy from another folder shows the running one and quits.
+    func openSecondCopy() -> Self {
+        let first = Self.running
+        XCTAssertEqual(first.count, 1)
+        window.buttons[XCUIIdentifierCloseWindow].click()
+        XCTAssertTrue(window.waitForNonExistence(timeout: 5), "the window did not close")
+
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.createsNewApplicationInstance = true
+        configuration.arguments = SenderWindow.testArguments
+        let opened = XCTestExpectation(description: "second copy opened")
+        NSWorkspace.shared.openApplication(at: Self.secondURL, configuration: configuration) { app, _ in
+            if app != nil { opened.fulfill() }
+        }
+        XCTAssertEqual(XCTWaiter().wait(for: [opened], timeout: 10), .completed, "the second copy did not start")
+
+        require(window)
+        let alone = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            Self.running.map(\.processIdentifier) == first.map(\.processIdentifier)
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [alone], timeout: 10), .completed, "two copies are running")
         return self
     }
 }

@@ -11,6 +11,7 @@ enum OneEntry {
         #if DEBUG
         if RenderCommand.runIfAsked() { exit(0) }
         #endif
+        if SingleCopy.handOver() { exit(0) }
         OneApp.main()
     }
 }
@@ -45,6 +46,7 @@ struct OneApp: App {
 
 final class OneAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        SingleCopy.showWindowWhenAsked()
         // Set by a mode change: a menu bar app would otherwise seem to vanish.
         let showOnce = UserDefaults.standard.bool(forKey: ModeHost.showWindowKey)
         UserDefaults.standard.removeObject(forKey: ModeHost.showWindowKey)
