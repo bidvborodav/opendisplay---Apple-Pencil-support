@@ -64,7 +64,7 @@ final class GalleryUITests: XCTestCase {
 
     func testSpokenNames() {
         XCTAssertTrue(app.buttons["1 connect"].isSelected)
-        XCTAssertTrue(app.staticTexts["check device"].exists, "the code is not spoken")
+        XCTAssertTrue(app.staticTexts["check device"].exists)
         XCTAssertTrue(app.buttons["quality"].exists, "a callout is named after its row")
         XCTAssertFalse(app.buttons["arrange displays…"].isEnabled)
         let toggle = app.checkBoxes["shared mouse and keyboard"]

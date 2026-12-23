@@ -1,23 +1,21 @@
 import SwiftUI
 
-/// The mark, word and code of a state. Each shape differs, so it reads
-/// without colour. Drawn on a 14 × 14 grid.
+/// The mark and word of a state. Each shape differs, so it reads without
+/// colour. Drawn on a 14 × 14 grid. The state's code is for logs only.
 struct ODStateMark: View {
-    private let mark: StateMarkKind, word: String, code: String, receiver: Bool
+    private let mark: StateMarkKind, word: String, receiver: Bool
     @Environment(\.odPalette) private var palette
 
-    init(_ state: TransmitterState) { (mark, word, code, receiver) = (state.mark, state.word, state.code, false) }
-    init(_ state: ReceiverState) { (mark, word, code, receiver) = (state.mark, state.word, state.code, true) }
+    init(_ state: TransmitterState) { (mark, word, receiver) = (state.mark, state.word, false) }
+    init(_ state: ReceiverState) { (mark, word, receiver) = (state.mark, state.word, true) }
 
     var body: some View {
         let tint = mark == .failed ? palette.fault : palette.ink
         HStack(spacing: 7) {
             glyph(tint).frame(width: 14, height: 14)
             Text(word).od(.label).foregroundStyle(tint)
-            Text(code).od(.note).foregroundStyle(palette.muted)
         }
         .fixedSize()
-        // The code is for reading and quoting, not for hearing.
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(word)
         .accessibilityAddTraits(.isStaticText)
