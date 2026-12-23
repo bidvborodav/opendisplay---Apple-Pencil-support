@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Page 4: where the app lives, and what ends things.
+/// Where the app lives, and what ends things. Page 4 of the transmitter and page 3 of the receiver.
 struct AppPage: View {
     enum Action: Equatable { case shutDown(DeviceItem.ID), disconnectAll, showLogs, checkForUpdates, quit }
 
+    var number = "4"
+    var quitNote = "ends every session."
     @Binding var presentation: AppPresentation
     /// The macs that offer to be shut down now.
-    let macs: [DeviceItem]
+    var macs: [DeviceItem] = []
     /// Live pictures.
-    let live: Int
+    var live = 0
     var canCheckForUpdates = true
     /// The mac in the question. Nothing shuts down without it.
     @State var asking: DeviceItem.ID?
@@ -16,7 +18,7 @@ struct AppPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "4", title: "app") {}
+            ODHead(number: number, title: "app") {}
             ODRow(label: "show app in",
                   note: presentation == .background ? "open OpenDisplay again to see this sheet." : nil, stacked: true) {
                 ODKeyGroup(label: "show app in", options: [(.menuBar, "menu bar"), (.dock, "dock"), (.background, "background")],
@@ -51,7 +53,7 @@ struct AppPage: View {
             ODRow(label: "updates") {
                 ODKey("check for updates…") { act(.checkForUpdates) }.disabled(!canCheckForUpdates)
             }
-            ODRow(label: "quit", note: "ends every session.") {
+            ODRow(label: "quit", note: quitNote) {
                 ODKey("quit") { act(.quit) }
             }
         }

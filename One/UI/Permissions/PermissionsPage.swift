@@ -33,6 +33,8 @@ struct PermissionsPage: View {
 /// One permission with its key. Only the next one has the `press` key and lists its steps.
 struct PermissionRow: View {
     var number: Int?
+    /// Another row on the page has a number: keep its column.
+    var inset = false
     let isNext: Bool
     let words: PermissionWords
     let act: (PermissionKey) -> Void
@@ -40,7 +42,7 @@ struct PermissionRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODRow(number: number, label: words.name, note: words.note, active: isNext) {
+            ODRow(number: number, label: words.name, note: words.note, active: isNext, inset: inset) {
                 if let key = words.key {
                     ODKey(key.rawValue, kind: isNext ? .press : .plain) { act(key) }
                         .accessibilityLabel("\(key.rawValue), \(words.name)")
@@ -76,7 +78,7 @@ struct PermissionRow: View {
                     ODKey(PermissionKey.resetEntry.rawValue) { act(.resetEntry) }
                         .accessibilityLabel("\(PermissionKey.resetEntry.rawValue), \(words.name)")
                 }
-                .padding(.leading, number == nil ? 0 : 32)
+                .padding(.leading, number == nil && !inset ? 0 : 32)
                 .padding(.bottom, 12)
             }
         }

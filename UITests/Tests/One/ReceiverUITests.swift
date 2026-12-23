@@ -1,0 +1,102 @@
+import XCTest
+
+/// The receiver's three pages with sample values.
+final class ReceiverUITests: XCTestCase {
+    private let app = XCUIApplication(url: OneWindow.url)
+    private var keys: XCUIElementQuery { app.windows["OpenDisplay"].buttons }
+    private var shared: XCUIElement { app.checkBoxes["shared mouse and keyboard"] }
+    /// Too long to search for as a whole.
+    private var question: XCUIElement {
+        app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "you are using the other mac's mouse and keyboard.")).firstMatch
+    }
+
+    override func setUp() { continueAfterFailure = false }
+    override func tearDown() { app.terminate() }
+
+    func testReceive() {
+        open("receive-hidden")
+        expect("the picture still arrives. press show window to see it.")
+        press("show window")
+        expect("this mac is a display for Studio Mac.")
+        press("full screen")
+        expect("went full screen")
+        let name = app.textFields["name"]
+        XCTAssertEqual(name.value as? String, "Spare Mac")
+        name.click()
+        app.typeKey("a", modifierFlags: .command)
+        app.typeText("Kitchen Mac")
+        XCTAssertEqual(name.value as? String, "Kitchen Mac")
+        shot(app, "receive, name")
+        XCTAssertFalse(app.staticTexts["performance overlay"].exists, "a debug feature")
+    }
+
+    func testUpdateNamesTheOldMac() {
+        open("receive-update")
+        press("check for updates…")
+        expect("checked")
+        app.terminate()
+        open("receive-old-other")
+        expect("the two macs run versions that do not match. update OpenDisplay on the other mac.")
+        XCTAssertFalse(keys["check for updates…"].exists)
+    }
+
+    func testTurningOnAsksForThePermission() {
+        open("share-off")
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3))
+        shared.click()
+        press("grant…, accessibility")
+        expect("pressed grant…")
+        XCTAssertTrue(app.staticTexts["control option command escape"].waitForExistence(timeout: 3))
+        shared.click()
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3), "off at once: nobody uses it")
+    }
+
+    func testTurningOffInUseAlwaysAsks() {
+        open("share-in-use")
+        expect("the other mac's mouse and keyboard are working here.")
+        shared.click()
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        shot(app, "share input, asking")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(question.waitForNonExistence(timeout: 3), "Escape keeps it on")
+        expect("take them back")
+        shared.click()
+        press("turn off")
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3))
+    }
+
+    func testTheQuestionGoesWithThePointer() {
+        open("share-asking-leaves")
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.waitForNonExistence(timeout: 8))
+        expect("take them back")
+    }
+
+    func testWifiKeepsItOff() {
+        open("share-wifi")
+        expect("connect a cable first. it stays off on wifi.")
+        XCTAssertFalse(shared.isEnabled)
+        press("3 app")
+        expect("the other mac removes this display.")
+    }
+
+    func testReceiverPagesInLightAndDark() {
+        open("share-on")
+        inLightAndDark { appearance, _ in shot(app, "share input, \(appearance)") }
+    }
+
+    private func open(_ view: String) {
+        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", view]
+        app.launch()
+        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+    }
+
+    private func press(_ key: String) {
+        XCTAssertTrue(keys[key].waitForExistence(timeout: 3), "expected “\(key)”")
+        keys[key].click()
+    }
+
+    private func expect(_ text: String) {
+        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+    }
+}

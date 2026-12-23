@@ -35,7 +35,9 @@ struct PermissionWords {
     let reset: String?
 
     /// `tried`: the person came back from macOS and it is still missing.
-    init(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool = false, os: OperatingSystemVersion, appName: String) {
+    /// `why`: a reason that fits another page.
+    init(_ permission: OnePermission, _ answer: PermissionAnswer, why: String? = nil, tried: Bool = false,
+         os: OperatingSystemVersion, appName: String) {
         let guide: PermissionGuide? = switch permission {
         case .screenRecording: PermissionPolicy.guide(for: .screenRecording, os: os, appName: appName)
         case .accessibility: PermissionPolicy.guide(for: .accessibility, os: os, appName: appName)
@@ -56,11 +58,12 @@ struct PermissionWords {
         case .relaunch: (note, key) = ("allowed. open the app again to use it.", .relaunch)
         case .lost: (note, key) = ("it was allowed before. macOS still lists an old copy.", ask)
         case .missing:
-            note = switch permission {
+            let reason = switch permission {
             case .screenRecording: "lets OpenDisplay see the picture it sends."
             case .accessibility: "lets touch, Pencil, and a shared mouse and keyboard, work. the picture works without it."
             case .localNetwork: "lets this mac find the other one, and devices on wifi."
             }
+            note = why ?? reason
             key = ask
             if permission == .localNetwork {
                 // No link reaches its own list, only the page above it.

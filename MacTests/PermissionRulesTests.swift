@@ -68,6 +68,15 @@ final class PermissionRulesTests: XCTestCase {
         XCTAssertNil(row(.localNetwork, .lost).reset, "it has no entry to reset")
     }
 
+    func testAnotherPageGivesItsOwnReason() {
+        func note(_ answer: PermissionAnswer) -> String {
+            PermissionWords(.accessibility, answer, why: "for this page.", os: .init(majorVersion: 26, minorVersion: 0, patchVersion: 0),
+                            appName: "OpenDisplay").note
+        }
+        XCTAssertEqual(note(.missing), "for this page.")
+        XCTAssertEqual(note(.allowed), "allowed")
+    }
+
     func testNextIsTheFirstThatNeedsWork() {
         XCTAssertEqual(OnePermission.next([:]), .screenRecording, "no answer counts as missing")
         XCTAssertEqual(OnePermission.next([.screenRecording: .relaunch, .accessibility: .missing]), .screenRecording)
