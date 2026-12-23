@@ -11,6 +11,7 @@ struct ODCallout: View {
         if let action {
             Button(action: action) { Color.clear }
                 .buttonStyle(Style(number: number, active: active))
+                .modifier(ODFocusable(radius: 10))
                 .accessibilityLabel(label ?? "part \(number)")
                 .accessibilityAddTraits(active ? .isSelected : [])
         } else {
@@ -21,14 +22,10 @@ struct ODCallout: View {
     private struct Style: ButtonStyle {
         let number: Int
         let active: Bool
-        @Environment(\.isFocused) private var focused
-        @Environment(\.odPalette) private var palette
 
         func makeBody(configuration: Configuration) -> some View {
             Face(number: number, active: active)
                 .contentShape(Circle())
-                .odFocusRing(focused, color: palette.focus, radius: 10)
-                .focusEffectDisabled()
         }
     }
 

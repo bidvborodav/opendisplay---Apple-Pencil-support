@@ -12,6 +12,21 @@ extension View {
     }
 }
 
+/// The manual's ring in place of the system's. Goes on the button itself:
+/// a button style is not told about the focus.
+struct ODFocusable: ViewModifier {
+    var radius: CGFloat = 4
+    @FocusState private var focused: Bool
+    @Environment(\.odPalette) private var palette
+
+    func body(content: Content) -> some View {
+        content
+            .focusEffectDisabled()
+            .focused($focused)
+            .odFocusRing(focused, color: palette.focus, radius: radius)
+    }
+}
+
 /// A key. One `press` key on a page at most; `fault` only inside a confirmation.
 struct ODKeyStyle: ButtonStyle {
     enum Kind { case plain, press, fault }
@@ -27,7 +42,6 @@ struct ODKeyStyle: ButtonStyle {
         @State private var hovers = false
         @Environment(\.odPalette) private var palette
         @Environment(\.isEnabled) private var enabled
-        @Environment(\.isFocused) private var focused
 
         var body: some View {
             configuration.label
@@ -41,9 +55,7 @@ struct ODKeyStyle: ButtonStyle {
                 }
                 .brightness(kind == .press && configuration.isPressed ? -0.08 : 0)
                 .contentShape(shape)
-                .odFocusRing(focused, color: palette.focus)
                 .onHover { hovers = $0 }
-                .focusEffectDisabled()
         }
 
         private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 4) }
@@ -86,7 +98,7 @@ struct ODKey: View {
     }
 
     var body: some View {
-        Button(action: action) { Text(title).od(.label) }.buttonStyle(ODKeyStyle(kind: kind))
+        Button(action: action) { Text(title).od(.label) }.buttonStyle(ODKeyStyle(kind: kind)).modifier(ODFocusable())
     }
 }
 
