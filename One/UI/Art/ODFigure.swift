@@ -10,7 +10,7 @@ struct ODFigure: View {
         let label: String
     }
 
-    private let look: ODFigureLook, word: String, isTransmitter: Bool
+    private let look: ODFigureLook, word: String?, isTransmitter: Bool
     private let left: String, right: String, kind: DeviceKind, link: DeviceLink
     private let size: String?, callouts: [Callout], active: Int?, onCallout: ((Int) -> Void)?
     @Environment(\.odPalette) private var palette
@@ -18,11 +18,12 @@ struct ODFigure: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// On the transmitter. `size` is the size of the picture, such as "1512 × 950".
+    /// `isExample` explains a setting, so it does not speak of a live state.
     init(_ state: TransmitterState, receiver: String, kind: DeviceKind = .mac, link: DeviceLink = .cable,
-         windowed: Bool = false, size: String? = nil, callouts: [Callout] = [], active: Int? = nil,
-         onCallout: ((Int) -> Void)? = nil) {
+         windowed: Bool = false, isExample: Bool = false, size: String? = nil, callouts: [Callout] = [],
+         active: Int? = nil, onCallout: ((Int) -> Void)? = nil) {
         look = ODFigureLook(state, kind: kind, windowed: windowed)
-        (word, isTransmitter, self.kind, self.link) = (state.word, true, kind, link)
+        (word, isTransmitter, self.kind, self.link) = (isExample ? nil : state.word, true, kind, link)
         (left, right) = ("this mac", state == .idle && kind == .mac ? "no receiver" : receiver)
         (self.size, self.callouts, self.active, self.onCallout) = (size, callouts, active, onCallout)
     }
@@ -44,7 +45,7 @@ struct ODFigure: View {
             ODDrawing(408, 190) { draw($0, phase: phase) }
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(left) on the left, \(right) on the right. state: \(word).")
+        .accessibilityLabel("\(left) on the left, \(right) on the right." + (word.map { " state: \($0)." } ?? ""))
         .accessibilityAddTraits(.isImage)
         .overlay {
             GeometryReader { space in
