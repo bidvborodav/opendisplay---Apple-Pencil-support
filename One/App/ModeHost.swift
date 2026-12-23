@@ -53,7 +53,13 @@ struct ModeHost: View {
             switch Self.newInterface ? nil : mode {
             case .transmitter: ContentView(controller: SenderController.shared, updater: nil)
             case .receiver: ReceiverContentView(controller: ReceiverController.shared, updater: nil)
-            case nil: Text(Self.newInterface ? "new interface" : "which mac is this?").padding(24)
+            case nil where !Self.newInterface: Text("which mac is this?").padding(24)
+            case nil:
+                #if DEBUG
+                ScrollView { ODGallery() }.frame(height: 640)
+                #else
+                EmptyView()
+                #endif
             }
         }
         .frame(width: 440)

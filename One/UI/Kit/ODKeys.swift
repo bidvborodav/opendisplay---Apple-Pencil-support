@@ -1,0 +1,183 @@
+import SwiftUI
+
+extension View {
+    /// The focus ring: 2 pt. A negative offset draws it inside.
+    func odFocusRing(_ on: Bool, color: Color, radius: CGFloat = 4, offset: CGFloat = 2) -> some View {
+        overlay {
+            RoundedRectangle(cornerRadius: max(0, radius + offset))
+                .strokeBorder(color, lineWidth: 2)
+                .padding(offset < 0 ? -offset : -offset - 2)
+                .opacity(on ? 1 : 0)
+        }
+    }
+}
+
+/// A key. One `press` key on a page at most; `fault` only inside a confirmation.
+struct ODKeyStyle: ButtonStyle {
+    enum Kind { case plain, press, fault }
+    var kind = Kind.plain
+
+    func makeBody(configuration: Configuration) -> some View {
+        Key(kind: kind, configuration: configuration)
+    }
+
+    private struct Key: View {
+        let kind: Kind
+        let configuration: Configuration
+        @State private var hovers = false
+        @Environment(\.odPalette) private var palette
+        @Environment(\.isEnabled) private var enabled
+        @Environment(\.isFocused) private var focused
+
+        var body: some View {
+            configuration.label
+                .lineLimit(1)
+                .foregroundStyle(text)
+                .padding(.horizontal, 13)
+                .frame(height: 28)
+                .background(fill, in: shape)
+                .overlay {
+                    shape.strokeBorder(border, style: StrokeStyle(lineWidth: 1, dash: enabled ? [] : [3, 3]))
+                }
+                .brightness(kind == .press && configuration.isPressed ? -0.08 : 0)
+                .contentShape(shape)
+                .odFocusRing(focused, color: palette.focus)
+                .onHover { hovers = $0 }
+                .focusEffectDisabled()
+        }
+
+        private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 4) }
+
+        private var text: Color {
+            guard enabled else { return palette.muted }
+            switch kind {
+            case .plain: return palette.ink
+            case .press: return palette.onPress
+            case .fault: return palette.fault
+            }
+        }
+
+        private var fill: Color {
+            guard enabled, kind != .press else { return enabled ? palette.press : palette.paper }
+            return configuration.isPressed ? palette.panel : palette.paper
+        }
+
+        private var border: Color {
+            guard enabled else { return palette.edge }
+            switch kind {
+            case .press: return palette.onPress
+            case _ where hovers: return palette.ink
+            case .plain: return palette.edge
+            case .fault: return palette.fault
+            }
+        }
+    }
+}
+
+struct ODKey: View {
+    let title: String
+    var kind = ODKeyStyle.Kind.plain
+    let action: () -> Void
+
+    init(_ title: String, kind: ODKeyStyle.Kind = .plain, action: @escaping () -> Void) {
+        self.title = title
+        self.kind = kind
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) { Text(title).od(.label) }.buttonStyle(ODKeyStyle(kind: kind))
+    }
+}
+
+/// Two to four choices that exclude each other. Arrows move the focus and
+/// Space chooses, because some choices restart a picture.
+struct ODKeyGroup<Value: Hashable>: View {
+    let label: String
+    let options: [(value: Value, title: String)]
+    @Binding var selection: Value
+    @FocusState private var focus: Value?
+    @Environment(\.odPalette) private var palette
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(options, id: \.value) { option in
+                let on = option.value == selection
+                if option.value != options.first?.value { palette.edge.frame(width: 1, height: 26) }
+                Button { if !on { selection = option.value } } label: {
+                    Text(option.title).od(.plain, medium: on)
+                        .lineLimit(1)
+                        .foregroundStyle(on ? palette.paper : palette.ink)
+                        .padding(.horizontal, 10)
+                        .frame(height: 26)
+                        .background(on ? palette.ink : palette.paper)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .focused($focus, equals: option.value)
+                .odFocusRing(focus == option.value, color: on ? palette.press : palette.focus, offset: -1)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .padding(1)
+        .background(palette.paper)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(palette.edge, lineWidth: 1) }
+        .fixedSize()
+        .onMoveCommand(perform: move)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(label)
+    }
+
+    private func move(_ way: MoveCommandDirection) {
+        guard way == .left || way == .right,
+              let at = options.firstIndex(where: { $0.value == focus }) else { return }
+        let next = at + ((way == .right) == (direction == .leftToRight) ? 1 : -1)
+        if options.indices.contains(next) { focus = options[next].value }
+    }
+}
+
+/// A switch that also says "on" or "off". Use as `.toggleStyle(ODSwitchStyle())`.
+struct ODSwitchStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View { Switch(configuration: configuration) }
+
+    private struct Switch: View {
+        let configuration: Configuration
+        @FocusState private var focused: Bool
+        @Environment(\.odPalette) private var palette
+        @Environment(\.accessibilityReduceMotion) private var still
+
+        var body: some View {
+            let on = configuration.isOn
+            Button { configuration.isOn.toggle() } label: {
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(on ? palette.tx : palette.paper)
+                        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(palette.ink, lineWidth: 1) }
+                        .overlay(alignment: .leading) {
+                            RoundedRectangle(cornerRadius: 2)
+                                .fill(on ? palette.onRole : palette.ink)
+                                .frame(width: 16, height: 16)
+                                .offset(x: on ? 21 : 3)
+                                .animation(still ? nil : .easeInOut(duration: 0.12), value: on)
+                        }
+                        .frame(width: 40, height: 22)
+                    Text(on ? "on" : "off").od(.plain)
+                        .foregroundStyle(palette.ink)
+                        .frame(width: 20, alignment: .leading)
+                }
+                .frame(height: 28)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .focusEffectDisabled()
+            .focused($focused)
+            .odFocusRing(focused, color: palette.focus, radius: 0)
+            .accessibilityRepresentation {
+                Toggle(isOn: configuration.$isOn) { configuration.label }
+            }
+        }
+    }
+}
