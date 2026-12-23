@@ -15,10 +15,11 @@ enum Entry {
 struct OpenSidecarMacApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var controller = SenderController.shared
+    @ObservedObject private var app = PresentationStore.shared
 
     var body: some Scene {
         MenuBarExtra(isInserted: Binding(
-            get: { controller.presentation == .menuBar },
+            get: { app.presentation == .menuBar },
             set: { _ in }
         )) {
             ContentView(controller: controller, updater: appDelegate.updater)
@@ -45,7 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Hand the updater to the control window, which is built outside the
         // SwiftUI App scene (NSHostingView), so it can offer the same button.
         MainWindow.updater = updater
-        let presentation = SenderController.shared.presentation
+        let presentation = PresentationStore.shared.presentation
         NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
         if presentation != .menuBar {
             MainWindow.show()

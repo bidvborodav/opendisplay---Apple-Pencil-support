@@ -108,17 +108,6 @@ final class DeviceSession: ObservableObject, Identifiable {
 final class SenderController: ObservableObject {
     static let shared = SenderController()
 
-    @Published var presentation = AppPresentation(
-        rawValue: UserDefaults.standard.string(forKey: "presentation") ?? "") ?? .menuBar {
-        didSet {
-            UserDefaults.standard.set(presentation.rawValue, forKey: "presentation")
-            NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
-            // Never strand the user without UI: leaving menu-bar mode opens
-            // the window immediately.
-            if presentation != .menuBar { MainWindow.show() }
-        }
-    }
-
     @Published var sessions: [DeviceSession] = []
     @Published var discovered: [NWBrowser.Result] = []
     // Every cabled device: usbmuxd's iPhones and iPads plus Android devices
