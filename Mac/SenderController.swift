@@ -189,12 +189,14 @@ final class SenderController: ObservableObject {
     // vanish and return without a replug (the receiver's display sleeps and
     // wakes, it restarts), and a cable-only receiver's unplug looks the
     // same, so the opt-out simply holds until the user connects by hand.
-    // In memory: a relaunched sender starts fresh.
-    private var cableOptOut: Set<String> = []
+    // Persisted, like usbDisabled: a relaunch must not undo a disconnect.
+    private var cableOptOut = Set(UserDefaults.standard.stringArray(forKey: "cableOptOut") ?? []) {
+        didSet { UserDefaults.standard.set(Array(cableOptOut), forKey: "cableOptOut") }
+    }
     // Accessory-mode devices whose receiver app quit (`closing`). Dialing one
     // opens the app again, so the next wired-list change must not redial it:
     // the opt-out holds until the device is unplugged or the user connects it.
-    // In memory, like cableOptOut.
+    // In memory: a relaunched sender starts fresh.
     private var receiverClosedOnCable: Set<String> = []
     // Every service seen on the cable this run: a Disconnect counts as a
     // cable opt-out even while the record is briefly gone (receiver asleep).
