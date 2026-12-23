@@ -11,6 +11,7 @@ enum RenderCommand {
          "parts": { AnyView(ODPartGallery()) }]
             .merging(ConnectDemo.views) { old, _ in old }
             .merging(PictureDemo.views) { old, _ in old }
+            .merging(PermissionsDemo.views) { old, _ in old }
     }
 
     static func runIfAsked() -> Bool {

@@ -285,6 +285,7 @@ targets:
       - One/UI/Art/ODFigureLook.swift
       - One/UI/Connect/ConnectRules.swift
       - One/UI/Picture/PictureRules.swift
+      - One/UI/Permissions/PermissionRules.swift
       # Pure types of the one app. Optional: git keeps no empty folder.
       - path: One/Model
         optional: true
