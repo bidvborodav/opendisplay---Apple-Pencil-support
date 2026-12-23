@@ -34,6 +34,17 @@ final class PermissionsUITests: XCTestCase {
         expect("pressed relaunch")
     }
 
+    func testResetAfterAFailedTry() {
+        open("permissions-27.3-tried-next")
+        let question = app.staticTexts["already on in the list, but not working?"]
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        shot(app, "permissions, tried")
+        press("reset entry, system & app protection override")
+        expect("pressed reset entry")
+        XCTAssertTrue(question.waitForNonExistence(timeout: 3), "a reset starts again")
+        XCTAssertTrue(app.buttons["open settings, system & app protection override"].exists)
+    }
+
     func testPermissionsPageInLightAndDark() {
         open("permissions-27.3-next")
         inLightAndDark { appearance, _ in shot(app, "permissions, \(appearance)") }

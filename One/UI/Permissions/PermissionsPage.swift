@@ -3,6 +3,8 @@ import SwiftUI
 /// Page 3: what macOS must allow.
 struct PermissionsPage: View {
     let answers: [OnePermission: PermissionAnswer]
+    /// Still missing after the person came back from macOS.
+    var tried: Set<OnePermission> = []
     var os = ProcessInfo.processInfo.operatingSystemVersion
     /// The name in the lists of System Settings.
     let appName: String
@@ -19,7 +21,8 @@ struct PermissionsPage: View {
             let next = OnePermission.next(answers)
             ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
                 PermissionRow(number: at + 1, isNext: permission == next,
-                              words: PermissionWords(permission, answers[permission] ?? .missing, os: os, appName: appName)) {
+                              words: PermissionWords(permission, answers[permission] ?? .missing, tried: tried.contains(permission),
+                                                     os: os, appName: appName)) {
                     act(permission, $0)
                 }
             }
@@ -63,6 +66,17 @@ struct PermissionRow: View {
                     }
                 }
                 .foregroundStyle(palette.ink)
+                .padding(.bottom, 12)
+            }
+            if words.offersReset {
+                HStack(spacing: 12) {
+                    Text("already on in the list, but not working?").od(.note)
+                        .foregroundStyle(palette.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    ODKey(PermissionKey.resetEntry.rawValue) { act(.resetEntry) }
+                        .accessibilityLabel("\(PermissionKey.resetEntry.rawValue), \(words.name)")
+                }
+                .padding(.leading, number == nil ? 0 : 32)
                 .padding(.bottom, 12)
             }
         }

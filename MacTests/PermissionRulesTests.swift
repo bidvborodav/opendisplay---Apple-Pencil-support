@@ -46,6 +46,20 @@ final class PermissionRulesTests: XCTestCase {
         }
     }
 
+    func testResetIsOfferedAfterAFailedTry() {
+        func offers(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool) -> Bool {
+            PermissionWords(permission, answer, tried: tried, os: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0),
+                            appName: "OpenDisplay").offersReset
+        }
+        XCTAssertTrue(offers(.screenRecording, .missing, tried: true))
+        XCTAssertTrue(offers(.accessibility, .missing, tried: true))
+        XCTAssertFalse(offers(.accessibility, .missing, tried: false))
+        XCTAssertFalse(offers(.localNetwork, .missing, tried: true), "it has no entry to reset")
+        for answer in [PermissionAnswer.allowed, .unknown, .relaunch, .lost] {
+            XCTAssertFalse(offers(.accessibility, answer, tried: true), "\(answer)")
+        }
+    }
+
     func testNextIsTheFirstThatNeedsWork() {
         XCTAssertEqual(OnePermission.next([:]), .screenRecording, "no answer counts as missing")
         XCTAssertEqual(OnePermission.next([.screenRecording: .relaunch, .accessibility: .missing]), .screenRecording)

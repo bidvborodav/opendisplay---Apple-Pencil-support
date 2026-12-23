@@ -30,14 +30,18 @@ struct PermissionWords {
     let note: String
     let key: PermissionKey?
     var steps: [String] = []
+    /// An old entry can be on in the list and still not work. The app cannot see it, so it asks.
+    let offersReset: Bool
 
-    init(_ permission: OnePermission, _ answer: PermissionAnswer, os: OperatingSystemVersion, appName: String) {
+    /// `tried`: the person came back from macOS and it is still missing.
+    init(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool = false, os: OperatingSystemVersion, appName: String) {
         let guide: PermissionGuide? = switch permission {
         case .screenRecording: PermissionPolicy.guide(for: .screenRecording, os: os, appName: appName)
         case .accessibility: PermissionPolicy.guide(for: .accessibility, os: os, appName: appName)
         case .localNetwork: nil
         }
         name = guide?.pane.lowercased() ?? "local network"
+        offersReset = tried && answer == .missing && permission != .localNetwork
         switch answer {
         case .allowed: (note, key) = ("allowed", nil)
         case .unknown: (note, key) = ("macOS does not tell. it is fine once a receiver shows up.", .openSettings)
