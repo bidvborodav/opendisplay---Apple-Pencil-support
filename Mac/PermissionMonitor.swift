@@ -51,7 +51,9 @@ final class PermissionMonitor: ObservableObject {
         configuration.createsNewApplicationInstance = true
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
                                            configuration: configuration) { app, error in
-            DispatchQueue.main.async {
+            // Not the main queue: a receiver delays quitting until its goodbye
+            // is sent, and the reply arrives on the queue this would block.
+            RunLoop.main.perform {
                 if app != nil { NSApp.terminate(nil) }
                 else { Log.info("Relaunch failed: \(error?.localizedDescription ?? "unknown")") }
             }
