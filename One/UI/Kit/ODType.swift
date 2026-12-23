@@ -18,6 +18,12 @@ enum ODType {
     }
 }
 
+/// The width of one line of Geist.
+func odTextWidth(_ text: String, size: CGFloat, medium: Bool) -> CGFloat {
+    let font = NSFont(name: medium ? "Geist-Medium" : "Geist-Regular", size: size) ?? .systemFont(ofSize: size)
+    return (text as NSString).size(withAttributes: [.font: font]).width
+}
+
 extension Text {
     /// `medium` is for the few words the manual sets in the heavier weight.
     func od(_ type: ODType, medium: Bool = false) -> some View {

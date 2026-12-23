@@ -283,6 +283,7 @@ targets:
       - One/UI/Kit/ODPalette.swift
       - One/UI/Art/SVGPath.swift
       - One/UI/Art/ODFigureLook.swift
+      - One/UI/Connect/ConnectRules.swift
       # Pure types of the one app. Optional: git keeps no empty folder.
       - path: One/Model
         optional: true

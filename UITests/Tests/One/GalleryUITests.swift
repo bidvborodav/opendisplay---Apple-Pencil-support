@@ -8,6 +8,7 @@ final class GalleryUITests: XCTestCase {
         continueAfterFailure = false
         app.launchArguments = ["-appMode", "none", "-ui", "v2"]
         if name.contains("Figure") { app.launchArguments += ["-view", "figures"] }
+        if name.contains("Gesture") { app.launchArguments += ["-view", "parts"] }
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }
@@ -27,14 +28,14 @@ final class GalleryUITests: XCTestCase {
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
         expect("pressed: cancel, row 1")
-        shot("focus on a key")
+        shot(app, "focus on a key")
 
         // Shut down, connect, then the mode group in row 2.
         for _ in 0..<3 { app.typeKey(.tab, modifierFlags: []) }
         expect("pressed: cancel, row 2")
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(app.buttons["extend"].isSelected, "an arrow alone must not choose")
-        shot("focus in a group")
+        shot(app, "focus in a group")
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(app.buttons["mirror"].isSelected)
     }
@@ -44,7 +45,7 @@ final class GalleryUITests: XCTestCase {
         inLightAndDark { appearance, isRight in
             let follows = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in isRight(self.pageBrightness()) }, object: nil)
             let result = XCTWaiter().wait(for: [follows], timeout: 5)
-            shot(appearance)
+            shot(app, appearance)
             XCTAssertEqual(result, .completed, "the page is not \(appearance)")
         }
     }
@@ -61,12 +62,18 @@ final class GalleryUITests: XCTestCase {
         XCTAssertFalse(link.isSelected)
     }
 
+    func testGestureSpeaksInSentences() {
+        XCTAssertTrue(app.staticTexts["Tap with one finger to click."].exists)
+        XCTAssertTrue(app.staticTexts["Slide one finger to drag, for example to move a window or select text."].exists)
+        XCTAssertTrue(app.staticTexts["Slide two fingers to scroll."].exists)
+    }
+
     /// The dashes of a busy link run, unless this Mac asks for less motion.
     func testFigureMotion() {
         let busy = app.images["this mac on the left, Spare Mac on the right. state: starting."]
         app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
         inLightAndDark { appearance, _ in
-            shot("figures, \(appearance)")
+            shot(app, "figures, \(appearance)")
         }
         let pictures = (0..<4).map { _ in busy.screenshot().pngRepresentation }
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
@@ -87,27 +94,6 @@ final class GalleryUITests: XCTestCase {
         XCTAssertFalse(app.buttons["extend"].isSelected)
     }
 
-    /// Switches light, dark, light, then puts this Mac's own setting back.
-    private func inLightAndDark(_ check: (String, @escaping (CGFloat) -> Bool) -> Void) {
-        // XCUITest switches the whole Mac and waits for every open app. One that
-        // answers late, such as a mail app, says nothing about this one.
-        let otherApps = XCTExpectedFailure.Options()
-        otherApps.isStrict = false
-        otherApps.issueMatcher = {
-            $0.compactDescription.contains("Unable to update application state promptly")
-                && !$0.compactDescription.contains("com.peetzweg.opensidecar")
-        }
-        XCTExpectFailure("another app was slow to change appearance", options: otherApps)
-        let before = XCUIDevice.shared.appearance
-        addTeardownBlock { XCUIDevice.shared.appearance = before }
-        for (appearance, name, isRight) in [
-            (.light, "light", { $0 > 0.95 }), (.dark, "dark", { $0 < 0.15 }), (.light, "light again", { $0 > 0.95 }),
-        ] as [(XCUIDevice.Appearance, String, (CGFloat) -> Bool)] {
-            XCUIDevice.shared.appearance = appearance
-            check(name, isRight)
-        }
-    }
-
     private func expect(_ text: String) {
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
     }
@@ -120,12 +106,5 @@ final class GalleryUITests: XCTestCase {
         let scale = CGFloat(image.pixelsWide) / window.frame.width
         let x = (window.frame.width - 30) * scale, y = (sentence.midY - window.frame.minY) * scale
         return image.colorAt(x: Int(x), y: Int(y))?.usingColorSpace(.sRGB)?.brightnessComponent ?? -1
-    }
-
-    private func shot(_ name: String) {
-        let picture = XCTAttachment(screenshot: app.windows["OpenDisplay"].screenshot())
-        picture.name = name
-        picture.lifetime = .keepAlways
-        add(picture)
     }
 }

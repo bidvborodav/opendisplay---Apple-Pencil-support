@@ -9,6 +9,10 @@ struct DeviceItem: Identifiable, Equatable {
     var state: TransmitterState
     var size: DisplaySize = .default
     var trouble: TroubleKind?
+    /// Where its display is arranged. Nil until it has connected once.
+    var side: DisplayArrangement.Side?
+    /// What the chosen size looks like, such as "1512 × 950".
+    var looksLike: String?
 }
 
 extension Array where Element == DeviceItem {

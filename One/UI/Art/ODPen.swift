@@ -118,17 +118,19 @@ extension DeviceKind {
 
 /// A drawing on its own grid, scaled to the width it gets.
 struct ODDrawing: View {
+    let origin: CGPoint
     let size: CGSize
     let draw: (ODPen) -> Void
     @Environment(\.odPalette) private var palette
 
-    init(_ width: CGFloat, _ height: CGFloat, draw: @escaping (ODPen) -> Void) {
-        (size, self.draw) = (CGSize(width: width, height: height), draw)
+    init(_ width: CGFloat, _ height: CGFloat, origin: CGPoint = .zero, draw: @escaping (ODPen) -> Void) {
+        (self.origin, size, self.draw) = (origin, CGSize(width: width, height: height), draw)
     }
 
     var body: some View {
         Canvas { context, space in
             context.scaleBy(x: space.width / size.width, y: space.width / size.width)
+            context.translateBy(x: -origin.x, y: -origin.y)
             draw(ODPen(context, palette))
         }
         .aspectRatio(size, contentMode: .fit)

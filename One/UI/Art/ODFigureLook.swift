@@ -53,8 +53,9 @@ struct ODFigureLook: Equatable {
         if wanted && isLive { (right, window) = (.empty, .inset) }
     }
 
-    /// The dashes run from the transmitter to the receiver, two dashes in 0.8 s.
-    static func dashPhase(at seconds: Double, runs: Bool) -> CGFloat {
-        runs ? 16 * (1 - (seconds / 0.8).truncatingRemainder(dividingBy: 1)) : 0
+    /// The dashes run from the transmitter to the receiver. `distance` is what
+    /// they cover in 0.8 s: a whole number of dashes, or they would jump.
+    static func dashPhase(at seconds: Double, runs: Bool, distance: CGFloat = 16) -> CGFloat {
+        runs ? distance * (1 - (seconds / 0.8).truncatingRemainder(dividingBy: 1)) : 0
     }
 }

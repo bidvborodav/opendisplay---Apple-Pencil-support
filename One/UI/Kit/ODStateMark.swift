@@ -3,17 +3,22 @@ import SwiftUI
 /// The mark and word of a state. Each shape differs, so it reads without
 /// colour. Drawn on a 14 × 14 grid. The state's code is for logs only.
 struct ODStateMark: View {
-    private let mark: StateMarkKind, word: String, receiver: Bool
+    private let mark: StateMarkKind, word: String, receiver: Bool, small: Bool
     @Environment(\.odPalette) private var palette
 
-    init(_ state: TransmitterState) { (mark, word, receiver) = (state.mark, state.word, false) }
-    init(_ state: ReceiverState) { (mark, word, receiver) = (state.mark, state.word, true) }
+    /// `small` goes under a device on the map.
+    init(_ state: TransmitterState, small: Bool = false) {
+        (mark, word, receiver, self.small) = (state.mark, state.word, false, small)
+    }
+
+    init(_ state: ReceiverState) { (mark, word, receiver, small) = (state.mark, state.word, true, false) }
 
     var body: some View {
         let tint = mark == .failed ? palette.fault : palette.ink
-        HStack(spacing: 7) {
-            glyph(tint).frame(width: 14, height: 14)
-            Text(word).od(.label).foregroundStyle(tint)
+        let side: CGFloat = small ? 11 : 14
+        HStack(spacing: small ? 5 : 7) {
+            glyph(tint).frame(width: 14, height: 14).scaleEffect(side / 14).frame(width: side, height: side)
+            Text(word).od(small ? .plain : .label).foregroundStyle(tint)
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)

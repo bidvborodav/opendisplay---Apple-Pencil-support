@@ -1,0 +1,76 @@
+import XCTest
+
+final class ConnectRulesTests: XCTestCase {
+    private func item(_ name: String, _ state: TransmitterState = .ready, side: DisplayArrangement.Side? = nil,
+                      kind: DeviceKind = .mac, link: DeviceLink = .cable, trouble: TroubleKind? = nil) -> DeviceItem {
+        DeviceItem(id: name, name: name, kind: kind, link: link, state: state, trouble: trouble, side: side)
+    }
+
+    // MARK: places
+
+    func testNewDevicesFillFromTheRightAndNeverBelow() {
+        let places = MapPlace.places(for: ["a", "b", "c", "d", "e"].map { item($0) })
+        XCTAssertEqual(places, ["a": .right, "b": .left, "c": .above, "d": .upperLeft, "e": .upperRight])
+    }
+
+    func testSavedSideGoesFirst() {
+        XCTAssertEqual(MapPlace.places(for: [item("new"), item("saved", side: .right)]), ["saved": .right, "new": .left])
+    }
+
+    func testSharedSideTakesTheNearestCorner() {
+        XCTAssertEqual(MapPlace.places(for: [item("a", side: .left), item("b", side: .left), item("c", side: .left)]),
+                       ["a": .left, "b": .upperLeft, "c": .right])
+    }
+
+    func testBelowHasOnePlace() {
+        XCTAssertEqual(MapPlace.places(for: [item("a", side: .below), item("b", side: .below)]), ["a": .below, "b": .right])
+    }
+
+    // MARK: help line
+
+    private func text(_ devices: DeviceItem..., dismissed: String? = nil) -> String {
+        ConnectHelp(devices, dismissed: dismissed).text
+    }
+
+    func testHelpNamesWhatToPress() {
+        XCTAssertEqual(ConnectHelp([]).text, "looking for receivers. open OpenDisplay on another mac and choose receiver.")
+        XCTAssertEqual(text(item("A")), "A is near. press it to connect.")
+        XCTAssertEqual(text(item("A", .failed)), "the connection did not start. press A to retry.")
+        XCTAssertEqual(text(item("A", .denied)), "macOS is stopping OpenDisplay. press A to open page 3.")
+        XCTAssertEqual(text(item("A", .extending)), "A is your second screen. drag a window across.")
+        XCTAssertEqual(text(item("A", .extending), item("B", .extending)), "2 screens are yours. drag a window to any of them.")
+        XCTAssertEqual(text(item("A", .asleep)), "A is asleep. the display returns when it wakes.")
+    }
+
+    func testTroubleKeepsItsOwnSentence() {
+        XCTAssertTrue(text(item("Tablet", .failed, trouble: .appNotOpened)).hasPrefix("OpenDisplay did not open on Tablet."))
+        XCTAssertTrue(text(item("Tablet", .checkDevice, trouble: .locked)).hasPrefix("Tablet is locked."))
+    }
+
+    func testAndroidOnUsbHasLongerToComeBack() {
+        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .usb)).contains("20 seconds"))
+        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .wifi)).contains("10 seconds"))
+    }
+
+    func testMostUrgentDeviceSpeaks() {
+        let rank: [TransmitterState] = [.denied, .failed, .checkDevice, .lost, .silent, .recovering, .starting, .ready, .extending, .asleep]
+        for (i, state) in rank.enumerated() {
+            let devices = rank[i...].reversed().map { item($0.word, $0) }
+            XCTAssertEqual(ConnectHelp(devices).device?.state, state)
+        }
+        XCTAssertEqual(ConnectHelp([item("old"), item("new")]).device?.name, "new")
+    }
+
+    func testDismissedDeviceIsStillSpokenAbout() {
+        let line = ConnectHelp([item("A"), item("B")], dismissed: "A")
+        XCTAssertEqual(line.device?.name, "A")
+        XCTAssertTrue(line.isDismissed)
+        XCTAssertFalse(ConnectHelp([item("A"), item("B", .failed)], dismissed: "A").isDismissed, "B needs the line more")
+        XCTAssertFalse(ConnectHelp([item("A", .failed)], dismissed: "A").isDismissed, "it is not let go yet")
+    }
+
+    func testCountStartsAtTwo() {
+        XCTAssertNil(ConnectHelp.count([item("A", .extending)]))
+        XCTAssertEqual(ConnectHelp.count([item("A", .extending), item("B"), item("C", .silent)]), "2 of 3 connected")
+    }
+}

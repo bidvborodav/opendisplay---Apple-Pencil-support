@@ -53,6 +53,9 @@ final class OneWindow: Screen {
     func change(to mode: String) -> OneWindow {
         let old = Self.running.map(\.processIdentifier)
         require(window.buttons[mode]).click()
+        // An iPhone or iPad on this Mac's usb connects by itself, and then the app asks first.
+        let end = window.buttons["end and switch"]
+        if end.waitForExistence(timeout: 1) { end.click() }
         let relaunched = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let now = Self.running.map(\.processIdentifier)
             return now.count == 1 && !old.contains(now[0])

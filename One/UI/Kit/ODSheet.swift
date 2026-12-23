@@ -47,10 +47,7 @@ struct ODPageIndex: View {
     }
 
     private func textWidth(_ number: Int) -> CGFloat {
-        let font = NSFont(name: number == page ? "Geist-Medium" : "Geist-Regular", size: 13) ?? .systemFont(ofSize: 13)
-        return ["\(number)", pages[number - 1]].reduce(6) {
-            $0 + ($1 as NSString).size(withAttributes: [.font: font]).width
-        }
+        ["\(number)", pages[number - 1]].reduce(6) { $0 + odTextWidth($1, size: 13, medium: number == page) }
     }
 }
 

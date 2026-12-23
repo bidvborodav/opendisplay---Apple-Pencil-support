@@ -9,6 +9,7 @@ enum RenderCommand {
          "figures": { AnyView(ODFigureGallery()) },
          "figures-wifi": { AnyView(ODFigureGallery(link: .wifi)) },
          "parts": { AnyView(ODPartGallery()) }]
+            .merging(ConnectDemo.views) { old, _ in old }
     }
 
     static func runIfAsked() -> Bool {

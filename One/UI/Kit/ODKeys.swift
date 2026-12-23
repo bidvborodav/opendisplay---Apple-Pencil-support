@@ -108,6 +108,8 @@ struct ODKeyGroup<Value: Hashable>: View {
     let label: String
     let options: [(value: Value, title: String)]
     @Binding var selection: Value
+    /// Fills this width. What the titles leave is shared equally.
+    var width: CGFloat?
     @FocusState private var focus: Value?
     @Environment(\.odPalette) private var palette
     @Environment(\.layoutDirection) private var direction
@@ -121,7 +123,7 @@ struct ODKeyGroup<Value: Hashable>: View {
                     Text(option.title).od(.plain, medium: on)
                         .lineLimit(1)
                         .foregroundStyle(on ? palette.paper : palette.ink)
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, padding)
                         .frame(height: 26)
                         .background(on ? palette.ink : palette.paper)
                         .contentShape(Rectangle())
@@ -141,6 +143,13 @@ struct ODKeyGroup<Value: Hashable>: View {
         .onMoveCommand(perform: move)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(label)
+    }
+
+    private var padding: CGFloat {
+        guard let width else { return 10 }
+        let titles = options.reduce(0) { $0 + odTextWidth($1.title, size: 14, medium: $1.value == selection) }
+        // 2 for the border, and 1 for each line between two keys.
+        return (width - 2 - CGFloat(options.count - 1) - titles) / CGFloat(options.count) / 2
     }
 
     private func move(_ way: MoveCommandDirection) {

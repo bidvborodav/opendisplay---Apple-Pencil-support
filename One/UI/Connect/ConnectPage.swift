@@ -1,0 +1,117 @@
+import SwiftUI
+
+/// Page 1: the map, one line of help or one card, and the way to page 1.1.
+struct ConnectPage: View {
+    let devices: [DeviceItem]
+    /// Each screen adds space. When it copies this mac, it has no size of its own.
+    var extends = true
+    /// The strip of the menu bar window shows the count itself.
+    var inMenuBar = false
+    /// The device whose card is open, and the one last let go. The sheet keeps
+    /// both, so they survive a visit to another page.
+    @Binding var selected: String?
+    @Binding var dismissed: String?
+    /// Connects, and tries a failed device again.
+    let connect: (DeviceItem) -> Void
+    let disconnect: (DeviceItem) -> Void
+    let setSize: (DeviceItem, DisplaySize) -> Void
+    let openPermissions: () -> Void
+    let openOtherDevices: () -> Void
+    @Environment(\.odPalette) private var palette
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let near = devices.filter { $0.state != .idle }
+        let help = ConnectHelp(near, dismissed: dismissed)
+        let open = near.first { $0.id == selected && !$0.state.waitsForPress }
+        VStack(alignment: .leading, spacing: 0) {
+            ODHead(number: "1", title: "connect") {
+                if !inMenuBar, let count = ConnectHelp.count(near) { Text(count).od(.label) }
+            }
+            DeviceMap(devices: near, selected: open?.id,
+                      hint: help.device.flatMap { $0.state.waitsForPress ? $0.id : nil }, onPress: press)
+            if let open {
+                DeviceCard(device: open, canSize: extends && open.state.isLive, onSize: { setSize(open, $0) },
+                           onDisconnect: { selected = nil; disconnect(open) }, onClose: { selected = nil })
+                    .transition(.opacity)
+            } else {
+                HelpLine(help: help, openOtherDevices: openOtherDevices) {
+                    dismissed = $0.id
+                    disconnect($0)
+                }
+                .transition(.opacity)
+            }
+            OtherDevicesRow(action: openOtherDevices)
+        }
+        .animation(reduceMotion ? nil : .od, value: open?.id)
+        // A new device takes the line over.
+        .onChange(of: near.count) { old, new in if new > old { dismissed = nil } }
+        .onChange(of: help.text) { _, text in AccessibilityNotification.Announcement(text).post() }
+    }
+
+    private func press(_ device: DeviceItem) {
+        switch device.state {
+        case .denied: openPermissions()
+        case .ready, .failed:
+            (selected, dismissed) = (nil, nil)
+            connect(device)
+        default: selected = selected == device.id ? nil : device.id
+        }
+    }
+}
+
+private struct HelpLine: View {
+    let help: ConnectHelp
+    let openOtherDevices: () -> Void
+    let dismiss: (DeviceItem) -> Void
+    @Environment(\.odPalette) private var palette
+
+    var body: some View {
+        let device = help.device, getsApp = device?.trouble == .appNotOpened && device?.state == .failed
+        // Two keys do not fit beside the sentence.
+        let layout = getsApp ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                             : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        VStack(alignment: .leading, spacing: 4) {
+            layout {
+                Text(help.text).od(.body).foregroundStyle(palette.ink)
+                    .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : 44, alignment: .topLeading)
+                if let device, device.state == .failed {
+                    HStack(spacing: 8) {
+                        if getsApp { ODKey("get the app", action: openOtherDevices) }
+                        ODKey("dismiss") { dismiss(device) }.accessibilityLabel("dismiss \(device.name)")
+                    }
+                }
+            }
+            if help.isDismissed {
+                Text("it will not connect by itself until you press it.").od(.note).foregroundStyle(palette.muted)
+            }
+        }
+        .padding(.vertical, 12)
+    }
+}
+
+private struct OtherDevicesRow: View {
+    let action: () -> Void
+    @State private var hovers = false
+    @Environment(\.odPalette) private var palette
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 12) {
+                Text("not on mac?").underline(hovers).od(.label).padding(.leading, 32)
+                Text("get the app on another device").od(.note).foregroundStyle(palette.muted)
+                Spacer(minLength: 0)
+                Text("1.1").od(.plain)
+            }
+            .foregroundStyle(palette.ink)
+            .frame(height: 44)
+            .padding(.top, 1)
+            .overlay(alignment: .top) { palette.line.frame(height: 1) }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .modifier(ODFocusable(radius: 0))
+        .onHover { hovers = $0 }
+        .accessibilityLabel("not on mac? get the app on another device")
+    }
+}
