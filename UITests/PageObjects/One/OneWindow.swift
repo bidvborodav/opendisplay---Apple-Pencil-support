@@ -21,7 +21,8 @@ final class OneWindow: Screen {
 
     @discardableResult
     func verifyTransmitter() -> Self {
-        SenderWindow(app).verify()
+        require(window.radioButtons["Extend"])
+        require(window.staticTexts["Show app in"])
         XCTAssertFalse(window.buttons["transmitter"].isEnabled)
         return self
     }
