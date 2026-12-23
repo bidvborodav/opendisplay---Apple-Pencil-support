@@ -55,7 +55,7 @@ final class AppPageUITests: XCTestCase {
         XCTAssertTrue(hint.waitForNonExistence(timeout: 3))
         press("show logs in Finder"); expect("showed logs")
         press("check for updates…"); expect("checked")
-        press("quit"); expect("quit")
+        press("quit"); expect("pressed quit")
         press("disconnect all"); expect("disconnected all")
         XCTAssertFalse(keys["shut down Spare Mac"].exists)
     }

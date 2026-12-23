@@ -92,6 +92,7 @@ final class ConnectUITests: XCTestCase {
         XCTAssertTrue(android.waitForExistence(timeout: 3), "opens at the device without the app")
         android.click()
         expect("a pen draws with pressure and tilt.")
+        toTop()
         app.buttons["iphone"].click()
         let iphone = app.buttons["controls, how to use this mac from the iPhone."]
         XCTAssertTrue(iphone.waitForExistence(timeout: 3))
@@ -100,6 +101,7 @@ final class ConnectUITests: XCTestCase {
         shot(app, "other devices")
         iphone.click()
         XCTAssertTrue(app.staticTexts["Slide two fingers to scroll."].waitForNonExistence(timeout: 3))
+        toTop()
         app.buttons["pc"].click()
         XCTAssertTrue(iphone.waitForNonExistence(timeout: 3), "a pc has no touch controls")
 
@@ -116,6 +118,9 @@ final class ConnectUITests: XCTestCase {
     func testConnectPageInLightAndDark() {
         inLightAndDark { appearance, _ in shot(app, "connect, \(appearance)") }
     }
+
+    /// A key that scrolled away lies under the strip, and a click would land there.
+    private func toTop() { app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 600) }
 
     private func expect(_ text: String) {
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")

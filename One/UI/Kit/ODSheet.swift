@@ -68,11 +68,44 @@ struct ODHead<Mark: View>: View {
         }
         .foregroundStyle(palette.ink)
         .padding(.bottom, 16)
+        .preference(key: ODPageNumber.self, value: number)
+    }
+}
+
+/// Tells the sheet which page is open, 1.1 too.
+private struct ODPageNumber: PreferenceKey {
+    static let defaultValue = ""
+    static func reduce(value: inout String, nextValue: () -> String) { value += nextValue() }
+}
+
+/// The page is no longer at its top.
+private struct ODScrolled: PreferenceKey {
+    static let defaultValue = false
+    static func reduce(value: inout Bool, nextValue: () -> Bool) { value = value || nextValue() }
+}
+
+private struct ODWholeSheetKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    /// Shows a page at its full height, for a picture of it. A picture cannot scroll.
+    var odWholeSheet: Bool {
+        get { self[ODWholeSheetKey.self] }
+        set { self[ODWholeSheetKey.self] = newValue }
+    }
+}
+
+/// A scroll bar that takes no width, with a mouse too: the page needs all 440 pt.
+private struct ODThinScroller: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Finder() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Finder: NSView {
+        override func viewDidMoveToWindow() { enclosingScrollView?.scrollerStyle = .overlay }
     }
 }
 
 /// The frame of every page: a top strip, an optional notice, the page and the
-/// page index. A window keeps its own title bar buttons; the menu bar has none.
+/// page index. Only the page scrolls, behind the index. A window keeps its own title bar buttons; the menu bar has none.
 struct ODSheet<Plate: View, Notice: View, Page: View>: View {
     var title = "OpenDisplay"
     var inMenuBar = false
@@ -82,6 +115,8 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
     @ViewBuilder let notice: Notice
     @ViewBuilder let content: Page
     @Environment(\.odPalette) private var palette
+    @Environment(\.odWholeSheet) private var whole
+    @State private var scrolled = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -96,12 +131,39 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
             .padding(.horizontal, 16)
             .frame(height: inMenuBar ? 52 : 44)
             notice.padding(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
-            VStack(alignment: .leading, spacing: 0) { content }
-                .padding(16)
-                .frame(maxWidth: .infinity, minHeight: 430, alignment: .topLeading)
-            ODPageIndex(pages: pages, page: $page)
+            if whole {
+                sheetPage
+                index
+            } else {
+                ScrollViewReader { scroll in
+                    ScrollView {
+                        sheetPage.id("page").background { ODThinScroller() }.background {
+                            GeometryReader {
+                                Color.clear.preference(key: ODScrolled.self, value: $0.frame(in: .named("sheet")).minY < 0)
+                            }
+                        }
+                    }
+                        .coordinateSpace(name: "sheet")
+                        .onPreferenceChange(ODScrolled.self) { scrolled = $0 }
+                        // Rows that go under the strip end at a line.
+                        .overlay(alignment: .top) { if scrolled { palette.line.frame(height: 1) } }
+                        .scrollBounceBehavior(.basedOnSize)
+                        // Tab goes by position, and hidden rows lie under the index: keep the two apart.
+                        .focusSection()
+                        .safeAreaInset(edge: .bottom, spacing: 0) { index.focusSection() }
+                        .onPreferenceChange(ODPageNumber.self) { _ in scroll.scrollTo("page", anchor: .top) }
+                }
+            }
         }
         .frame(width: 440)
         .background(palette.paper)
     }
+
+    private var sheetPage: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .padding(16)
+            .frame(maxWidth: .infinity, minHeight: 430, alignment: .topLeading)
+    }
+
+    private var index: some View { ODPageIndex(pages: pages, page: $page).background(palette.paper) }
 }

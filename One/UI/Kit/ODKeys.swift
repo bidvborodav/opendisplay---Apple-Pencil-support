@@ -9,6 +9,23 @@ extension View {
                 .padding(offset < 0 ? -offset : -offset - 2)
                 .opacity(on ? 1 : 0)
         }
+        .background { if on { ODReveal() } }
+    }
+}
+
+/// Scrolls the page to the control that has the focus. SwiftUI leaves it hidden.
+private struct ODReveal: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Reveal() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Reveal: NSView {
+        override func viewDidMoveToWindow() {
+            // After the layout: before it, the view has no size.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil else { return }
+                self.scrollToVisible(self.bounds.insetBy(dx: 0, dy: -16))
+            }
+        }
     }
 }
 

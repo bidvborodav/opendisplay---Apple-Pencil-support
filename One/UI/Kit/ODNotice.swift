@@ -24,6 +24,12 @@ struct ODNotice<Actions: View>: View {
         // Behind the content, not around it: keys inside would show the ring too.
         .background { Color.clear.focusable(onCancel != nil).focusEffectDisabled().focused($focused) }
         .onExitCommand(perform: onCancel)
+        // The exit command alone does not arrive above the page, outside its scroll view.
+        .onKeyPress(.escape) {
+            guard let onCancel else { return .ignored }
+            onCancel()
+            return .handled
+        }
         .onAppear { if onCancel != nil { focused = true } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)

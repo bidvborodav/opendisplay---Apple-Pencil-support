@@ -57,7 +57,10 @@ struct ModeHost: View {
             case nil:
                 #if DEBUG
                 // `-view <name>` shows one of the views that can be rendered.
-                ScrollView { RenderCommand.views[UserDefaults.standard.string(forKey: "view") ?? "gallery"]?() }
+                let name = UserDefaults.standard.string(forKey: "view") ?? "gallery"
+                let view = RenderCommand.views[name]?()
+                // The drawings have no sheet that scrolls.
+                Group { if name.hasPrefix("figures") || name == "parts" { ScrollView { view } } else { view } }
                     .frame(height: 640)
                 #else
                 EmptyView()

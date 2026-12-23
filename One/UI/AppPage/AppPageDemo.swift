@@ -27,7 +27,7 @@ struct AppPageDemo: View {
                 case .disconnectAll: (pressed, macs, live) = ("disconnected all", [], 0)
                 case .showLogs: pressed = "showed logs"
                 case .checkForUpdates: pressed = "checked"
-                case .quit: pressed = "quit"
+                case .quit: pressed = "pressed quit"
                 }
             }
         }
@@ -41,12 +41,15 @@ struct AppPageDemo: View {
     @MainActor static var views: [String: () -> AnyView] {
         let spare = DeviceItem(id: "mac", name: "Spare Mac", kind: .mac, link: .cable, state: .extending)
         let old = DeviceItem(id: "imac", name: "Old iMac", kind: .mac, link: .cable, state: .extending)
+        // Taller than the window.
+        let many = (1...6).map { DeviceItem(id: "\($0)", name: "Mac \($0)", kind: .mac, link: .cable, state: .extending) }
         return ["app": AppPageDemo(macs: [spare], live: 1),
                 "app-none": AppPageDemo(),
                 "app-dock": AppPageDemo(presentation: .dock, macs: [spare], live: 1),
                 "app-background": AppPageDemo(presentation: .background, macs: [spare], live: 1),
                 "app-two": AppPageDemo(macs: [spare], live: 2),
                 "app-two-macs": AppPageDemo(macs: [spare, old], live: 2),
+                "app-many": AppPageDemo(macs: many, live: 6),
                 "app-asking": AppPageDemo(macs: [spare], live: 1, asking: "mac"),
                 "app-asking-two": AppPageDemo(macs: [spare], live: 2, asking: "mac"),
                 "app-asking-leaves": AppPageDemo(macs: [spare], live: 1, asking: "mac", leavesAfter: 4),
