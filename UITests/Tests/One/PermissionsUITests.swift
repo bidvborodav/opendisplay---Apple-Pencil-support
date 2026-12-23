@@ -24,6 +24,8 @@ final class PermissionsUITests: XCTestCase {
 
     func testResetAndRelaunch() {
         open("permissions-26-lost")
+        XCTAssertTrue(app.staticTexts["reset removes the old entry, then you allow it again."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.buttons["grant…, accessibility"].exists, "the main key stays")
         press("reset entry, accessibility")
         expect("pressed reset entry")
         press("grant…, accessibility")

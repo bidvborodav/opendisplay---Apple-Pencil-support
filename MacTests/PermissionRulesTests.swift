@@ -28,7 +28,7 @@ final class PermissionRulesTests: XCTestCase {
             XCTAssertEqual(row(permission, .allowed).note, "allowed")
             XCTAssertEqual(row(permission, .unknown).key, .openSettings)
             XCTAssertEqual(row(permission, .relaunch).key, .relaunch)
-            XCTAssertEqual(row(permission, .lost).key, .resetEntry)
+            XCTAssertEqual(row(permission, .lost).key, row(permission).key, "reset entry is only an extra key")
         }
     }
 
@@ -49,15 +49,23 @@ final class PermissionRulesTests: XCTestCase {
     func testResetIsOfferedAfterAFailedTry() {
         func offers(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool) -> Bool {
             PermissionWords(permission, answer, tried: tried, os: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0),
-                            appName: "OpenDisplay").offersReset
+                            appName: "OpenDisplay").reset != nil
         }
         XCTAssertTrue(offers(.screenRecording, .missing, tried: true))
         XCTAssertTrue(offers(.accessibility, .missing, tried: true))
         XCTAssertFalse(offers(.accessibility, .missing, tried: false))
         XCTAssertFalse(offers(.localNetwork, .missing, tried: true), "it has no entry to reset")
-        for answer in [PermissionAnswer.allowed, .unknown, .relaunch, .lost] {
+        for answer in [PermissionAnswer.allowed, .unknown, .relaunch] {
             XCTAssertFalse(offers(.accessibility, answer, tried: true), "\(answer)")
         }
+    }
+
+    func testLostOffersResetFromTheStart() {
+        let lost = row(.accessibility, .lost, 27, 3)
+        XCTAssertEqual(lost.reset, "reset removes the old entry, then you allow it again.")
+        XCTAssertEqual(lost.key, .openSettings)
+        XCTAssertEqual(row(.screenRecording, .lost).key, .grant)
+        XCTAssertNil(row(.localNetwork, .lost).reset, "it has no entry to reset")
     }
 
     func testNextIsTheFirstThatNeedsWork() {

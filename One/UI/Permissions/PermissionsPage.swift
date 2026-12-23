@@ -68,9 +68,9 @@ struct PermissionRow: View {
                 .foregroundStyle(palette.ink)
                 .padding(.bottom, 12)
             }
-            if words.offersReset {
+            if let reset = words.reset {
                 HStack(spacing: 12) {
-                    Text("already on in System Settings, but still not working? reset removes the old entry, then you allow it again.").od(.note)
+                    Text(reset).od(.note)
                         .foregroundStyle(palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ODKey(PermissionKey.resetEntry.rawValue) { act(.resetEntry) }

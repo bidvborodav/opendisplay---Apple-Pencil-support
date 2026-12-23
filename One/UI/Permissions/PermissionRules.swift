@@ -30,8 +30,9 @@ struct PermissionWords {
     let note: String
     let key: PermissionKey?
     var steps: [String] = []
-    /// An old entry can be on in the list and still not work. The app cannot see it, so it asks.
-    let offersReset: Bool
+    /// The line with the extra key "reset entry". An old entry can be on in the list and still not work.
+    /// The app cannot see it after a try, so it asks. In `lost` it knows.
+    let reset: String?
 
     /// `tried`: the person came back from macOS and it is still missing.
     init(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool = false, os: OperatingSystemVersion, appName: String) {
@@ -41,19 +42,26 @@ struct PermissionWords {
         case .localNetwork: nil
         }
         name = guide?.pane.lowercased() ?? "local network"
-        offersReset = tried && answer == .missing && permission != .localNetwork
+        let remove = "reset removes the old entry, then you allow it again."
+        reset = switch answer {
+        case _ where permission == .localNetwork: nil // it has no entry to reset
+        case .lost: remove
+        case .missing where tried: "already on in System Settings, but still not working? " + remove
+        default: nil
+        }
+        let ask: PermissionKey = guide?.canPrompt == true ? .grant : .openSettings
         switch answer {
         case .allowed: (note, key) = ("allowed", nil)
         case .unknown: (note, key) = ("macOS does not tell. it is fine once a receiver shows up.", .openSettings)
         case .relaunch: (note, key) = ("allowed. open the app again to use it.", .relaunch)
-        case .lost: (note, key) = ("it was allowed before. macOS still lists an old copy.", .resetEntry)
+        case .lost: (note, key) = ("it was allowed before. macOS still lists an old copy.", ask)
         case .missing:
             note = switch permission {
             case .screenRecording: "lets OpenDisplay see the picture it sends."
             case .accessibility: "lets touch, Pencil, and a shared mouse and keyboard, work. the picture works without it."
             case .localNetwork: "lets this mac find the other one, and devices on wifi."
             }
-            key = guide?.canPrompt == true ? .grant : .openSettings
+            key = ask
             if permission == .localNetwork {
                 // No link reaches its own list, only the page above it.
                 steps = ["choose Local Network.", "turn on \(appName)."]
