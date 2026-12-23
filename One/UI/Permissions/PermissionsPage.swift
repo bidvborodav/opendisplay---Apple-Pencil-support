@@ -70,7 +70,7 @@ struct PermissionRow: View {
             }
             if words.offersReset {
                 HStack(spacing: 12) {
-                    Text("already on in the list, but not working?").od(.note)
+                    Text("already on in System Settings, but still not working? reset removes the old entry, then you allow it again.").od(.note)
                         .foregroundStyle(palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     ODKey(PermissionKey.resetEntry.rawValue) { act(.resetEntry) }

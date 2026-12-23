@@ -81,6 +81,8 @@ struct ODRow<Control: View>: View {
         }
         .padding(.vertical, 11)
         .frame(minHeight: 61)
+        // A tall page offers less height than its rows need, and a minimum alone would accept that.
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 1)
         .overlay(alignment: .top) { palette.line.frame(height: 1) }
         .focused($inside)

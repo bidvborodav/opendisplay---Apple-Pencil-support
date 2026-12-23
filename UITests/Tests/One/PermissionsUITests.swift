@@ -36,7 +36,7 @@ final class PermissionsUITests: XCTestCase {
 
     func testResetAfterAFailedTry() {
         open("permissions-27.3-tried-next")
-        let question = app.staticTexts["already on in the list, but not working?"]
+        let question = app.staticTexts["already on in System Settings, but still not working? reset removes the old entry, then you allow it again."]
         XCTAssertTrue(question.waitForExistence(timeout: 3))
         shot(app, "permissions, tried")
         press("reset entry, system & app protection override")
