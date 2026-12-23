@@ -17,4 +17,12 @@ enum AppMode: String, CaseIterable {
     func asksBeforeSwitching(to other: AppMode, busy: Bool) -> Bool {
         self != other && busy
     }
+
+    /// What a switch to this mode ends.
+    var switchWarning: String {
+        switch self {
+        case .transmitter: "switching to transmitter ends the picture on this mac."
+        case .receiver: "switching to receiver ends every picture this mac sends. your windows move back here."
+        }
+    }
 }

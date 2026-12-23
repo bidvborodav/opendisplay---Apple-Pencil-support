@@ -110,6 +110,7 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
     var title = "OpenDisplay"
     var inMenuBar = false
     @Binding var page: Int
+    /// None on page 0, which has no page index.
     let pages: [String]
     @ViewBuilder let plate: Plate
     @ViewBuilder let notice: Notice
@@ -122,10 +123,12 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(title).od(inMenuBar ? .label : .note)
+                    .lineLimit(1)
                     .foregroundStyle(inMenuBar ? palette.ink : palette.muted)
                     // The space of the three title bar buttons.
                     .padding(.leading, inMenuBar ? 0 : 68)
-                Spacer()
+                // The open mode plate leaves the title just its own width.
+                Spacer(minLength: 0)
                 plate
             }
             .padding(.horizontal, 16)
@@ -165,5 +168,7 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
             .frame(maxWidth: .infinity, minHeight: 430, alignment: .topLeading)
     }
 
-    private var index: some View { ODPageIndex(pages: pages, page: $page).background(palette.paper) }
+    @ViewBuilder private var index: some View {
+        if !pages.isEmpty { ODPageIndex(pages: pages, page: $page).background(palette.paper) }
+    }
 }

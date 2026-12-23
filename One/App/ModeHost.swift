@@ -42,9 +42,7 @@ struct ModeHost: View {
             }
             .padding(.top, 8)
             if let wanted {
-                Text(wanted == .receiver
-                     ? "switching to receiver ends every picture this mac sends. your windows move back here."
-                     : "switching to transmitter ends the picture on this mac.")
+                Text(wanted.switchWarning)
                 HStack {
                     Button("stay") { self.wanted = nil }
                     Button("end and switch") { go(wanted) }
