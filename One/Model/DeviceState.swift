@@ -1,0 +1,104 @@
+/// What is wrong on an Android device, where the state alone says too little.
+enum TroubleKind { case locked, appNotOpened }
+
+/// The six marks drawn beside a state word.
+enum StateMarkKind { case none, ready, busy, live, asleep, failed }
+
+/// Case order is the manual's code order. Add new cases at the end.
+enum TransmitterState: CaseIterable {
+    case idle, ready, starting, extending, mirroring, asleep
+    case failed, sharing, lost, silent, denied, recovering, checkDevice
+
+    var code: String { "t\(Self.allCases.firstIndex(of: self)!)" }
+    var isLive: Bool { [.extending, .mirroring, .sharing, .silent].contains(self) }
+
+    var word: String {
+        switch self {
+        case .idle: "idle"
+        case .ready: "ready"
+        case .starting: "starting"
+        case .extending: "extending"
+        case .mirroring: "mirroring"
+        case .asleep: "asleep"
+        case .failed: "failed"
+        case .sharing: "sharing input"
+        case .lost: "reconnecting"
+        case .silent: "silent"
+        case .denied: "needs permission"
+        case .recovering: "recovering"
+        case .checkDevice: "check device"
+        }
+    }
+
+    var mark: StateMarkKind {
+        switch self {
+        case .idle: .none
+        case .ready: .ready
+        case .starting, .lost, .recovering, .checkDevice: .busy
+        case .extending, .mirroring, .sharing: .live
+        case .asleep, .silent: .asleep
+        case .failed, .denied: .failed
+        }
+    }
+
+    /// `grace` is the reconnect window: 10 s, 20 s for Android over USB.
+    func say(_ name: String, grace: Int = 10, trouble: TroubleKind? = nil) -> String {
+        switch trouble {
+        case .locked: return "unlock \(name) to connect over the cable."
+        case .appNotOpened: return "OpenDisplay did not open on \(name). install it, or allow the USB accessory there. then press \(name) to retry."
+        case nil: break
+        }
+        return switch self {
+        case .idle: "no receiver in sight. open OpenDisplay on the other mac and choose receiver."
+        case .ready: "\(name) is listening. press connect."
+        case .starting: "building a display for \(name). this takes a moment."
+        case .extending: "\(name) is your second screen. drag a window across."
+        case .mirroring: "\(name) shows the same picture as this mac."
+        case .asleep: "\(name) is asleep. the display returns when it wakes."
+        case .failed: "the connection did not start. press retry."
+        case .sharing: "your mouse and keyboard are on \(name). press ⌃⌥⌘esc to take them back."
+        case .lost: "the connection dropped. OpenDisplay tries again for \(grace) seconds."
+        case .silent: "\(name) went quiet. bring its app to the front. your windows stay put."
+        case .denied: "macOS is stopping OpenDisplay. press allow to open page 3."
+        case .recovering: "the picture stopped. OpenDisplay is starting it again."
+        case .checkDevice: "\(name) is plugged in. open OpenDisplay on it, and the picture starts by itself."
+        }
+    }
+}
+
+enum ReceiverState: CaseIterable {
+    case waiting, receiving, hidden, shared, restarting, update
+
+    var code: String { "r\(Self.allCases.firstIndex(of: self)!)" }
+
+    var word: String {
+        switch self {
+        case .waiting: "waiting"
+        case .receiving: "receiving"
+        case .hidden: "window closed"
+        case .shared: "sharing input"
+        case .restarting: "restarting"
+        case .update: "update needed"
+        }
+    }
+
+    var mark: StateMarkKind {
+        switch self {
+        case .waiting: .ready
+        case .receiving, .shared: .live
+        case .hidden, .restarting: .busy
+        case .update: .failed
+        }
+    }
+
+    func say(_ other: String) -> String {
+        switch self {
+        case .waiting: "this mac is listening on port 9000. press connect on the other mac."
+        case .receiving: "this mac is a display for \(other)."
+        case .hidden: "the picture still arrives. press show window to see it."
+        case .shared: "the other mac's mouse and keyboard are working here."
+        case .restarting: "the listener stopped and is starting again by itself."
+        case .update: "the two macs run versions that do not match. check for updates."
+        }
+    }
+}
