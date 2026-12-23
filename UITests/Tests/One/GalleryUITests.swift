@@ -38,6 +38,30 @@ final class GalleryUITests: XCTestCase {
         XCTAssertTrue(app.buttons["mirror"].isSelected)
     }
 
+    /// The open window follows the system, both ways.
+    func testLightAndDark() {
+        // XCUITest switches the whole Mac and waits for every open app. One that
+        // answers late, such as a mail app, says nothing about this one.
+        let otherApps = XCTExpectedFailure.Options()
+        otherApps.isStrict = false
+        otherApps.issueMatcher = {
+            $0.compactDescription.contains("Unable to update application state promptly")
+                && !$0.compactDescription.contains("com.peetzweg.opensidecar")
+        }
+        XCTExpectFailure("another app was slow to change appearance", options: otherApps)
+        let before = XCUIDevice.shared.appearance
+        addTeardownBlock { XCUIDevice.shared.appearance = before }
+        for (appearance, name, isRight) in [
+            (.light, "light", { $0 > 0.95 }), (.dark, "dark", { $0 < 0.15 }), (.light, "light again", { $0 > 0.95 }),
+        ] as [(XCUIDevice.Appearance, String, (CGFloat) -> Bool)] {
+            XCUIDevice.shared.appearance = appearance
+            let follows = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in isRight(self.pageBrightness()) }, object: nil)
+            let result = XCTWaiter().wait(for: [follows], timeout: 5)
+            shot(name)
+            XCTAssertEqual(result, .completed, "the page is not \(name)")
+        }
+    }
+
     func testSpokenNames() {
         XCTAssertTrue(app.buttons["1 connect"].isSelected)
         XCTAssertTrue(app.staticTexts["check device"].exists, "the code is not spoken")
@@ -54,6 +78,16 @@ final class GalleryUITests: XCTestCase {
 
     private func expect(_ text: String) {
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+    }
+
+    /// Of the bare page, right of the sentence under the head.
+    private func pageBrightness() -> CGFloat {
+        let window = app.windows["OpenDisplay"]
+        let sentence = app.staticTexts["Spare Mac is listening. press connect."].frame
+        guard let image = NSBitmapImageRep(data: window.screenshot().pngRepresentation) else { return -1 }
+        let scale = CGFloat(image.pixelsWide) / window.frame.width
+        let x = (window.frame.width - 30) * scale, y = (sentence.midY - window.frame.minY) * scale
+        return image.colorAt(x: Int(x), y: Int(y))?.usingColorSpace(.sRGB)?.brightnessComponent ?? -1
     }
 
     private func shot(_ name: String) {
