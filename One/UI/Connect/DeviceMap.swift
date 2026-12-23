@@ -55,10 +55,12 @@ struct DeviceMap: View {
             .accessibilityAddTraits(.isStaticText)
             .position(home.centre)
             ForEach(shown) { device in
+                let centre = one ? Self.pair : places[device.id]!.centre
                 MapDevice(device: device, width: one ? 150 : 92, isPair: one, isHinted: hint == device.id,
                           isSelected: selected == device.id) { onPress(device) }
-                    .position(one ? Self.pair : places[device.id]!.centre)
-                    .transition(.scale(scale: 0.7).combined(with: .opacity))
+                    .position(centre)
+                    // A placed view fills the map, so it has to grow from its own centre.
+                    .transition(.scale(scale: 0.7, anchor: UnitPoint(x: centre.x / 408, y: centre.y / high)).combined(with: .opacity))
             }
         }
         .frame(width: 408, height: high)

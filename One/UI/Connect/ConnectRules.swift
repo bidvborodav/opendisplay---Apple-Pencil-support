@@ -70,7 +70,7 @@ struct ConnectHelp: Equatable {
             ?? devices.prefix(ConnectMap.fit).last { $0.state == .ready }
         device = urgent ?? ready ?? devices.first { $0.state != .asleep } ?? devices.first
         isDismissed = device != nil && device?.id == dismissed && device?.state == .ready
-        let live = devices.filter(\.state.isLive).count
+        let live = devices.filter(\.state.isLive)
         guard let device else {
             text = "looking for receivers. open OpenDisplay on another mac and choose receiver."
             return
@@ -80,7 +80,9 @@ struct ConnectHelp: Equatable {
         case .ready: "\(name) is near. press it to connect."
         case .failed where device.trouble == nil: "the connection did not start. press \(name) to retry."
         case .denied: "macOS is stopping OpenDisplay. press \(name) to open page 3."
-        case _ where live > 1 && urgent == nil: "\(live) screens are yours. drag a window to any of them."
+        case .mirroring where live.count > 1 && live.allSatisfy { $0.state == .mirroring }:
+            "\(live.count) screens show the same picture as this mac."
+        case _ where live.count > 1 && urgent == nil: "\(live.count) screens are yours. drag a window to any of them."
         // An Android device on usb gets more time to come back.
         default: device.state.say(name, grace: device.kind == .android && device.link == .usb ? 20 : 10,
                                   trouble: device.trouble)

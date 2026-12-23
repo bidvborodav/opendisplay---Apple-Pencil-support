@@ -39,6 +39,7 @@ final class ConnectRulesTests: XCTestCase {
         XCTAssertEqual(text(item("A", .denied)), "macOS is stopping OpenDisplay. press A to open page 3.")
         XCTAssertEqual(text(item("A", .extending)), "A is your second screen. drag a window across.")
         XCTAssertEqual(text(item("A", .extending), item("B", .extending)), "2 screens are yours. drag a window to any of them.")
+        XCTAssertEqual(text(item("A", .mirroring), item("B", .mirroring)), "2 screens show the same picture as this mac.")
         XCTAssertEqual(text(item("A", .asleep)), "A is asleep. the display returns when it wakes.")
     }
 

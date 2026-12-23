@@ -22,7 +22,9 @@ struct DeviceCard: View {
             }
             if canSize {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("looks like \(device.looksLike ?? title(device.size))").od(.note).foregroundStyle(palette.muted)
+                    if let looks = device.looksLike {
+                        Text("looks like \(looks)").od(.note).foregroundStyle(palette.muted)
+                    }
                     ODKeyGroup(label: "display size", options: DisplaySize.allCases.map { ($0, title($0)) },
                                selection: Binding(get: { device.size }, set: onSize), width: 382)
                 }
@@ -33,7 +35,7 @@ struct DeviceCard: View {
         .padding(.vertical, 12)
         // Escape closes the card wherever the focus is.
         .background {
-            Button("", action: onClose).keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+            Button("", action: onClose).keyboardShortcut(.cancelAction).focusable(false).opacity(0).accessibilityHidden(true)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(device.name)

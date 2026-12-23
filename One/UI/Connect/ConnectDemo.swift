@@ -57,7 +57,7 @@ struct ConnectDemo: View {
         var devices = Array((near.filter { $0.id == lead } + near.filter { $0.id != lead }).prefix(count))
         if count > 0 { (devices[0].state, devices[0].trouble, devices[0].link) = (state, trouble, link ?? devices[0].link) }
         if count > 1 { devices[1].state = .extending }
-        for i in devices.indices { devices[i].looksLike = devices[i].kind == .mac ? "1512 × 950" : nil }
+        for i in devices.indices { devices[i].looksLike = "1512 × 950" }
         return devices
     }
 
@@ -69,6 +69,9 @@ struct ConnectDemo: View {
             "connect-card-many": ConnectDemo(devices: sample(5, .asleep), selected: "mac"),
             "connect-noapp": ConnectDemo(devices: sample(1, .failed, lead: "android", link: .usb, trouble: .appNotOpened)),
             "connect-dismissed": ConnectDemo(devices: sample(1), dismissed: "mac"),
+            "connect-long-names": ConnectDemo(devices: sample(3, .denied).map {
+                var d = $0; d.name = "Alexandra's \(d.name) in the studio"; return d
+            }),
             "connect-below": ConnectDemo(devices: sample(3).map { var d = $0; if d.id == "mac" { (d.side, d.state) = (.below, .extending) }; return d }),
         ]
         for count in [0, 2, 5, 7] { all["connect-\(count)"] = ConnectDemo(devices: sample(count)) }

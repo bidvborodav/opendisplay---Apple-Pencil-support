@@ -59,6 +59,11 @@ final class ConnectUITests: XCTestCase {
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(disconnect.waitForExistence(timeout: 3))
         shot(app, "focus on a device")
+        // Studio iPad, then the card: no stop without a ring between them.
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.tab, modifierFlags: [])
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].waitForExistence(timeout: 3), "the next stop is disconnect")
     }
 
     func testConnectPageInLightAndDark() {
