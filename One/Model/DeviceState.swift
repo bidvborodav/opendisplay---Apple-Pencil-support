@@ -1,8 +1,8 @@
 /// What is wrong on an Android device, where the state alone says too little.
 enum TroubleKind { case locked, appNotOpened }
 
-/// The six marks drawn beside a state word.
-enum StateMarkKind { case none, ready, busy, live, asleep, failed }
+/// The seven marks drawn beside a state word.
+enum StateMarkKind { case none, ready, busy, live, asleep, failed, check }
 
 /// Case order is the manual's code order. Add new cases at the end.
 enum TransmitterState: CaseIterable {
@@ -34,18 +34,19 @@ enum TransmitterState: CaseIterable {
         switch self {
         case .idle: .none
         case .ready: .ready
-        case .starting, .lost, .recovering, .checkDevice: .busy
+        case .starting, .lost, .recovering: .busy
         case .extending, .mirroring, .sharing: .live
         case .asleep, .silent: .asleep
         case .failed, .denied: .failed
+        case .checkDevice: .check
         }
     }
 
     /// `grace` is the reconnect window: 10 s, 20 s for Android over USB.
     func say(_ name: String, grace: Int = 10, trouble: TroubleKind? = nil) -> String {
         switch trouble {
-        case .locked: return "unlock \(name) to connect over the cable."
-        case .appNotOpened: return "OpenDisplay did not open on \(name). install it, or allow the USB accessory there. then press \(name) to retry."
+        case .locked: return "\(name) is locked. unlock it, and OpenDisplay tries again by itself."
+        case .appNotOpened: return "OpenDisplay did not open on \(name). install it there, or allow the usb accessory. then press \(name) to retry."
         case nil: break
         }
         return switch self {
