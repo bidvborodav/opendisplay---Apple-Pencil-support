@@ -16,7 +16,8 @@ final class ConnectUITests: XCTestCase {
     func testFailedDeviceCanBeLetGo() {
         XCTAssertTrue(app.staticTexts["1 of 3 connected"].exists)
         app.buttons["get the app"].click()
-        expect("opened other devices")
+        expect("scan this with the Android device to get OpenDisplay. it can only be a screen for this mac.")
+        app.buttons["back"].click()
         app.buttons["dismiss Tablet"].click()
         expect("it will not connect by itself until you press it.")
         expect("Tablet is near. press it to connect.")

@@ -60,7 +60,7 @@ struct ODHead<Mark: View>: View {
 
     var body: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            Text(number).od(.chapter)
+            Text(number).od(number.contains(".") ? .subchapter : .chapter)
             Text(title).od(.title)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)

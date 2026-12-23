@@ -110,6 +110,8 @@ struct ODKeyGroup<Value: Hashable>: View {
     @Binding var selection: Value
     /// Fills this width. What the titles leave is shared equally.
     var width: CGFloat?
+    /// Every key has the same width, whatever its title.
+    var equal = false
     @FocusState private var focus: Value?
     @Environment(\.odPalette) private var palette
     @Environment(\.layoutDirection) private var direction
@@ -123,8 +125,8 @@ struct ODKeyGroup<Value: Hashable>: View {
                     Text(option.title).od(.plain, medium: on)
                         .lineLimit(1)
                         .foregroundStyle(on ? palette.paper : palette.ink)
-                        .padding(.horizontal, padding)
-                        .frame(height: 26)
+                        .padding(.horizontal, equal ? 0 : padding)
+                        .frame(width: equal ? width.map { ($0 - 1 - CGFloat(options.count)) / CGFloat(options.count) } : nil, height: 26)
                         .background(on ? palette.ink : palette.paper)
                         .contentShape(Rectangle())
                 }

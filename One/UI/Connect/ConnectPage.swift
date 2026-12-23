@@ -16,7 +16,8 @@ struct ConnectPage: View {
     let disconnect: (DeviceItem) -> Void
     let setSize: (DeviceItem, DisplaySize) -> Void
     let openPermissions: () -> Void
-    let openOtherDevices: () -> Void
+    /// With the kind of the device that has no app yet.
+    let openOtherDevices: (DeviceKind?) -> Void
     @Environment(\.odPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -24,6 +25,7 @@ struct ConnectPage: View {
         let near = devices.filter { $0.state != .idle }
         let help = ConnectHelp(near, dismissed: dismissed)
         let open = near.first { $0.id == selected && !$0.state.waitsForPress }
+        let others = { openOtherDevices(help.device?.trouble == .appNotOpened ? help.device?.kind : nil) }
         VStack(alignment: .leading, spacing: 0) {
             ODHead(number: "1", title: "connect") {
                 if !inMenuBar, let count = ConnectHelp.count(near) { Text(count).od(.label) }
@@ -35,13 +37,13 @@ struct ConnectPage: View {
                            onDisconnect: { selected = nil; disconnect(open) }, onClose: { selected = nil })
                     .transition(.opacity)
             } else {
-                HelpLine(help: help, openOtherDevices: openOtherDevices) {
+                HelpLine(help: help, openOtherDevices: others) {
                     dismissed = $0.id
                     disconnect($0)
                 }
                 .transition(.opacity)
             }
-            OtherDevicesRow(action: openOtherDevices)
+            OtherDevicesRow(action: others)
         }
         .animation(reduceMotion ? nil : .od, value: open?.id)
         // A new device takes the line over.

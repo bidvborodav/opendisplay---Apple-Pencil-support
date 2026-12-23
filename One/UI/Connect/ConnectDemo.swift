@@ -1,6 +1,23 @@
 #if DEBUG
 import SwiftUI
 
+/// Page 1.1 with its drawings closed and open, to choose one. Goes away with the choice.
+private struct CompareControls: View {
+    @State private var opens = false
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Picker("the three drawings start", selection: $opens) {
+                Text("closed").tag(false)
+                Text("open").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            ConnectDemo(devices: ConnectDemo.near, others: .ipad, showsControls: opens).id(opens)
+        }
+    }
+}
+
 /// Page 1 with sample devices that answer a press, to compare and to test.
 struct ConnectDemo: View {
     @State var devices: [DeviceItem]
@@ -8,6 +25,9 @@ struct ConnectDemo: View {
     @State var dismissed: String?
     /// These come near one after the other.
     var arriving: [DeviceItem] = []
+    /// Page 1.1 is open, about this device.
+    @State var others: DeviceKind?
+    var showsControls = false
     @State private var page = 1
     @State private var opened = ""
     @Environment(\.odPalette) private var palette
@@ -16,18 +36,9 @@ struct ConnectDemo: View {
         ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
             Text(opened).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
-            ConnectPage(devices: devices, selected: $selected, dismissed: $dismissed) { device in
-                change(device.id) { $0.state = .starting }
-                Task {
-                    try await Task.sleep(for: .seconds(1.4))
-                    change(device.id) { if $0.state == .starting { ($0.state, $0.trouble) = (.extending, nil) } }
-                }
-            } disconnect: { device in
-                change(device.id) { ($0.state, $0.trouble) = (.ready, nil) }
-            } setSize: { device, size in
-                let looks: [DisplaySize: String] = [.largerText: "1210 × 760", .moreSpace: "1890 × 1188", .native: "3024 × 1900"]
-                change(device.id) { ($0.size, $0.looksLike) = (size, looks[size] ?? "1512 × 950") }
-            } openPermissions: { opened = "opened permissions" } openOtherDevices: { opened = "opened other devices" }
+            if let others {
+                OtherDevicesPage(kind: others, showsControls: showsControls) { self.others = nil }
+            } else { connectPage }
         }
         .task {
             for device in arriving {
@@ -37,11 +48,26 @@ struct ConnectDemo: View {
         }
     }
 
+    private var connectPage: some View {
+        ConnectPage(devices: devices, selected: $selected, dismissed: $dismissed) { device in
+            change(device.id) { $0.state = .starting }
+            Task {
+                try await Task.sleep(for: .seconds(1.4))
+                change(device.id) { if $0.state == .starting { ($0.state, $0.trouble) = (.extending, nil) } }
+            }
+        } disconnect: { device in
+            change(device.id) { ($0.state, $0.trouble) = (.ready, nil) }
+        } setSize: { device, size in
+            let looks: [DisplaySize: String] = [.largerText: "1210 × 760", .moreSpace: "1890 × 1188", .native: "3024 × 1900"]
+            change(device.id) { ($0.size, $0.looksLike) = (size, looks[size] ?? "1512 × 950") }
+        } openPermissions: { opened = "opened permissions" } openOtherDevices: { others = $0 ?? .ipad }
+    }
+
     private func change(_ id: String, _ edit: (inout DeviceItem) -> Void) {
         if let at = devices.firstIndex(where: { $0.id == id }) { edit(&devices[at]) }
     }
 
-    private static let near = [
+    fileprivate static let near = [
         DeviceItem(id: "mac", name: "Spare Mac", kind: .mac, link: .cable, state: .ready),
         DeviceItem(id: "ipad", name: "Studio iPad", kind: .ipad, link: .usb, state: .ready),
         DeviceItem(id: "iphone", name: "iPhone", kind: .iphone, link: .wifi, state: .ready),
@@ -85,7 +111,12 @@ struct ConnectDemo: View {
         for kind in ["ipad", "iphone", "android", "pc"] {
             all["connect-1-\(kind)"] = ConnectDemo(devices: sample(1, .extending, lead: kind))
         }
+        for (name, kind) in [("ipad", DeviceKind.ipad), ("iphone", .iphone), ("android", .android), ("pc", .pc)] {
+            all["others-\(name)"] = ConnectDemo(devices: sample(3), others: kind)
+            all["others-\(name)-open"] = ConnectDemo(devices: sample(3), others: kind, showsControls: true)
+        }
         return all.mapValues { demo in { AnyView(demo) } }
+            .merging(["others-compare": { AnyView(CompareControls()) }]) { old, _ in old }
     }
 }
 #endif
