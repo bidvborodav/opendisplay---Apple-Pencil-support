@@ -95,16 +95,30 @@ struct ODGesture: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ODDrawing(124, 92, draw: draw).background(palette.panel).accessibilityHidden(true)
+            ODDrawing(124, 92, draw: draw).background(palette.panel)
             Text(caption).od(.note).foregroundStyle(palette.ink).multilineTextAlignment(.center)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(.isStaticText)
     }
 
+    /// What the finger does, then what happens on the Mac.
     private var caption: String {
         switch kind {
         case .tap: "tap to click"
-        case .drag: "one finger to drag"
+        case .drag: "slide to drag"
+        // "slide two fingers to scroll" does not fit on one line.
         case .scroll: "two fingers to scroll"
+        }
+    }
+
+    /// Without the drawing the words have to say more.
+    private var spoken: String {
+        switch kind {
+        case .tap: "Tap with one finger to click."
+        case .drag: "Slide one finger to drag, for example to move a window or select text."
+        case .scroll: "Slide two fingers to scroll."
         }
     }
 
