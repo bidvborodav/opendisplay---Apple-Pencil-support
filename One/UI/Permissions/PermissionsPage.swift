@@ -57,7 +57,9 @@ struct PermissionRow: View {
                             Text("\(at + 1). ").od(.plain, medium: true).frame(width: 52, alignment: .trailing)
                             Text(step).od(.plain).frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .accessibilityElement(children: .combine)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("\(at + 1). \(step)")
+                        .accessibilityAddTraits(.isStaticText)
                     }
                 }
                 .foregroundStyle(palette.ink)
