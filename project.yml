@@ -187,6 +187,10 @@ targets:
       - MacReceiver/FullscreenPreference.swift
       - iOS/ReceiverPanelGeometry.swift
       - iOS/PanelRateHold.swift
+      - One/App/AppMode.swift
+      # Pure types of the one app. Optional: git keeps no empty folder.
+      - path: One/Model
+        optional: true
     settings:
       base:
         # A hostless test bundle: the sources under test are compiled straight
