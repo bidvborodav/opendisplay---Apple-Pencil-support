@@ -17,7 +17,7 @@ final class ConnectUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["1 of 3 connected"].exists)
         app.buttons["get the app"].click()
         expect("scan this with the Android device to get OpenDisplay. it can only be a screen for this mac.")
-        app.buttons["back"].click()
+        app.buttons["back to page 1"].click()
         app.buttons["dismiss Tablet"].click()
         expect("it will not connect by itself until you press it.")
         expect("Tablet is near. press it to connect.")
@@ -65,6 +65,52 @@ final class ConnectUITests: XCTestCase {
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].waitForExistence(timeout: 3), "the next stop is disconnect")
+    }
+
+    func testControlsOfAnotherDeviceOpenAndClose() {
+        let ipad = app.buttons["controls, how to use this mac from the iPad."]
+        app.buttons["Studio iPad, ready. connect"].click()
+        let extending = app.buttons["Studio iPad, extending. show its controls"]
+        XCTAssertTrue(extending.waitForExistence(timeout: 5))
+        extending.click()
+        XCTAssertTrue(ipad.waitForExistence(timeout: 3), "a card of a device with touch explains it")
+        XCTAssertEqual(ipad.value as? String, "collapsed")
+        ipad.click()
+        expect("Slide one finger to drag, for example to move a window or select text.")
+        XCTAssertEqual(ipad.value as? String, "expanded")
+        expect("shake the iPad for its settings.")
+        sleep(1)
+        XCTAssertTrue(app.staticTexts["shake the iPad for its settings."].isHittable, "scrolled into sight")
+        shot(app, "controls in a card")
+        app.buttons["Spare Mac, extending. show its controls"].click()
+        XCTAssertTrue(ipad.waitForNonExistence(timeout: 3), "a mac has no touch controls")
+    }
+
+    func testOtherDevicesPage() {
+        app.buttons["get the app"].click()
+        let android = app.buttons["controls, how to use this mac from the Android device."]
+        XCTAssertTrue(android.waitForExistence(timeout: 3), "opens at the device without the app")
+        android.click()
+        expect("a pen draws with pressure and tilt.")
+        app.buttons["iphone"].click()
+        let iphone = app.buttons["controls, how to use this mac from the iPhone."]
+        XCTAssertTrue(iphone.waitForExistence(timeout: 3))
+        XCTAssertEqual(iphone.value as? String, "expanded", "stays open for another device")
+        sleep(1)
+        shot(app, "other devices")
+        iphone.click()
+        XCTAssertTrue(app.staticTexts["Slide two fingers to scroll."].waitForNonExistence(timeout: 3))
+        app.buttons["pc"].click()
+        XCTAssertTrue(iphone.waitForNonExistence(timeout: 3), "a pc has no touch controls")
+
+        let board = NSPasteboard.general, before = board.string(forType: .string)
+        app.buttons["copy link"].click()
+        XCTAssertTrue(app.buttons["copied"].waitForExistence(timeout: 3))
+        XCTAssertEqual(board.string(forType: .string), "https://opendisplay.app/docs/")
+        board.clearContents()
+        if let before { board.setString(before, forType: .string) }
+        app.buttons["back to page 1"].click()
+        XCTAssertTrue(app.staticTexts["1 of 3 connected"].waitForExistence(timeout: 3))
     }
 
     func testConnectPageInLightAndDark() {

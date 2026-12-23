@@ -21,7 +21,7 @@ struct ODGallery: View {
                 ODKey("shut down", kind: .fault) { pressed = "shut down" }
             }
         } content: {
-            ODHead(number: "1", title: "connect") { ODStateMark(TransmitterState.ready) }
+            ODHead(number: "1", title: "connect") { ODStateMark(TransmitterState.ready).padding(.bottom, 5) }
             Text("Spare Mac is listening. press connect.").od(.body).foregroundStyle(palette.ink).padding(.bottom, 12)
             ODRow(number: 1, label: "Spare Mac", note: "on the cable", active: active == 1, onActive: { active = 1 }) {
                 ODKey("connect", kind: .press) { pressed = "connect" }
@@ -34,13 +34,13 @@ struct ODGallery: View {
                 ODKeyGroup(label: "quality", options: [("a", "best"), ("b", "balanced"), ("c", "fast")],
                            selection: .constant("a"))
             }
-            ODRow(label: "shared mouse and keyboard") {
+            ODRow(label: "shared mouse and keyboard", inset: true) {
                 Toggle("shared mouse and keyboard", isOn: $on).toggleStyle(ODSwitchStyle())
             }
-            ODRow(label: "performance overlay") {
+            ODRow(label: "performance overlay", inset: true) {
                 Toggle("performance overlay", isOn: $off).toggleStyle(ODSwitchStyle())
             }
-            ODRow(label: "arrangement") { ODKey("arrange displays…") {}.disabled(true) }
+            ODRow(label: "arrangement", inset: true) { ODKey("arrange displays…") {}.disabled(true) }
             Text("pressed: \(pressed), row \(active ?? 0)").od(.note).foregroundStyle(palette.muted)
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 6) {

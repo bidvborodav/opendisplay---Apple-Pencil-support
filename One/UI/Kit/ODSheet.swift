@@ -64,7 +64,7 @@ struct ODHead<Mark: View>: View {
             Text(title).od(.title)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
-            mark.padding(.bottom, 5)
+            mark
         }
         .foregroundStyle(palette.ink)
         .padding(.bottom, 16)

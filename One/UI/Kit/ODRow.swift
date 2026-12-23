@@ -52,6 +52,8 @@ struct ODRow<Control: View>: View {
     var note: String?
     var active = false
     var stacked = false
+    /// Another row on the page has a number: keep its column.
+    var inset = false
     /// The pointer or the keyboard came to this row.
     var onActive: () -> Void = {}
     @ViewBuilder let control: Control
@@ -61,10 +63,12 @@ struct ODRow<Control: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Group { if let number { ODCallout(number: number, active: active) } else { Color.clear } }
-                    .frame(width: 20, height: 20)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .accessibilityHidden(true)
+                if number != nil || inset {
+                    Group { if let number { ODCallout(number: number, active: active) } else { Color.clear } }
+                        .frame(width: 20, height: 20)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                        .accessibilityHidden(true)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     Text(label).od(.label).foregroundStyle(palette.ink)
                     if let note { Text(note).od(.note).foregroundStyle(palette.muted) }

@@ -8,8 +8,8 @@ struct OtherDevice {
     let address: String
     /// Nil when the person types the address.
     var code: Code?
-    /// What the three touch drawings leave out.
-    var extra: String?
+    /// What the three touch drawings leave out. Empty for a device without touch controls.
+    var hints: [String] = []
 
     struct Code { let box: CGFloat; let path: String }
 
@@ -19,15 +19,15 @@ struct OtherDevice {
         case .ipad:
             (name, store, needs) = ("iPad", "App Store", "iPadOS 15 or later")
             (address, code) = (AppStore.webURL.absoluteString, .appStore)
-            extra = "Apple Pencil draws with pressure and tilt. there is no right-click. shake the iPad for its settings."
+            hints = ["Apple Pencil draws with pressure and tilt.", "there is no right-click.", "shake the iPad for its settings."]
         case .iphone:
             (name, store, needs) = ("iPhone", "App Store", "iOS 15 or later")
             (address, code) = (AppStore.webURL.absoluteString, .appStore)
-            extra = "there is no right-click. shake the iPhone for its settings."
+            hints = ["there is no right-click.", "shake the iPhone for its settings."]
         case .android:
             (name, store, needs) = ("Android device", "Google Play", "Android 7 or later")
             (address, code) = ("https://play.google.com/store/apps/details?id=com.peetzweg.opendisplay", .googlePlay)
-            extra = "there is no right-click. a pen draws with pressure and tilt."
+            hints = ["a pen draws with pressure and tilt.", "there is no right-click."]
         case .pc:
             (name, store, needs) = ("PC", "opendisplay.app/docs", "Windows 10 or later (beta), or Linux")
             address = "https://opendisplay.app/docs/"

@@ -78,7 +78,7 @@ struct DeviceMap: View {
             palette.panel
             rings.position(x: home.centre.x, y: home.centre.y - 9).allowsHitTesting(false)
         }
-        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 4))
         .animation(reduceMotion ? nil : .od, value: shown.map { "\($0.id) \(places[$0.id]!)" })
     }
 

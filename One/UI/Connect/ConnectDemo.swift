@@ -1,23 +1,6 @@
 #if DEBUG
 import SwiftUI
 
-/// Page 1.1 with its drawings closed and open, to choose one. Goes away with the choice.
-private struct CompareControls: View {
-    @State private var opens = false
-
-    var body: some View {
-        VStack(spacing: 8) {
-            Picker("the three drawings start", selection: $opens) {
-                Text("closed").tag(false)
-                Text("open").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            ConnectDemo(devices: ConnectDemo.near, others: .ipad, showsControls: opens).id(opens)
-        }
-    }
-}
-
 /// Page 1 with sample devices that answer a press, to compare and to test.
 struct ConnectDemo: View {
     @State var devices: [DeviceItem]
@@ -67,7 +50,7 @@ struct ConnectDemo: View {
         if let at = devices.firstIndex(where: { $0.id == id }) { edit(&devices[at]) }
     }
 
-    fileprivate static let near = [
+    private static let near = [
         DeviceItem(id: "mac", name: "Spare Mac", kind: .mac, link: .cable, state: .ready),
         DeviceItem(id: "ipad", name: "Studio iPad", kind: .ipad, link: .usb, state: .ready),
         DeviceItem(id: "iphone", name: "iPhone", kind: .iphone, link: .wifi, state: .ready),
@@ -92,6 +75,7 @@ struct ConnectDemo: View {
             "connect": ConnectDemo(devices: sample(3, .failed, lead: "android", link: .usb, trouble: .appNotOpened)),
             "connect-arriving": ConnectDemo(devices: [], arriving: near),
             "connect-card": ConnectDemo(devices: sample(1, .extending), selected: "mac"),
+            "connect-card-ipad": ConnectDemo(devices: sample(1, .extending, lead: "ipad"), selected: "ipad"),
             "connect-card-many": ConnectDemo(devices: sample(5, .asleep), selected: "mac"),
             "connect-noapp": ConnectDemo(devices: sample(1, .failed, lead: "android", link: .usb, trouble: .appNotOpened)),
             "connect-dismissed": ConnectDemo(devices: sample(1), dismissed: "mac"),
@@ -116,7 +100,6 @@ struct ConnectDemo: View {
             all["others-\(name)-open"] = ConnectDemo(devices: sample(3), others: kind, showsControls: true)
         }
         return all.mapValues { demo in { AnyView(demo) } }
-            .merging(["others-compare": { AnyView(CompareControls()) }]) { old, _ in old }
     }
 }
 #endif

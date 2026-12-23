@@ -55,7 +55,7 @@ struct ODFigure: View {
                 }
             }
         }
-        .background(palette.panel)
+        .background(palette.panel, in: RoundedRectangle(cornerRadius: 4))
     }
 
     private func draw(_ pen: ODPen, phase: CGFloat) {

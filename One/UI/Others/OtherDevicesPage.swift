@@ -3,7 +3,7 @@ import SwiftUI
 /// Page 1.1: leads to the download on a device that is not a Mac, and explains its controls.
 struct OtherDevicesPage: View {
     @State var kind: DeviceKind = .ipad
-    /// The three touch drawings are open.
+    /// The controls are open. They stay as they are when the device changes.
     @State var showsControls = false
     let onBack: () -> Void
     @State private var copied = false
@@ -11,14 +11,15 @@ struct OtherDevicesPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "1.1", title: "not on mac?") {}
+            ODHead(number: "1.1", title: "not on mac?") {
+                ODKey("back", action: onBack).accessibilityLabel("back to page 1")
+            }
             ODKeyGroup(label: "receiver",
                        options: [(.ipad, "ipad"), (.iphone, "iphone"), (.android, "android"), (.pc, "pc")],
                        selection: $kind, width: 408, equal: true)
                 .padding(.bottom, 12)
                 .onChange(of: kind) { copied = false }
             if let device = OtherDevice(kind) { rows(device) }
-            ODRow(label: "back to page 1") { ODKey("back", action: onBack) }
         }
     }
 
@@ -32,7 +33,7 @@ struct OtherDevicesPage: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 190)
-        .background(palette.panel)
+        .background(palette.panel, in: RoundedRectangle(cornerRadius: 4))
         Text((device.code == nil ? "open this address on the PC to get the receiver."
                                  : "scan this with the \(device.name) to get OpenDisplay.")
              + " it can only be a screen for this mac.")
@@ -45,20 +46,7 @@ struct OtherDevicesPage: View {
                 copied = NSPasteboard.general.setString(device.address, forType: .string)
             }
         }
-        if let extra = device.extra {
-            ODRow(label: "controls", note: "how to use this mac from the \(device.name).", stacked: showsControls) {
-                if showsControls {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(alignment: .top, spacing: 8) {
-                            ForEach(ODGesture.Kind.allCases, id: \.self) { ODGesture(kind: $0) }
-                        }
-                        Text(extra).od(.note).foregroundStyle(palette.muted)
-                    }
-                } else {
-                    ODKey("show") { showsControls = true }.accessibilityLabel("show controls")
-                }
-            }
-        }
+        ODControls(kind: kind, isOpen: $showsControls)
     }
 }
 

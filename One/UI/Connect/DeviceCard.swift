@@ -8,6 +8,7 @@ struct DeviceCard: View {
     let onSize: (DisplaySize) -> Void
     let onDisconnect: () -> Void
     let onClose: () -> Void
+    @State private var showsControls = false
     @Environment(\.odPalette) private var palette
 
     var body: some View {
@@ -28,6 +29,9 @@ struct DeviceCard: View {
                     ODKeyGroup(label: "display size", options: DisplaySize.allCases.map { ($0, title($0)) },
                                selection: Binding(get: { device.size }, set: onSize), width: 382)
                 }
+            }
+            if device.state.isLive {
+                ODControls(kind: device.kind, isOpen: $showsControls, bare: true).padding(.bottom, -10)
             }
         }
         .padding(EdgeInsets(top: 11, leading: 13, bottom: 11, trailing: 13))

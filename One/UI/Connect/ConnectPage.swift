@@ -28,13 +28,14 @@ struct ConnectPage: View {
         let others = { openOtherDevices(help.device?.trouble == .appNotOpened ? help.device?.kind : nil) }
         VStack(alignment: .leading, spacing: 0) {
             ODHead(number: "1", title: "connect") {
-                if !inMenuBar, let count = ConnectHelp.count(near) { Text(count).od(.label) }
+                if !inMenuBar, let count = ConnectHelp.count(near) { Text(count).od(.label).padding(.bottom, 5) }
             }
             DeviceMap(devices: near, selected: open?.id,
                       hint: help.device.flatMap { $0.state.waitsForPress ? $0.id : nil }, onPress: press)
             if let open {
                 DeviceCard(device: open, canSize: extends && open.state.isLive, onSize: { setSize(open, $0) },
                            onDisconnect: { selected = nil; disconnect(open) }, onClose: { selected = nil })
+                    .id(open.id)
                     .transition(.opacity)
             } else {
                 HelpLine(help: help, openOtherDevices: others) {
@@ -100,7 +101,7 @@ private struct OtherDevicesRow: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Text("not on mac?").underline(hovers).od(.label).padding(.leading, 32)
+                Text("not on mac?").underline(hovers).od(.label)
                 Text("get the app on another device").od(.note).foregroundStyle(palette.muted)
                 Spacer(minLength: 0)
                 Text("1.1").od(.plain)

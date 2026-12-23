@@ -42,7 +42,7 @@ struct ODStepArt: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODDrawing(180, 104, draw: draw).background(palette.panel).accessibilityHidden(true)
+        ODDrawing(180, 104, draw: draw).background(palette.panel, in: RoundedRectangle(cornerRadius: 4)).accessibilityHidden(true)
     }
 
     private func draw(_ pen: ODPen) {
@@ -87,16 +87,24 @@ struct ODStepArt: View {
     }
 }
 
-/// One touch control, drawn on a tablet, with its caption. Fingers are filled with `press`.
+/// One touch control, drawn on the device it is for, with its caption. Fingers are filled with
+/// `press`. It has no ground of its own: show the set inside `ODControls`.
 struct ODGesture: View {
     enum Kind: CaseIterable { case tap, drag, scroll }
     let kind: Kind
+    var onPhone = false
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        VStack(spacing: 6) {
-            ODDrawing(124, 92, draw: draw).background(palette.panel)
-            Text(caption).od(.note).foregroundStyle(palette.ink).multilineTextAlignment(.center)
+        VStack(alignment: .leading, spacing: 6) {
+            Group {
+                if onPhone {
+                    ODDrawing(114, 85, origin: CGPoint(x: 5, y: 3.5), draw: draw)
+                } else {
+                    ODDrawing(102, 76, origin: CGPoint(x: 11, y: 8), draw: draw)
+                }
+            }
+            Text(caption).od(.note).foregroundStyle(palette.ink).lineLimit(1)
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(spoken)
@@ -122,20 +130,21 @@ struct ODGesture: View {
         }
     }
 
-    private func draw(_ tablet: ODPen) {
-        tablet.line(Path(x: 12, y: 10, w: 100, h: 72, r: 8), fill: palette.paper)
-        tablet.line(Path(x: 19, y: 17, w: 86, h: 58, r: 3), fill: palette.rx)
-        let pen = ODPen(tablet.context, palette, ink: palette.onRole)
+    private func draw(_ device: ODPen) {
+        device.line(onPhone ? Path(x: 6, y: 17, w: 112, h: 58, r: 10) : Path(x: 12, y: 10, w: 100, h: 72, r: 8), fill: palette.paper)
+        device.line(onPhone ? Path(x: 12, y: 23, w: 100, h: 46, r: 5) : Path(x: 19, y: 17, w: 86, h: 58, r: 3), fill: palette.rx)
+        // Fingers and arrows together are centred on 62, 46.
+        let pen = ODPen(device.context, palette, ink: palette.onRole)
         func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path {
             Path(ellipseIn: CGRect(x: x - r, y: y - r, width: 2 * r, height: 2 * r))
         }
         func finger(_ x: CGFloat, _ y: CGFloat) { pen.line(circle(x, y, 7), fill: palette.press) }
         switch kind {
         case .tap: pen.line(circle(62, 46, 14), dash: [4, 4]); finger(62, 46)
-        case .drag: pen.line("M44 46h40M78 40l6 6l-6 6"); finger(38, 46)
+        case .drag: pen.line("M49 46h40M83 40l6 6l-6 6"); finger(42, 46)
         case .scroll:
-            finger(48, 54); finger(68, 54)
-            pen.line("M48 42v-16M68 42v-16M43 31l5 -5l5 5M63 31l5 -5l5 5")
+            finger(52, 57); finger(72, 57)
+            pen.line("M52 45v-17M72 45v-17M47 33l5 -5l5 5M67 33l5 -5l5 5")
         }
     }
 }

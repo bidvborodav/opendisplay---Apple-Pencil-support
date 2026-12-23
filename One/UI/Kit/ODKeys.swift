@@ -16,6 +16,7 @@ extension View {
 /// a button style is not told about the focus.
 struct ODFocusable: ViewModifier {
     var radius: CGFloat = 4
+    var offset: CGFloat = 2
     @FocusState private var focused: Bool
     @Environment(\.odPalette) private var palette
 
@@ -23,7 +24,7 @@ struct ODFocusable: ViewModifier {
         content
             .focusEffectDisabled()
             .focused($focused)
-            .odFocusRing(focused, color: palette.focus, radius: radius)
+            .odFocusRing(focused, color: palette.focus, radius: radius, offset: offset)
     }
 }
 
