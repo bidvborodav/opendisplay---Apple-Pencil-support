@@ -3,9 +3,10 @@ import SwiftUI
 enum ODTheme: String, CaseIterable {
     case paper, night, contrast
 
-    /// Increase Contrast has one theme, for light and dark alike.
+    /// `night` already has high contrast, so dark stays dark with Increase
+    /// Contrast. The `contrast` theme is a light one.
     init(dark: Bool, contrast: Bool) {
-        self = contrast ? .contrast : dark ? .night : .paper
+        self = dark ? .night : contrast ? .contrast : .paper
     }
 }
 

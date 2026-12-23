@@ -3,10 +3,11 @@ import SwiftUI
 import XCTest
 
 final class ODPaletteTests: XCTestCase {
-    func testIncreaseContrastWinsOverDark() {
+    func testDarkStaysDarkWithIncreaseContrast() {
         XCTAssertEqual(ODTheme(dark: false, contrast: false), .paper)
         XCTAssertEqual(ODTheme(dark: true, contrast: false), .night)
-        XCTAssertEqual(ODTheme(dark: true, contrast: true), .contrast)
+        XCTAssertEqual(ODTheme(dark: true, contrast: true), .night)
+        XCTAssertEqual(ODTheme(dark: false, contrast: true), .contrast)
     }
 
     func testTextIsReadableInEveryTheme() {
