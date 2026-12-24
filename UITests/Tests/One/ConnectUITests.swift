@@ -6,7 +6,7 @@ final class ConnectUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", "connect"]
+        app.launchArguments = ["-appMode", "none", "-view", "connect"]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }
@@ -55,8 +55,8 @@ final class ConnectUITests: XCTestCase {
         let mode = CFPreferencesCopyAppValue("AppleKeyboardUIMode" as CFString, kCFPreferencesAnyApplication) as? Int
         try XCTSkipUnless((mode ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         let disconnect = app.buttons["disconnect"]
-        // The two mode buttons, Tablet, then Spare Mac.
-        for _ in 0..<4 { app.typeKey(.tab, modifierFlags: []) }
+        // Tablet, then Spare Mac.
+        for _ in 0..<2 { app.typeKey(.tab, modifierFlags: []) }
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(disconnect.waitForExistence(timeout: 3))
         shot(app, "focus on a device")

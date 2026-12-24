@@ -1,7 +1,6 @@
 import XCTest
 
-/// Page 0 and the mode plate with sample values. `ModeHost`'s temporary keys
-/// have the same names, so every search starts inside the plate.
+/// Page 0 and the mode plate with sample values.
 final class ModePlateUITests: XCTestCase {
     private let app = XCUIApplication(url: OneWindow.url)
     private var window: XCUIElement { app.windows["OpenDisplay"] }
@@ -64,8 +63,7 @@ final class ModePlateUITests: XCTestCase {
         try XCTSkipUnless((setting ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         open("mode-transmitter")
         XCTAssertTrue(transmitter.waitForExistence(timeout: 3))
-        // The two temporary keys come first.
-        for _ in 0..<3 { app.typeKey(.tab, modifierFlags: []) }
+        app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(receiver.waitForExistence(timeout: 3))
         shot(app, "plate, focus on the active mode")
@@ -109,7 +107,7 @@ final class ModePlateUITests: XCTestCase {
     }
 
     private func open(_ view: String) {
-        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", view]
+        app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(window.waitForExistence(timeout: 10))
     }

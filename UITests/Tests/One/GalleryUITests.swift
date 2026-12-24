@@ -6,9 +6,8 @@ final class GalleryUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-appMode", "none", "-ui", "v2"]
-        if name.contains("Figure") { app.launchArguments += ["-view", "figures"] }
-        if name.contains("Gesture") { app.launchArguments += ["-view", "parts"] }
+        let view = name.contains("Figure") ? "figures" : name.contains("Gesture") ? "parts" : "gallery"
+        app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }

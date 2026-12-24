@@ -1,0 +1,57 @@
+import SwiftUI
+
+/// The three pages of the mac that is a screen.
+struct ReceiverSheet: View {
+    var inMenuBar = false
+    @ObservedObject private var controller = ReceiverController.shared
+    @ObservedObject private var permissions = PermissionModel.shared
+    @ObservedObject private var app = PresentationStore.shared
+    @AppStorage("receiverName") private var name = ""
+    @AppStorage(PortalInjector.enabledKey) private var shares = false
+    @State private var page = 1
+    /// The mode in the question.
+    @State private var wanted: AppMode?
+
+    // The sender does not say its name.
+    private let sender = "the other mac"
+    private static let computerName = Host.current().localizedName ?? "Mac"
+
+    var body: some View {
+        let facts = controller.facts, state = ReceiverState(facts)
+        ODSheet(inMenuBar: inMenuBar, page: $page, pages: ["receive", "share input", "app"]) {
+            ModePlate(mode: .receiver) {
+                if AppMode.receiver.asksBeforeSwitching(to: $0, busy: facts.connected) { wanted = $0 } else { ModeSwitch.go($0) }
+            }
+        } notice: {
+            if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { ModeSwitch.go(wanted) } }
+        } content: {
+            switch page {
+            case 1:
+                ReceivePage(state: state, sender: sender, link: facts.link,
+                            name: Binding { name } set: { controller.setAdvertisedName($0) }, computerName: Self.computerName,
+                            picture: facts.picture ?? "", otherIsOld: facts.outdated == .otherMac, canCheckForUpdates: false) {
+                    switch $0 {
+                    case .showWindow: controller.showWindow()
+                    case .fullScreen: controller.enterFullScreen()
+                    case .checkForUpdates: break // no updates before the release
+                    }
+                }
+            case 2:
+                SharePage(state: state, sender: sender, link: facts.link, isOn: Binding { shares } set: {
+                    shares = $0
+                    controller.sharedInputChanged($0)
+                }, permission: permissions.accessibility, tried: permissions.tried.contains(.accessibility),
+                          appName: permissions.appName) { permissions.act(.accessibility, $0) }
+            default:
+                AppPage(number: "3", quitNote: "the other mac removes this display.", presentation: $app.presentation,
+                        canCheckForUpdates: false) {
+                    switch $0 {
+                    case .showLogs: Log.revealInFinder()
+                    case .quit: NSApp.terminate(nil)
+                    case .shutDown, .disconnectAll, .checkForUpdates: break // not offered here
+                    }
+                }
+            }
+        }
+    }
+}

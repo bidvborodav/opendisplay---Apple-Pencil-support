@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 
-/// The one app's window: the mode switcher above the current mode's screen.
+/// The one app's window: the sheet of the current mode, or page 0.
 final class OneWindow: Screen {
     private static let bundleID = "com.peetzweg.opensidecar.mac.one.uitest"
     /// The build under test, next to the test runner. A path, because a bundle
@@ -14,6 +14,7 @@ final class OneWindow: Screen {
 
     private var window: XCUIElement { app.windows["OpenDisplay"] }
     private var question: XCUIElement { window.staticTexts["which mac is this?"] }
+    private var plate: XCUIElement { window.groups["app mode"] }
     private var stayButton: XCUIElement { window.buttons["stay"] }
 
     private static var running: [NSRunningApplication] {
@@ -28,31 +29,72 @@ final class OneWindow: Screen {
 
     @discardableResult
     func verifyTransmitter() -> Self {
-        require(window.radioButtons["Extend"])
-        require(window.staticTexts["Show app in"])
-        XCTAssertFalse(window.buttons["transmitter"].isEnabled)
+        require(window.buttons["1 connect"])
+        require(plate.buttons["transmitter"])
         return self
     }
 
     @discardableResult
     func verifyReceiver() -> Self {
-        require(window.staticTexts["OpenDisplay Receiver"])
-        require(window.staticTexts["Waiting for a Mac to connect"])
-        XCTAssertFalse(window.buttons["receiver"].isEnabled)
+        require(window.buttons["1 receive"])
+        require(window.staticTexts["this mac is ready. press connect on the other mac."])
+        require(plate.buttons["receiver"])
         return self
     }
 
-    /// The device list starts at the window's lower edge, where a click misses.
+    /// Connect the device of the `-host`/`-port` endpoint, and no other.
     func connectManual(_ endpoint: String) -> Self {
-        window.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -290)
-        _ = SenderWindow(app).connectManual(endpoint)
+        let name = "Manual (\(endpoint))"
+        require(window.buttons["\(name), ready. connect"]).click()
+        require(window.staticTexts["building a display for \(name). this takes a moment."])
         return self
+    }
+
+    /// Page 1.1 opens over page 1, and the tab leads back.
+    func openOtherDevicesAndReturn() -> Self {
+        require(window.buttons["not on mac? get the app on another device"]).click()
+        require(window.buttons["back to page 1"])
+        window.buttons["1 connect"].click()
+        XCTAssertTrue(window.buttons["back to page 1"].waitForNonExistence(timeout: 5), "the tab closes page 1.1")
+        return self
+    }
+
+    /// Every page of the real app opens.
+    func turnPages(_ pages: [(tab: String, shows: String)]) -> Self {
+        for page in pages {
+            require(window.buttons[page.tab]).click()
+            require(window.staticTexts[page.shows])
+        }
+        return self
+    }
+
+    /// Escape folds the plate first, then closes the window.
+    func escapeTwice() -> Self {
+        let mode = require(plate.buttons.firstMatch)
+        mode.click()
+        XCTAssertEqual(plate.buttons.count, 2, "the plate is open")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(window.exists, "the first Escape only folds the plate")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(window.waitForNonExistence(timeout: 5), "the second Escape closes the window")
+        return self
+    }
+
+    /// On page 0 the big keys choose, later the plate does.
+    private func press(_ mode: String) {
+        let isFirstRun = !plate.waitForExistence(timeout: 2)
+        if isFirstRun {
+            require(window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", mode + ",")).firstMatch).click()
+        } else {
+            require(plate.buttons.firstMatch).click()
+            require(plate.buttons[mode]).click()
+        }
     }
 
     /// Changing mode relaunches: exactly one process is left, and it is new.
     func change(to mode: String) -> OneWindow {
         let old = Self.running.map(\.processIdentifier)
-        require(window.buttons[mode]).click()
+        press(mode)
         // An iPhone or iPad on this Mac's usb connects by itself, and then the app asks first.
         let end = window.buttons["end and switch"]
         if end.waitForExistence(timeout: 1) { end.click() }
@@ -68,7 +110,7 @@ final class OneWindow: Screen {
     /// While a device is connected, a change asks; "stay" changes nothing.
     func askThenStay(changingTo mode: String) -> Self {
         let old = Self.running.map(\.processIdentifier)
-        require(window.buttons[mode]).click()
+        press(mode)
         require(window.buttons["end and switch"])
         require(stayButton).click()
         XCTAssertTrue(stayButton.waitForNonExistence(timeout: 5), "still asking after stay")

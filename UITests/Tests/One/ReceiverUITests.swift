@@ -47,7 +47,7 @@ final class ReceiverUITests: XCTestCase {
         expect("checked")
         app.terminate()
         open("receive-old-other")
-        expect("the two macs run versions that do not match. update OpenDisplay on the other mac.")
+        expect("update OpenDisplay on the other mac.")
         XCTAssertFalse(keys["check for updates…"].exists)
     }
 
@@ -97,7 +97,7 @@ final class ReceiverUITests: XCTestCase {
     }
 
     private func open(_ view: String) {
-        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", view]
+        app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }

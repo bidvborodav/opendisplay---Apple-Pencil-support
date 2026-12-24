@@ -12,11 +12,15 @@ enum OneEntry {
         if RenderCommand.runIfAsked() { exit(0) }
         #endif
         if SingleCopy.handOver() { exit(0) }
+        // The menu bar is the first choice of the mac that sends. A screen starts in the Dock.
+        if AppMode.stored() == .receiver {
+            UserDefaults.standard.register(defaults: ["presentation": AppPresentation.dock.rawValue])
+        }
         OneApp.main()
     }
 }
 
-/// Menu bar item, transmitter only. Reading `SenderController` starts the
+/// Reading `SenderController` starts the
 /// search for receivers, so receiver mode must never touch it.
 @MainActor
 final class MenuBarState: ObservableObject {
@@ -24,9 +28,12 @@ final class MenuBarState: ObservableObject {
     @Published var filled = false
 
     init() {
-        guard AppMode.stored() == .transmitter else { return }
+        switch AppMode.stored() {
+        case .transmitter: SenderController.shared.$sessions.map { !$0.isEmpty }.assign(to: &$filled)
+        case .receiver: ReceiverController.shared.$connected.assign(to: &$filled)
+        case nil: return
+        }
         PresentationStore.shared.$presentation.map { $0 == .menuBar }.assign(to: &$inserted)
-        SenderController.shared.$sessions.map { !$0.isEmpty }.assign(to: &$filled)
     }
 }
 
@@ -36,7 +43,7 @@ struct OneApp: App {
 
     var body: some Scene {
         MenuBarExtra(isInserted: Binding(get: { menu.inserted }, set: { _ in })) {
-            ModeHost(mode: .transmitter)
+            if menu.inserted { MainSheet(mode: AppMode.stored(), inMenuBar: true) }
         } label: {
             Image(menu.filled ? "OpenDisplaySymbolFilled" : "OpenDisplaySymbol")
         }
@@ -47,23 +54,17 @@ struct OneApp: App {
 final class OneAppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         SingleCopy.showWindowWhenAsked()
-        // Set by a mode change: a menu bar app would otherwise seem to vanish.
-        let showOnce = UserDefaults.standard.bool(forKey: ModeHost.showWindowKey)
-        UserDefaults.standard.removeObject(forKey: ModeHost.showWindowKey)
+        let showOnce = ModeSwitch.takeShowWindow()
         switch AppMode.stored() {
-        case .transmitter:
-            _ = SenderController.shared   // starts the search
-            let presentation = PresentationStore.shared.presentation
-            NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
-            if presentation != .menuBar || showOnce { MainWindow.show() }
-        case .receiver:
-            NSApp.setActivationPolicy(.regular)
-            ReceiverController.shared.start()
-            MainWindow.show()
+        case .transmitter: _ = SenderController.shared   // starts the search
+        case .receiver: ReceiverController.shared.start()
         case nil:
             NSApp.setActivationPolicy(.regular)
-            MainWindow.show()
+            return MainWindow.show()
         }
+        let presentation = PresentationStore.shared.presentation
+        NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
+        if presentation != .menuBar || showOnce { MainWindow.show() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication,

@@ -15,6 +15,7 @@ struct ReceivePage: View {
     let picture: String
     /// The other mac is the one to update.
     var otherIsOld = false
+    var canCheckForUpdates = true
     /// The number that is lit in the figure and in its row.
     @State var active: Int?
     let act: (Action) -> Void
@@ -28,8 +29,7 @@ struct ReceivePage: View {
                      callouts: [.init(number: 1, place: .name, label: "name")]
                          + (live ? [.init(number: 2, place: .picture, label: "picture")] : []),
                      active: active) { active = $0 }
-            ReceiverSentence(text: state == .update && otherIsOld
-                ? "the two macs run versions that do not match. update OpenDisplay on the other mac." : state.say(sender))
+            ReceiverSentence(text: state.say(sender, otherIsOld: otherIsOld))
             ODRow(number: 1, label: "name", note: "how the other mac lists this one.", active: active == 1,
                   onActive: { active = 1 }) {
                 ODField(label: "name", prompt: computerName, text: $name)
@@ -43,9 +43,9 @@ struct ReceivePage: View {
                     }
                 }
             }
-            if state == .update {
-                ODRow(label: "version", note: "update \(otherIsOld ? "the other" : "this") mac, then connect again.", inset: true) {
-                    if !otherIsOld { ODKey("check for updates…", kind: .press) { act(.checkForUpdates) } }
+            if state == .update, !otherIsOld {
+                ODRow(label: "version", note: "update this mac, then connect again.", inset: true) {
+                    ODKey("check for updates…", kind: .press) { act(.checkForUpdates) }.disabled(!canCheckForUpdates)
                 }
             }
         }

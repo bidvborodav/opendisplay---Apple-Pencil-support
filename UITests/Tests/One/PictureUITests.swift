@@ -50,8 +50,8 @@ final class PictureUITests: XCTestCase {
         let setting = CFPreferencesCopyAppValue("AppleKeyboardUIMode" as CFString, kCFPreferencesAnyApplication) as? Int
         try XCTSkipUnless((setting ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         open("picture")
-        // The two mode buttons of the app, the two numbers, then "extend".
-        for _ in 0..<5 { app.typeKey(.tab, modifierFlags: []) }
+        // The two numbers, then "extend".
+        for _ in 0..<3 { app.typeKey(.tab, modifierFlags: []) }
         XCTAssertTrue(modeNumber.isSelected, "the focus in a row lights its number")
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(keys["extend"].isSelected, "an arrow only moves the focus")
@@ -68,7 +68,7 @@ final class PictureUITests: XCTestCase {
     }
 
     private func open(_ view: String) {
-        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", view]
+        app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }

@@ -175,9 +175,9 @@ targets:
     deploymentTarget: "14.0"
     sources:
       - path: Mac
-        excludes: [OpenSidecarMacApp.swift, Info.plist, OpenSidecarMac.entitlements]
+        excludes: [OpenSidecarMacApp.swift, ContentView.swift, Info.plist, OpenSidecarMac.entitlements]
       - path: MacReceiver
-        excludes: [OpenSidecarMacReceiverApp.swift, Info.plist, OpenSidecarMacReceiver.entitlements, Assets.xcassets]
+        excludes: [OpenSidecarMacReceiverApp.swift, ReceiverContentView.swift, ReceiverPanel.swift, Info.plist, OpenSidecarMacReceiver.entitlements, Assets.xcassets]
       - Shared
       - path: One
         excludes: [Fonts]

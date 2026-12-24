@@ -53,7 +53,7 @@ final class PermissionsUITests: XCTestCase {
     }
 
     private func open(_ view: String) {
-        app.launchArguments = ["-appMode", "none", "-ui", "v2", "-view", view]
+        app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
     }

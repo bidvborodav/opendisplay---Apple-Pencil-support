@@ -26,6 +26,21 @@ final class ModeUITests: XCTestCase {
             .askThenStay(changingTo: "receiver").verifyTransmitter()
     }
 
+    func testTheTransmittersPages() {
+        _ = launch(["-appMode", "transmitter"])
+            .verifyTransmitter()
+            .openOtherDevicesAndReturn()
+            .turnPages([("2 picture", "arrangement"), ("3 permissions", "local network"), ("4 app", "quit"), ("1 connect", "connect")])
+            .escapeTwice()
+    }
+
+    func testTheReceiversPages() {
+        _ = launch(["-appMode", "receiver"])
+            .verifyReceiver()
+            .turnPages([("2 share input", "shared mouse and keyboard"), ("3 app", "quit"), ("1 receive", "receive")])
+            .escapeTwice()
+    }
+
     func testSecondCopyShowsTheFirst() {
         _ = launch(["-appMode", "transmitter"])
             .verifyTransmitter()

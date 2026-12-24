@@ -132,7 +132,7 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
                 plate
             }
             .padding(.horizontal, 16)
-            .frame(height: inMenuBar ? 52 : 44)
+            .frame(height: 52)
             notice.padding(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
             if whole {
                 sheetPage
