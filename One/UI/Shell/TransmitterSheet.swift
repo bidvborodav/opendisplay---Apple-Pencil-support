@@ -19,7 +19,7 @@ struct TransmitterSheet: View {
         ODSheet(title: inMenuBar ? ConnectHelp.count(model.devices) ?? "OpenDisplay" : "OpenDisplay", inMenuBar: inMenuBar,
                 page: Binding { page } set: { (page, others) = ($0, nil) },
                 pages: ["connect", "picture", "permissions", "app"]) {
-            ModePlate(mode: .transmitter) {
+            ModePlate(mode: .transmitter, asking: wanted != nil) {
                 if AppMode.transmitter.asksBeforeSwitching(to: $0, busy: held > 0) { wanted = $0 } else { ModeSwitch.go($0) }
             }
         } notice: {

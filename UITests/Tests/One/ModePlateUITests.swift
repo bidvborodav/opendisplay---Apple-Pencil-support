@@ -95,6 +95,19 @@ final class ModePlateUITests: XCTestCase {
         expect("this mac is the receiver.")
     }
 
+    /// Space would press nothing if the focus were lost with the question.
+    func testThePlateGetsTheFocusBack() {
+        open("mode-busy")
+        unfold()
+        receiver.click()
+        XCTAssertTrue(window.buttons["stay"].waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(window.buttons["stay"].waitForNonExistence(timeout: 3))
+        XCTAssertFalse(receiver.exists)
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+    }
+
     func testModeInLightAndDark() {
         open("mode-transmitter-open")
         inLightAndDark { appearance, _ in shot(app, "plate, \(appearance)") }

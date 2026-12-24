@@ -17,7 +17,7 @@ struct ModeDemo: View {
         if let mode {
             ODSheet(inMenuBar: inMenuBar, page: $page,
                     pages: mode == .transmitter ? ["connect", "picture", "permissions", "app"] : ["receive", "share input", "app"]) {
-                ModePlate(mode: mode, only: only, isOpen: isOpen) {
+                ModePlate(mode: mode, only: only, isOpen: isOpen, asking: wanted != nil) {
                     if mode.asksBeforeSwitching(to: $0, busy: isBusy) { wanted = $0 } else { self.mode = $0 }
                 }
             } notice: {

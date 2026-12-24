@@ -19,7 +19,7 @@ struct ReceiverSheet: View {
     var body: some View {
         let facts = controller.facts, state = ReceiverState(facts)
         ODSheet(inMenuBar: inMenuBar, page: $page, pages: ["receive", "share input", "app"]) {
-            ModePlate(mode: .receiver) {
+            ModePlate(mode: .receiver, asking: wanted != nil) {
                 if AppMode.receiver.asksBeforeSwitching(to: $0, busy: facts.connected) { wanted = $0 } else { ModeSwitch.go($0) }
             }
         } notice: {

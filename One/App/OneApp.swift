@@ -30,7 +30,7 @@ final class MenuBarState: ObservableObject {
     init() {
         switch AppMode.stored() {
         case .transmitter: TransmitterModel.shared.$devices.map { $0.contains(where: \.state.isLive) }.assign(to: &$filled)
-        case .receiver: ReceiverController.shared.$connected.assign(to: &$filled)
+        case .receiver: ReceiverController.shared.$facts.map(\.streaming).assign(to: &$filled)
         case nil: return
         }
         PresentationStore.shared.$presentation.map { $0 == .menuBar }.assign(to: &$inserted)

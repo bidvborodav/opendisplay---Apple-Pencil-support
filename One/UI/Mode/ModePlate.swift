@@ -7,6 +7,8 @@ struct ModePlate: View {
     /// The one mode this version of macOS can have. Nil when it can have both.
     var only: AppMode?
     @State var isOpen = false
+    /// The question before a switch is open. The plate asked, so it gets the focus back.
+    var asking = false
     let choose: (AppMode) -> Void
     @FocusState private var focus: AppMode?
     @Environment(\.odPalette) private var palette
@@ -24,6 +26,7 @@ struct ModePlate: View {
         // A render cannot draw an AppKit view. It goes at once, or it takes the next Escape while the plate folds.
         .background { if isOpen, theme == nil { FoldWatch(fold: fold).transition(.identity) } }
         .animation(reduceMotion ? nil : .od, value: isOpen)
+        .onChange(of: asking) { if !asking { focus = mode } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("app mode")
         .accessibilityAction(.escape, fold)
