@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import XCTest
 
 /// The receiver's three pages with sample values.
@@ -13,6 +14,14 @@ final class ReceiverUITests: XCTestCase {
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { app.terminate() }
 
+    /// Typing Latin text times out while the Mac has another layout selected, such as Ukrainian.
+    private func withLatinKeyboard(_ type: () -> Void) {
+        let before = TISCopyCurrentKeyboardInputSource().takeRetainedValue()
+        TISSelectInputSource(TISCopyCurrentASCIICapableKeyboardInputSource().takeRetainedValue())
+        defer { TISSelectInputSource(before) }
+        type()
+    }
+
     func testReceive() {
         open("receive-hidden")
         expect("the picture still arrives. press show window to see it.")
@@ -23,8 +32,10 @@ final class ReceiverUITests: XCTestCase {
         let name = app.textFields["name"]
         XCTAssertEqual(name.value as? String, "Spare Mac")
         name.click()
-        app.typeKey("a", modifierFlags: .command)
-        app.typeText("Kitchen Mac")
+        withLatinKeyboard {
+            app.typeKey("a", modifierFlags: .command)
+            app.typeText("Kitchen Mac")
+        }
         XCTAssertEqual(name.value as? String, "Kitchen Mac")
         shot(app, "receive, name")
         XCTAssertFalse(app.staticTexts["performance overlay"].exists, "a debug feature")
