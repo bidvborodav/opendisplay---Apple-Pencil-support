@@ -12,16 +12,28 @@ enum MainWindow {
             w.title = "OpenDisplay"
             w.titleVisibility = .hidden
             w.titlebarAppearsTransparent = true
-            // An empty toolbar centres the title bar buttons in the 52 pt strip, and lets presses through to it.
+            // An empty toolbar centres the title bar buttons in the 52 pt strip.
             w.toolbar = NSToolbar()
             w.toolbarStyle = .unified
             w.titlebarSeparatorStyle = .none
             // Inside a plain view: as the content itself it makes the window taller by the toolbar.
-            let sheet = NSHostingView(rootView: MainSheet(mode: AppMode.stored()).ignoresSafeArea())
+            let sheet = NSHostingView(rootView: MainSheet(mode: AppMode.stored()))
+            // Otherwise the page's scroll view grows under the title bar and takes the presses on the plate.
+            sheet.safeAreaRegions = []
             sheet.sizingOptions = []
             sheet.frame = NSRect(origin: .zero, size: MainSheet.size)
             sheet.autoresizingMask = [.width, .height]
             let content = NSView(frame: sheet.frame)
+            // macOS keeps presses near the title bar for moving the window, except where a control lies
+            // in the content view. One in the sheet does not count. The open plate is 242 pt wide.
+            let strip: CGFloat = 52, plate: CGFloat = 260
+            let top = NSRect(x: sheet.frame.width - plate, y: sheet.frame.height - strip, width: plate, height: strip)
+            let page = NSRect(x: 0, y: 0, width: sheet.frame.width, height: sheet.frame.height - strip)
+            for area in [top, page] {
+                let control = NSControl(frame: area)
+                control.setAccessibilityElement(false)
+                content.addSubview(control)
+            }
             content.addSubview(sheet)
             w.contentView = content
             // No key has the focus until the person presses Tab, or a question takes it.
