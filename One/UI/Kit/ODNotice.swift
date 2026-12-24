@@ -13,7 +13,7 @@ struct ODNotice<Actions: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(title).od(.lead).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
-            Text(text).od(.body).padding(.bottom, 12)
+            Text(text).od(.body).padding(.bottom, 12).accessibilityHidden(onCancel != nil)
             HStack(spacing: 8) { actions }
         }
         .foregroundStyle(palette.ink)
@@ -22,7 +22,15 @@ struct ODNotice<Actions: View>: View {
         .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(palette.ink, lineWidth: 1) }
         .odFocusRing(focused, color: palette.focus)
         // Behind the content, not around it: keys inside would show the ring too.
-        .background { Color.clear.focusable(onCancel != nil).focusEffectDisabled().focused($focused) }
+        // It stands for the text, so that VoiceOver reads the question when it takes the focus.
+        .background {
+            if onCancel != nil {
+                Color.clear.focusable().focusEffectDisabled().focused($focused)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(text)
+                    .accessibilityAddTraits(.isStaticText)
+            }
+        }
         .onExitCommand(perform: onCancel)
         // The exit command alone does not arrive above the page, outside its scroll view.
         .onKeyPress(.escape) {
@@ -30,11 +38,8 @@ struct ODNotice<Actions: View>: View {
             onCancel()
             return .handled
         }
-        .onAppear {
-            guard onCancel != nil else { return }
-            focused = true
-            AccessibilityNotification.Announcement(text).post()
-        }
+        // A moment later: a window that opens with the question clears the focus first.
+        .onAppear { if onCancel != nil { DispatchQueue.main.async { focused = true } } }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }

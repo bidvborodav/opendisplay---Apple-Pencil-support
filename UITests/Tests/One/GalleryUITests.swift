@@ -10,6 +10,8 @@ final class GalleryUITests: XCTestCase {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        // A pointer left over a row by an earlier test would make that row the active one.
+        app.windows["OpenDisplay"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).hover()
     }
 
     override func tearDown() { app.terminate() }
