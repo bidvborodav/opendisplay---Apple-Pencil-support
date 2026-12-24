@@ -19,6 +19,15 @@ final class WakeTests: XCTestCase {
         XCTAssertFalse(awake("sleeping", "iPad", 60))
     }
 
+    /// WindowServer's death reports the lost display as nil.
+    func testTheDisplayGoneCallbackTakesNil() {
+        let descriptor = CGVirtualDisplayDescriptor()
+        var called = false
+        descriptor.terminationHandler = { _, _ in called = true }
+        descriptor.terminationHandler(nil, nil)
+        XCTAssertTrue(called)
+    }
+
     @MainActor
     func testALockedIPadThatGreetsStaysAsleep() async throws {
         let greeted = expectation(description: "hello arrived")

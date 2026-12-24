@@ -63,7 +63,8 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) unsigned int serialNum;
 @property(nonatomic) unsigned int productID;
 @property(nonatomic) unsigned int vendorID;
-@property(copy, nonatomic) void (^terminationHandler)(id, CGVirtualDisplay*);
+// Both are nil when WindowServer itself died; non-null, Swift crashes on them.
+@property(copy, nonatomic) void (^terminationHandler)(id _Nullable, CGVirtualDisplay * _Nullable);
 
 - (instancetype)init;
 - (nullable dispatch_queue_t)dispatchQueue;
