@@ -32,16 +32,19 @@ enum MainWindow {
             for area in [top, page] {
                 let control = NSControl(frame: area)
                 control.setAccessibilityElement(false)
+                control.refusesFirstResponder = true
                 content.addSubview(control)
             }
             content.addSubview(sheet)
             w.contentView = content
-            // No key has the focus until the person presses Tab, or a question takes it.
-            w.initialFirstResponder = content
             w.setFrame(NSRect(origin: .zero, size: MainSheet.size), display: true)
             w.isReleasedWhenClosed = false
             w.center()
             window = w
+            w.makeKeyAndOrderFront(nil)
+            // No key has the focus until the person presses Tab, or a question takes it.
+            // Not with `initialFirstResponder`: Tab starts from that view, and then moves nothing.
+            w.makeFirstResponder(nil)
         }
         window?.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)

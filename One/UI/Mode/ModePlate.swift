@@ -21,8 +21,8 @@ struct ModePlate: View {
         .background(palette.paper)
         .clipShape(shape)
         .overlay { shape.strokeBorder(palette.ink, lineWidth: 1) }
-        // A render cannot draw an AppKit view.
-        .background { if isOpen, theme == nil { FoldWatch(fold: fold) } }
+        // A render cannot draw an AppKit view. It goes at once, or it takes the next Escape while the plate folds.
+        .background { if isOpen, theme == nil { FoldWatch(fold: fold).transition(.identity) } }
         .animation(reduceMotion ? nil : .od, value: isOpen)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("app mode")

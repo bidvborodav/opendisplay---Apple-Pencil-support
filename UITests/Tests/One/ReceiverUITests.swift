@@ -47,7 +47,7 @@ final class ReceiverUITests: XCTestCase {
         expect("checked")
         app.terminate()
         open("receive-old-other")
-        expect("update OpenDisplay on the other mac.")
+        expect("update OpenDisplay on Studio Mac.")
         XCTAssertFalse(keys["check for updates…"].exists)
     }
 

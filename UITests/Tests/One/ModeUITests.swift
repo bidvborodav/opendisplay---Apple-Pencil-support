@@ -18,9 +18,9 @@ final class ModeUITests: XCTestCase {
             .change(to: "receiver").verifyReceiver()
     }
 
-    func testAsksBeforeEndingASession() {
+    func testAsksBeforeEndingASession() throws {
         // Nothing listens on port 9: the session keeps trying, which counts as busy.
-        _ = launch(["-appMode", "transmitter", "-host", "127.0.0.1", "-port", "9"])
+        _ = try launch(["-appMode", "transmitter", "-host", "127.0.0.1", "-port", "9"])
             .verifyTransmitter()
             .connectManual("127.0.0.1:9")
             .askThenStay(changingTo: "receiver").verifyTransmitter()
