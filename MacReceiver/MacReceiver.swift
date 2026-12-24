@@ -28,6 +28,8 @@ final class ReceiverController: ObservableObject {
     // icon, status bar): a sender is connected / frames are on screen.
     @Published private(set) var connected = false
     @Published private(set) var streaming = false
+    /// Everything a page needs to say what this Mac is doing. Changed only by `note(_:)`.
+    @Published var facts = ReceiverFacts()
     /// "Shared mouse and keyboard" is on but this app lacks Accessibility.
     @Published private(set) var sharedInputNeedsPermission = false
 
@@ -93,6 +95,7 @@ final class ReceiverController: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] connected in
                 self?.connected = connected
+                self?.note { $0.connected = connected }
             }
             .store(in: &cancellables)
         // Streaming = connected and the video format is known — that's when
@@ -105,8 +108,10 @@ final class ReceiverController: ObservableObject {
                 self?.streaming = streaming
                 self?.updateSleepAssertion(streaming)
                 if streaming { self?.showWindow() } else { self?.scheduleCloseWindow() }
+                self?.note { $0.streaming = streaming }
             }
             .store(in: &cancellables)
+        observeFacts(of: receiver).forEach { cancellables.insert($0) }
 
         // The receiving Mac's own panel went dark (idle sleep, lid) — nobody
         // can see the stream, so tell the sender exactly like a locked
@@ -161,6 +166,7 @@ final class ReceiverController: ObservableObject {
         connected = false
         streaming = false
         closeWindow()
+        facts = ReceiverFacts()
         updateSleepAssertion(false)
         Log.info("receiver mode stopped")
     }
@@ -331,6 +337,7 @@ final class ReceiverController: ObservableObject {
         // reconnect can arrive with new dimensions in the same window.
         if receiver.videoSize != .zero { window?.contentAspectRatio = receiver.videoSize }
         window?.makeKeyAndOrderFront(nil)
+        note { $0.windowHidden = false }
         NSApp.activate(ignoringOtherApps: true)
         // Only a freshly built window takes the preference: an existing one
         // is already where the user put it, and toggling it mid-animation
@@ -360,6 +367,7 @@ final class ReceiverController: ObservableObject {
         stopObservingWindow()
         window?.close()
         window = nil
+        note { $0.windowHidden = false }
     }
 
     /// Remember the user's green-button choice for every future window. A
@@ -380,7 +388,10 @@ final class ReceiverController: ObservableObject {
             observe(NSWindow.willCloseNotification) {
                 $0.stopObservingWindow()
                 $0.window = nil
+                $0.note { $0.windowHidden = true }
             },
+            observe(NSWindow.didMiniaturizeNotification) { $0.note { $0.windowHidden = true } },
+            observe(NSWindow.didDeminiaturizeNotification) { $0.note { $0.windowHidden = false } },
         ]
     }
 

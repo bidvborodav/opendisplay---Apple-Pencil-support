@@ -273,6 +273,7 @@ targets:
       - Mac/BackgroundCursor.swift
       - Mac/CursorSpriteKey.swift
       - MacReceiver/PortalVisit.swift
+      - MacReceiver/ReceiverFacts.swift
       - Shared/AppStore.swift
       - Shared/Protocol.swift
       - Shared/DirectCable.swift

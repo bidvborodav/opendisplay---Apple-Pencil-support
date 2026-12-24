@@ -76,6 +76,10 @@ final class StreamReceiver: ObservableObject {
     @Published var peerSignal: PeerUpdateSignal?
     /// Mac protocol version from the most recent `welcome` message.
     @Published private(set) var macProtocolVersion = WireProtocol.assumedWhenAbsent
+    /// The listener failed and is being started again. False on sleep and stop.
+    @Published private(set) var listenerFailed = false
+    /// `framesPerSecond` from the last `streamConfig`; nil until the sender says.
+    @Published private(set) var announcedFrameRate: Int?
 
     /// True when the connected Mac understands pencil/proximity wire messages.
     var macSupportsPencilWire: Bool { macProtocolVersion >= WireProtocol.pencilWireVersion }
@@ -481,6 +485,7 @@ final class StreamReceiver: ObservableObject {
                 self.listener?.cancel()
                 self.listener = nil
                 self.listenerHealthy = false
+                self.setListenerFailed(false)
                 self.stopCursorListener()
                 self.setConnected(false)
                 self.setStatus(status)
@@ -693,10 +698,12 @@ final class StreamReceiver: ObservableObject {
             switch state {
             case .ready:
                 self.listenerHealthy = true
+                self.setListenerFailed(false)
                 self.setStatus("Ready to connect")
             case .failed(let error):
                 Log.info("listener failed: \(error) — restarting in 1s")
                 self.listenerHealthy = false
+                self.setListenerFailed(true)
                 self.setStatus("Listener failed — restarting…")
                 self.queue.asyncAfter(deadline: .now() + 1) { self.restartListener() }
             case .cancelled:
@@ -740,6 +747,9 @@ final class StreamReceiver: ObservableObject {
             self.cursorState = (0.5, 0.5, false)
             self.cursorSprite = nil
             self.onCursor?(0.5, 0.5, false)
+            // What the previous sender said about itself is over too.
+            if self.peerSignal != nil { self.peerSignal = nil }
+            if self.announcedFrameRate != nil { self.announcedFrameRate = nil }
         }
         let onReady: () -> Void = { [weak self] in
             guard let self else { return }
@@ -903,6 +913,7 @@ final class StreamReceiver: ObservableObject {
             let height = obj["height"] as? Int ?? 0
             let fps = obj["framesPerSecond"] as? Int ?? 0
             Log.info("stream configuration: \(codec.uppercased()) \(width)x\(height) @\(fps)fps")
+            DispatchQueue.main.async { self.announcedFrameRate = fps > 0 ? fps : nil }
         case WireMessage.power:
             let action = (obj["action"] as? String).flatMap(PowerAction.init(rawValue:))
             guard let action, powerActions.contains(action),
@@ -1646,6 +1657,12 @@ final class StreamReceiver: ObservableObject {
     private func setStatus(_ text: String) {
         Log.info("status: \(text)")
         DispatchQueue.main.async { self.status = text }
+    }
+
+    private func setListenerFailed(_ value: Bool) {
+        DispatchQueue.main.async {
+            if self.listenerFailed != value { self.listenerFailed = value }
+        }
     }
 
     private func setConnected(_ value: Bool) {
