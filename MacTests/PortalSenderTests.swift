@@ -372,4 +372,52 @@ final class PortalSenderTests: XCTestCase {
         XCTAssertEqual(again.change, .left(over: .right))
         XCTAssertGreaterThanOrEqual(now - start, PortalSender.bounceBackoff)
     }
+
+    // MARK: Driving, what the screens show
+
+    func testTheReceiverDrivesFromItsFirstBeat() {
+        var sender = sender()
+        _ = leave(&sender, answered: false)
+        XCTAssertFalse(sender.driving)
+        sender.alive(now: now)
+        XCTAssertTrue(sender.driving)
+    }
+
+    func testARefusedOrUnansweredCrossingNeverDrives() {
+        var refused = sender()
+        _ = leave(&refused, answered: false)
+        _ = refused.enter(at: CGPoint(x: 1, y: 0.5), bounds: bounds, now: now)
+        XCTAssertFalse(refused.driving)
+        refused.alive(now: now)   // a late beat
+        XCTAssertFalse(refused.driving)
+
+        var unanswered = sender()
+        _ = leave(&unanswered, answered: false)
+        _ = unanswered.tick(now: now + PortalSender.answerTimeout + 0.1, secureInput: false)
+        XCTAssertFalse(unanswered.driving)
+    }
+
+    func testEveryWayHomeEndsDriving() {
+        let waysHome: [(String, (inout PortalSender) -> Void)] = [
+            ("moved back", { _ = $0.enter(at: CGPoint(x: 1, y: 0.5), bounds: self.bounds, now: self.now) }),
+            ("escape shortcut", { _ = self.handle(&$0, .key(code: PortalSender.escapeKey, down: true, repeated: false),
+                                                  flags: PortalSender.escapeFlags) }),
+            ("password field", { _ = $0.tick(now: self.now, secureInput: true) }),
+            ("silent receiver", { _ = $0.tick(now: self.now + PortalSender.heartbeatTimeout + 0.1, secureInput: false) }),
+            ("switched off there", { _ = $0.setEdges([]) }),
+            ("permission or session gone", { _ = $0.close("gone") }),
+        ]
+        for (name, goHome) in waysHome {
+            var sender = sender()
+            _ = leave(&sender)
+            XCTAssertTrue(sender.driving, name)
+            goHome(&sender)
+            XCTAssertFalse(sender.driving, name)
+            // The next crossing waits for its own answer.
+            now += PortalSender.bounceBackoff
+            _ = sender.setEdges(Set(PortalWire.Edge.allCases))
+            _ = leave(&sender, answered: false)
+            XCTAssertFalse(sender.driving, name)
+        }
+    }
 }

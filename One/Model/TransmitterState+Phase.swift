@@ -1,6 +1,8 @@
 extension TransmitterState {
-    /// Nil is a device in sight without a session.
-    init(_ phase: SessionPhase?) {
+    /// Nil is a device in sight without a session. While the input is away, nothing is more
+    /// important than how to take it back.
+    init(_ phase: SessionPhase?, inputAway: Bool = false) {
+        if inputAway { self = .sharing; return }
         self = switch phase {
         case nil: .ready
         case .needsScreenRecording: .denied

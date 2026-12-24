@@ -1,7 +1,9 @@
 extension ReceiverState {
+    /// Borrowed input comes first: turning it off must ask, whatever else is going on.
     /// An old version does not stop the picture, and a failed listener does not end a session.
     init(_ facts: ReceiverFacts) {
-        self = if facts.outdated != nil { .update }
+        self = if facts.inputHere { .shared }
+        else if facts.outdated != nil { .update }
         else if facts.streaming { facts.windowHidden ? .hidden : .receiving }
         else if facts.listenerFailed, !facts.connected { .restarting }
         else { .waiting }

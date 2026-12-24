@@ -38,6 +38,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     @MainActor var onStatus: ((String) -> Void)?
     // The same as a typed value. Fired when it changes.
     @MainActor var onPhase: ((SessionPhase) -> Void)?
+    /// This Mac's mouse and keyboard went to the receiver, or came back.
+    @MainActor var onInputAway: ((Bool) -> Void)?
     @MainActor var onStats: ((Int, Double) -> Void)?   // framesSent, mbps
     // Fired when a previously connected device stays gone past the grace
     // period — the controller ends the session (capture, virtual display,
@@ -412,6 +414,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         self.awaitingWake = awaitingWake
         facts = SessionFacts(mode: mode, awaitingWake: awaitingWake)
         super.init()
+        portal.onDriving = { [weak self] in self?.onInputAway?($0) }
     }
 
     // MARK: - Lifecycle

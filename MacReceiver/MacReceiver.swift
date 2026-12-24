@@ -82,7 +82,10 @@ final class ReceiverController: ObservableObject {
             receiver: receiver,
             geometry: { [weak self] in self?.videoView?.portalGeometry() },
             windowNumber: { [weak self] in self?.window?.windowNumber },
-            onAway: { [weak self] away in self?.videoView?.setPointerAway(away) },
+            onAway: { [weak self] away in
+                self?.videoView?.setPointerAway(away)
+                self?.note { $0.inputHere = away }
+            },
             onNeedsPermission: { [weak self] missing in
                 if self?.sharedInputNeedsPermission != missing {
                     self?.sharedInputNeedsPermission = missing

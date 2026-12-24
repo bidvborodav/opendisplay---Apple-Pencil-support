@@ -57,6 +57,10 @@ final class PortalCapture {
     private let lip = PortalPushLip()
     private var lipShown = false
 
+    /// This Mac's mouse and keyboard are on the receiver, or back. On the main thread, on a change. Set once, before use.
+    var onDriving: (@MainActor (Bool) -> Void)?
+    private var drivingReported = false
+
     private var leftAt: TimeInterval = 0
     private var secureInputLogged = false
     private var tapsRefusedLogged = false
@@ -139,6 +143,15 @@ final class PortalCapture {
     func alive() {
         lock.lock(); defer { lock.unlock() }
         session.alive(now: ProcessInfo.processInfo.systemUptime)
+        reportDrivingLocked()
+    }
+
+    /// Inside the lock, so that two threads cannot swap the order.
+    private func reportDrivingLocked() {
+        let driving = session.driving
+        guard driving != drivingReported else { return }
+        drivingReported = driving
+        DispatchQueue.main.async { self.onDriving?(driving) }
     }
 
     func stop() {
@@ -443,6 +456,7 @@ final class PortalCapture {
     // MARK: - Carrying out what the session decided
 
     private func applyLocked(_ outcome: PortalSender.Outcome) {
+        defer { reportDrivingLocked() }
         outcome.messages.forEach(send)
         switch outcome.change {
         case let .left(edge):

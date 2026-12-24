@@ -65,6 +65,8 @@ struct PortalSender {
     private var sequence: UInt64 = 0
     private var lastAlive: TimeInterval = 0
     private var answered = false
+    /// The receiver took this Mac's mouse and keyboard. Not at the push out: it can still refuse.
+    var driving: Bool { away && answered }
     private var bouncedUntil: TimeInterval = 0
     /// Keys that went down while away. The release of any other key belongs
     /// to this Mac: it went down here before the pointer left.

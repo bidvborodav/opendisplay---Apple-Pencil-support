@@ -8,6 +8,8 @@ struct ReceiverFacts: Equatable {
     var streaming = false
     /// The user closed or minimized the video window.
     var windowHidden = false
+    /// The other Mac's mouse and keyboard are working on this desktop.
+    var inputHere = false
     /// The listener failed and is started again. A live session is not affected.
     var listenerFailed = false
     /// Lasts until the next session, so the reason stays readable after a drop.

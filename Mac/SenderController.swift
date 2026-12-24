@@ -31,6 +31,8 @@ final class DeviceSession: ObservableObject, Identifiable {
 
     @Published var status = "Starting…"
     @Published fileprivate(set) var phase: SessionPhase
+    /// This Mac's mouse and keyboard are working on the device.
+    @Published fileprivate(set) var inputAway = false
     @Published var framesSent = 0
     // The sender's start() threw: the pipeline is freed, only this row's
     // error text remains. A failed session must never swallow a fresh
@@ -660,6 +662,10 @@ final class SenderController: ObservableObject {
             guard let session, !session.failed else { return }
             session.phase = phase
             Log.info("phase[\(id)]: \(phase)")
+        }
+        sender.onInputAway = { [weak session] away in
+            session?.inputAway = away
+            Log.info("input away[\(id)]: \(away)")
         }
         sender.onHello = { [weak self, weak session] info in
             guard let self, let session else { return }

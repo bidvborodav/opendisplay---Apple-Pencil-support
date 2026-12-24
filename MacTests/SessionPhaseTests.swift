@@ -83,6 +83,12 @@ final class SessionPhaseTests: XCTestCase {
         }
     }
 
+    func testInputThatIsAwayOutranksThePhase() {
+        for phase in [SessionPhase.live(.extend), .recovering, .failed(appNotOpened: false)] {
+            XCTAssertEqual(TransmitterState(phase, inputAway: true), .sharing)
+        }
+    }
+
     private let live: [SessionFacts.Event] = [.linkUp, .heard, .captureStarted]
 
     /// The phase after each event, or after each of the `last` ones.

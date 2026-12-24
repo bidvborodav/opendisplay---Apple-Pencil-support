@@ -20,12 +20,18 @@ final class ReceiverFactsTests: XCTestCase {
         expect(.receiving) { $0.listenerFailed = true; $0.connected = true; $0.streaming = true }
     }
 
-    func testAnOldVersionOutranksEverything() {
+    func testAnOldVersionOutranksThePicture() {
         for old in [ReceiverFacts.Outdated.thisMac, .otherMac] {
             expect(.update) { $0.outdated = old }
             expect(.update) {
                 $0 = ReceiverFacts(connected: true, streaming: true, windowHidden: true, listenerFailed: true, outdated: old)
             }
+        }
+    }
+
+    func testBorrowedInputOutranksEverything() {
+        expect(.shared) {
+            $0 = ReceiverFacts(connected: true, streaming: true, windowHidden: true, inputHere: true, outdated: .otherMac)
         }
     }
 
