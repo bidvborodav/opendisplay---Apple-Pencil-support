@@ -350,6 +350,14 @@ final class ReceiverController: ObservableObject {
         }
     }
 
+    /// Full screen now, and for every later picture.
+    func enterFullScreen() {
+        fullscreenPreference.wantsFullscreen = true
+        let isNew = window == nil
+        showWindow()
+        if !isNew, let window, !window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+    }
+
     /// The stream stopped. A sender moving the session to a better transport
     /// can drop the old link a moment before the new one is adopted, so wait
     /// briefly before taking the window down: rebuilding it would replay the

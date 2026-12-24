@@ -163,6 +163,9 @@ enum DisplayArrangement {
         let side: Side?
     }
 
+    /// The side the person put this device on. Nil until its display was placed once.
+    static func savedSide(_ device: String) -> Side? { load(device)?.side }
+
     private static func load(_ device: String) -> Placement? {
         guard let record = UserDefaults.standard.array(forKey: key(device)) as? [Int],
               record.count == 4 || record.count == 5 else { return nil }

@@ -78,6 +78,8 @@ final class StreamReceiver: ObservableObject {
     @Published private(set) var macProtocolVersion = WireProtocol.assumedWhenAbsent
     /// The listener failed and is being started again. False on sleep and stop.
     @Published private(set) var listenerFailed = false
+    /// The live session runs over the direct cable.
+    @Published private(set) var onDirectCable = false
     /// `framesPerSecond` from the last `streamConfig`; nil until the sender says.
     @Published private(set) var announcedFrameRate: Int?
 
@@ -1050,7 +1052,11 @@ final class StreamReceiver: ObservableObject {
         lastAdvertisedAddrs = addrs
         // A provisional hello goes to a candidate while the old connection is
         // still active; it must not change bookkeeping for that live session.
-        if connection === conn { cursorPortAnnounced = announcesCursorPort }
+        if connection === conn {
+            cursorPortAnnounced = announcesCursorPort
+            let direct = DirectCable.carries(conn)
+            DispatchQueue.main.async { if self.onDirectCable != direct { self.onDirectCable = direct } }
+        }
         sendControl(hello, on: conn)
         let power = hello["power"] as? [String] ?? []
         Log.info("hello sent\(announcesCursorPort ? " (cursorPort \(cursorPort))" : "")"

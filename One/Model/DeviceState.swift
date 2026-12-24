@@ -92,13 +92,14 @@ enum ReceiverState: CaseIterable {
         }
     }
 
-    func say(_ other: String) -> String {
+    func say(_ other: String, otherIsOld: Bool = false) -> String {
         switch self {
         case .waiting: "this mac is ready. press connect on the other mac."
         case .receiving: "this mac is a display for \(other)."
         case .hidden: "the picture still arrives. press show window to see it."
         case .shared: "the other mac's mouse and keyboard are working here."
         case .restarting: "the listener stopped and is starting again by itself."
+        case .update where otherIsOld: "update OpenDisplay on \(other)."
         case .update: "the two macs run versions that do not match. check for updates."
         }
     }

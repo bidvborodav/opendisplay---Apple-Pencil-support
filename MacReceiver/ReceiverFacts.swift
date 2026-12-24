@@ -4,6 +4,8 @@ struct ReceiverFacts: Equatable {
     enum Outdated { case thisMac, otherMac }
 
     var connected = false
+    /// The session runs over a direct cable, not over a network.
+    var onCable = false
     /// Connected, and the shape of the picture is known.
     var streaming = false
     /// The user closed or minimized the video window.

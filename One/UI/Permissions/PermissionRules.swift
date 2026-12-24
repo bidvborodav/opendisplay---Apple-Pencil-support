@@ -20,6 +20,22 @@ enum PermissionAnswer {
     case lost
 }
 
+extension PermissionAnswer {
+    init(_ state: PermissionState) {
+        self = switch state {
+        case .granted: .allowed
+        case .missing: .missing
+        case .needsRelaunch: .relaunch
+        case .lost: .lost
+        }
+    }
+
+    /// macOS does not answer for the local network, but a receiver in sight does.
+    init(foundReceiver: Bool, networkDenied: Bool) {
+        self = foundReceiver ? .allowed : networkDenied ? .missing : .unknown
+    }
+}
+
 enum PermissionKey: String {
     case grant = "grant…", openSettings = "open settings", relaunch, resetEntry = "reset entry"
 }

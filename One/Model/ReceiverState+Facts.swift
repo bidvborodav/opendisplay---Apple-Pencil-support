@@ -11,6 +11,9 @@ extension ReceiverState {
 }
 
 extension ReceiverFacts {
+    /// Without a session it is the cable, so that input sharing can be set up before.
+    var link: DeviceLink { connected && !onCable ? .wifi : .cable }
+
     /// Such as "3024 × 1900 at 60 fps". Nil without a picture.
     var picture: String? {
         guard streaming else { return nil }

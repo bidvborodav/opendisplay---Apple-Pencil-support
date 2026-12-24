@@ -891,6 +891,14 @@ final class SenderController: ObservableObject {
         return entries
     }
 
+    /// The device's own id, once it said hello or put it in its Bonjour record.
+    func installID(for entry: DeviceEntry) -> String? {
+        if let id = session(for: entry)?.deviceID { return id }
+        if case .usb(let udid?) = entry.usbTarget, let id = installIDByUDID[udid] { return id }
+        if case .wifi(let result) = entry.wifiTarget { return txtID(of: result) }
+        return nil
+    }
+
     func session(for entry: DeviceEntry) -> DeviceSession? {
         if let target = entry.usbTarget {
             // A failed one gives way to a session over WiFi.

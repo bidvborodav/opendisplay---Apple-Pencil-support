@@ -9,7 +9,11 @@ final class PermissionMonitor: ObservableObject {
     @Published var accessibility = PermissionState.missing
     private var timer: Timer?
 
-    init() {
+    /// Only the Mac that sends needs screen recording. Asking starts another process.
+    private let checksScreenRecording: Bool
+
+    init(checksScreenRecording: Bool = true) {
+        self.checksScreenRecording = checksScreenRecording
         refresh()
         timer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
             Task { @MainActor in self.refresh() }
@@ -20,14 +24,18 @@ final class PermissionMonitor: ObservableObject {
         screenRecording != .granted || accessibility != .granted
     }
 
-    func refresh() {
+    /// Returns the check that is still running, if there is one.
+    @discardableResult
+    func refresh() -> Task<Void, Never>? {
         // `AXIsProcessTrusted()` stays true after a revocation; a tap doesn't.
         accessibility = state(.accessibility, granted: PortalCapture.mayTap())
+        guard checksScreenRecording else { return nil }
         if CGPreflightScreenCaptureAccess() {
             screenRecording = state(.screenRecording, granted: true)
+            return nil
         } else {
             // This process keeps reading false after a grant; a new one doesn't.
-            Task {
+            return Task {
                 let allowed = await Self.freshProcessMayRecord()
                 screenRecording = state(.screenRecording, granted: false, liveGranted: allowed)
             }
