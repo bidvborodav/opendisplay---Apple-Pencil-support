@@ -15,6 +15,8 @@ struct AppPage: View {
     /// The mac in the question. Nothing shuts down without it.
     @State var asking: DeviceItem.ID?
     let act: (Action) -> Void
+    /// The key that asked gets the focus back.
+    @FocusState private var key: DeviceItem.ID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -39,6 +41,7 @@ struct AppPage: View {
                 ForEach(macs) { mac in
                     ODRow(label: "shut down \(mac.name)", note: "works over a direct cable.") {
                         ODKey("shut down") { asking = mac.id }.accessibilityLabel("shut down \(mac.name)")
+                            .focused($key, equals: mac.id)
                     }
                 }
             }
@@ -57,6 +60,7 @@ struct AppPage: View {
                 ODKey("quit") { act(.quit) }
             }
         }
+        .onChange(of: asking) { old, new in if new == nil { key = old } }
         // A mac that left and came back must not find the question still open.
         .onChange(of: macs.map(\.id)) { if let asking, !macs.contains(where: { $0.id == asking }) { self.asking = nil } }
     }

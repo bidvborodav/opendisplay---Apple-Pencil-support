@@ -49,7 +49,6 @@ struct ConnectPage: View {
         .animation(reduceMotion ? nil : .od, value: open?.id)
         // A new device takes the line over.
         .onChange(of: near.count) { old, new in if new > old { dismissed = nil } }
-        .onChange(of: help.text) { _, text in AccessibilityNotification.Announcement(text).post() }
     }
 
     private func press(_ device: DeviceItem) {
@@ -77,6 +76,7 @@ private struct HelpLine: View {
         VStack(alignment: .leading, spacing: 4) {
             layout {
                 Text(help.text).od(.body).foregroundStyle(palette.ink)
+                    .accessibilityLabel(help.text.odSpoken)
                     .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : 44, alignment: .topLeading)
                 if let device, device.state == .failed {
                     HStack(spacing: 8) {

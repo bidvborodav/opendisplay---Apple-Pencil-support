@@ -12,7 +12,7 @@ enum ODTheme: String, CaseIterable {
 
 /// The colours of the manual (`tokens.json`), by the same names.
 struct ODPalette {
-    let paper, panel, ink, muted, line, edge, onRole, onPress, fault, focus: Color
+    let paper, panel, ink, muted, line, edge, onRole, onPress, fault, focus, focusOnInk: Color
     let tx = Color(hex: 0x009BFF)
     let rx = Color(hex: 0x6EDBFF)
     let press = Color(hex: 0xFFD60A)
@@ -35,6 +35,8 @@ struct ODPalette {
         onPress = pick(0x151515, 0x151515, 0x000000)
         fault = pick(0xB8331A, 0xFF8F70, 0x8F1D00)
         focus = pick(0x00629F, 0x62C0FF, 0x003F6B)
+        // Not `press` at night: yellow does not show on the light ink.
+        focusOnInk = pick(0xFFD60A, 0x151515, 0xFFD60A)
     }
 }
 

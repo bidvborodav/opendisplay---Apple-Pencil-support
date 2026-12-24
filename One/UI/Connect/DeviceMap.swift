@@ -35,7 +35,9 @@ struct DeviceMap: View {
                 MapLink(device: device, path: one ? Self.pairLink(home.centre, home.width, device.kind) : places[device.id]!.link)
                     // A line belongs to its two ends: a new one appears when they are there.
                     .id("\(device.id) \(one ? "pair" : places[device.id]!.link)")
-                    .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.2)), removal: .identity))
+                    // Its own animation would run with Reduce Motion too.
+                    .transition(reduceMotion ? .identity
+                        : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.2)), removal: .identity))
             }
             VStack(spacing: 0) {
                 ODDrawing(164, 108, origin: CGPoint(x: -14, y: -3)) { pen in

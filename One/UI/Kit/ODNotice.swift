@@ -30,7 +30,11 @@ struct ODNotice<Actions: View>: View {
             onCancel()
             return .handled
         }
-        .onAppear { if onCancel != nil { focused = true } }
+        .onAppear {
+            guard onCancel != nil else { return }
+            focused = true
+            AccessibilityNotification.Announcement(text).post()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)
     }

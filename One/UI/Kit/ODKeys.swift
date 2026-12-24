@@ -151,7 +151,7 @@ struct ODKeyGroup<Value: Hashable>: View {
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
                 .focused($focus, equals: option.value)
-                .odFocusRing(focus == option.value, color: on ? palette.press : palette.focus, offset: -1)
+                .odFocusRing(focus == option.value, color: on ? palette.focusOnInk : palette.focus, offset: -1)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
         }

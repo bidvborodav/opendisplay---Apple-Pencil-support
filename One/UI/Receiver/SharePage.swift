@@ -17,6 +17,8 @@ struct SharePage: View {
     @State var asking = false
     @State var active: Int?
     let act: (PermissionKey) -> Void
+    /// The switch asked, so it gets the focus back.
+    @FocusState private var onSwitch: Bool
     @Environment(\.odPalette) private var palette
 
     var body: some View {
@@ -35,6 +37,7 @@ struct SharePage: View {
                     if !$0, state == .shared { asking = true } else { isOn = $0 }
                 })
                 .toggleStyle(ODSwitchStyle())
+                .focused($onSwitch)
                 .disabled(!cable)
             }
             if on, asking {
@@ -60,6 +63,7 @@ struct SharePage: View {
                 ODRightWrong(right: (.direct, "one cable, mac to mac"), wrong: (.router, "a router in between"))
             }
         }
+        .onChange(of: asking) { if !asking { onSwitch = true } }
         // The pointer went home, so there is nothing left to ask.
         .onChange(of: state) { if state != .shared { asking = false } }
     }

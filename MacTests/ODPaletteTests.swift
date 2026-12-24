@@ -23,6 +23,7 @@ final class ODPaletteTests: XCTestCase {
             }
             for fill in [p.tx, p.rx] { XCTAssertGreaterThanOrEqual(ratio(p.onRole, fill), 4.5, "\(theme)") }
             XCTAssertGreaterThanOrEqual(ratio(p.onPress, p.press), 4.5, "\(theme)")
+            XCTAssertGreaterThanOrEqual(ratio(p.focusOnInk, p.ink), 3, "\(theme)")
         }
     }
 

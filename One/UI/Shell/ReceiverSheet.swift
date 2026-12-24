@@ -13,7 +13,7 @@ struct ReceiverSheet: View {
     @State private var wanted: AppMode?
 
     // The sender does not say its name.
-    private let sender = "the other mac"
+    static let sender = "the other mac"
     private static let computerName = Host.current().localizedName ?? "Mac"
 
     var body: some View {
@@ -27,7 +27,7 @@ struct ReceiverSheet: View {
         } content: {
             switch page {
             case 1:
-                ReceivePage(state: state, sender: sender, link: facts.link,
+                ReceivePage(state: state, sender: Self.sender, link: facts.link,
                             name: Binding { name } set: { controller.setAdvertisedName($0) }, computerName: Self.computerName,
                             picture: facts.picture ?? "", otherIsOld: facts.outdated == .otherMac, canCheckForUpdates: false) {
                     switch $0 {
@@ -37,7 +37,7 @@ struct ReceiverSheet: View {
                     }
                 }
             case 2:
-                SharePage(state: state, sender: sender, link: facts.link, isOn: Binding { shares } set: {
+                SharePage(state: state, sender: Self.sender, link: facts.link, isOn: Binding { shares } set: {
                     shares = $0
                     controller.sharedInputChanged($0)
                 }, permission: permissions.accessibility, tried: permissions.tried.contains(.accessibility),

@@ -29,7 +29,7 @@ final class MenuBarState: ObservableObject {
 
     init() {
         switch AppMode.stored() {
-        case .transmitter: SenderController.shared.$sessions.map { !$0.isEmpty }.assign(to: &$filled)
+        case .transmitter: TransmitterModel.shared.$devices.map { $0.contains(where: \.state.isLive) }.assign(to: &$filled)
         case .receiver: ReceiverController.shared.$connected.assign(to: &$filled)
         case nil: return
         }
@@ -45,7 +45,9 @@ struct OneApp: App {
         MenuBarExtra(isInserted: Binding(get: { menu.inserted }, set: { _ in })) {
             if menu.inserted { MainSheet(mode: AppMode.stored(), inMenuBar: true) }
         } label: {
-            Image(menu.filled ? "OpenDisplaySymbolFilled" : "OpenDisplaySymbol")
+            // Without a label VoiceOver speaks the name of the picture.
+            Image(menu.filled ? "OpenDisplaySymbolFilled" : "OpenDisplaySymbol",
+                  label: Text(menu.filled ? "OpenDisplay, connected" : "OpenDisplay, not connected"))
         }
         .menuBarExtraStyle(.window)
     }
@@ -62,6 +64,7 @@ final class OneAppDelegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             return MainWindow.show()
         }
+        if let mode = AppMode.stored() { Announcer.start(mode) }
         let presentation = PresentationStore.shared.presentation
         NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
         if presentation != .menuBar || showOnce { MainWindow.show() }

@@ -36,6 +36,17 @@ final class AppPageUITests: XCTestCase {
         XCTAssertFalse(keys["disconnect all"].exists, "one picture is left")
     }
 
+    /// Space would press nothing if the focus were lost with the question.
+    func testTheKeyThatAskedGetsTheFocusBack() {
+        open("app-two-macs")
+        press("shut down Old iMac")
+        expect(warning)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts[warning].waitForNonExistence(timeout: 3))
+        app.typeKey(.space, modifierFlags: [])
+        expect(warning)
+    }
+
     func testTheQuestionGoesWithItsMac() {
         open("app-asking-leaves")
         let question = app.staticTexts["this shuts down Spare Mac now. an app with unsaved changes can still stop it."]

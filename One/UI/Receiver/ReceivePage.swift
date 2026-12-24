@@ -66,6 +66,5 @@ struct ReceiverSentence: View {
         Text(text).od(.body).foregroundStyle(palette.ink)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
             .padding(.vertical, 12)
-            .onChange(of: text) { _, text in AccessibilityNotification.Announcement(text).post() }
     }
 }

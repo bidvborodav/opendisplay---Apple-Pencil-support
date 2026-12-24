@@ -76,6 +76,17 @@ final class ReceiverUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3))
     }
 
+    /// Space would press nothing if the focus were lost with the question.
+    func testTheSwitchGetsTheFocusBack() {
+        open("share-in-use")
+        shared.click()
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(question.waitForNonExistence(timeout: 3))
+        app.typeKey(.space, modifierFlags: [])
+        XCTAssertTrue(question.waitForExistence(timeout: 3))
+    }
+
     func testTheQuestionGoesWithThePointer() {
         open("share-asking-leaves")
         XCTAssertTrue(question.waitForExistence(timeout: 3))
