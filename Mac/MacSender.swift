@@ -199,8 +199,36 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // Session created after the receiver went to sleep: it refuses
     // connections until its screen is back, so dial failures mean "asleep",
     // not "app closed" — surface that instead of the usual hints. Cleared by
-    // the first successful connection.
+    // the first message that proves the device awake: a suspended app still
+    // accepts a dial.
     private var awaitingWake: Bool
+    private let createdAt = Date()
+
+    /// An iPhone or iPad app can listen again right after it said "sleeping":
+    /// iOS marks it active for a moment while the device locks. It then greets
+    /// a dial for the ~30 s until iOS suspends it. Its screen is really back
+    /// when it asks for a keyframe or is touched.
+    static func provesAwake(_ type: String, device: String?, sinceSleep: TimeInterval) -> Bool {
+        switch type {
+        case "kf", "touch", "pencil": return true
+        case "hello": return !["iPhone", "iPad"].contains(device) || sinceSleep >= 40
+        case "ping": return sinceSleep >= 40
+        default: return false
+        }
+    }
+
+    /// Must be called on `queue`.
+    private func wakeUp() {
+        Log.info("\(endpointName) is awake")
+        awaitingWake = false
+        everConnected = true
+        note(.linkUp)
+        Task { await self.status("Connected to \(self.endpointName)") }
+        if let hello = lastHello, let continuation = helloContinuation {
+            helloContinuation = nil
+            continuation.resume(returning: hello)
+        }
+    }
 
     // Written from `queue`, from setup and from ScreenCaptureKit's callback.
     private let factsLock = NSLock()
@@ -1771,8 +1799,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             self.lastCursorSent = (-1, -1, false)
             self.cursorSessionGeneration = readyGeneration
         }
-        everConnected = true
-        awaitingWake = false
+        if !awaitingWake { everConnected = true }
         consecutiveRefusals = 0
         disconnectedSince = nil
         needsKeyframe = true   // new peer needs SPS/PPS + IDR
@@ -1834,6 +1861,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         } else {
             stopUpgradeProbing()   // already off WiFi — nothing better to find
         }
+        guard !awaitingWake else { return }
         note(.linkUp)
         Task { await self.status("Connected to \(self.endpointName)") }
     }
@@ -2295,8 +2323,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     Log.info("watchdog: nothing from the phone for >5s — reconnecting")
                     // Can't tell a backgrounded receiver from a brief stall here
                     // (both go silent while redials still succeed) — hedge.
-                    self.note(.wentSilent)
-                    Task { await self.status("\(self.endpointName) is silent — keeping the display (app in background or brief stall)") }
+                    if !self.awaitingWake {
+                        self.note(.wentSilent)
+                        Task { await self.status("\(self.endpointName) is silent — keeping the display (app in background or brief stall)") }
+                    }
                     self.scheduleReconnect()
                 }
             }
@@ -2633,7 +2663,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 let previous = lastHello
                 lastHello = info
                 helloSeenOnConnection = true
-                note(.heard)
+                if !awaitingWake { note(.heard) }
                 // A fresh dial classifies before the hello names the device —
                 // now that it has, decide again (see the comment on the func).
                 if let conn = connection { refreshDirectLinkClassification(for: conn) }
@@ -2668,7 +2698,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     Log.info("receiver protocol \(info.protocolVersion) below supported \(WireProtocol.minSupportedPeer) — requesting update")
                     sendUpdateRequired(kind: info.kind)
                 }
-                if let continuation = helloContinuation {
+                if !awaitingWake, let continuation = helloContinuation {
                     helloContinuation = nil
                     continuation.resume(returning: info)
                 } else if let previous, streamSelectionInputsChanged(from: previous, to: info) {
@@ -2754,13 +2784,16 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 break
             }
         }
+        if awaitingWake, helloSeenOnConnection,
+           Self.provesAwake(type, device: lastHello?.device, sinceSleep: Date().timeIntervalSince(createdAt)) {
+            wakeUp()
+        }
     }
 
     private func waitForHello() async throws -> PhoneInfo {
-        if let lastHello { return lastHello }
         return try await withCheckedThrowingContinuation { continuation in
             queue.async {
-                if let hello = self.lastHello {
+                if let hello = self.lastHello, !self.awaitingWake {
                     continuation.resume(returning: hello)
                 } else {
                     self.helloContinuation = continuation
