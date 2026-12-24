@@ -252,6 +252,7 @@ targets:
       - Mac/VirtualCanvasSizing.swift
       - Mac/PhoneInfo.swift
       - Mac/PermissionPolicy.swift
+      - Mac/SessionPhase.swift
       - Mac/DesktopPolicy.swift
       - Mac/CaptureSourceCheck.swift
       - Mac/AndroidUSBFunction.swift

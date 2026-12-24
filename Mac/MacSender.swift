@@ -36,6 +36,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     // Status surfaced to the UI (updated on main thread).
     @MainActor var onStatus: ((String) -> Void)?
+    // The same as a typed value. Fired when it changes.
+    @MainActor var onPhase: ((SessionPhase) -> Void)?
     @MainActor var onStats: ((Int, Double) -> Void)?   // framesSent, mbps
     // Fired when a previously connected device stays gone past the grace
     // period — the controller ends the session (capture, virtual display,
@@ -49,6 +51,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // Fired when the receiver announces the app is quitting: deliberate,
     // so the controller ends the session without arming a reconnect.
     @MainActor var onPeerClosed: (() -> Void)?
+    // Fired when an Android device never opened the receiver app: it needs
+    // a hand there, so the sender stops dialing.
+    @MainActor var onAppNotOpened: (() -> Void)?
     // Fired once a TCP connection is live, with whether it runs over a
     // wired path (Thunderbolt Bridge / Ethernet) rather than WiFi — the UI
     // labels the row so the user can see the cable is actually in use.
@@ -194,6 +199,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // not "app closed" — surface that instead of the usual hints. Cleared by
     // the first successful connection.
     private var awaitingWake: Bool
+
+    // Written from `queue`, from setup and from ScreenCaptureKit's callback.
+    private let factsLock = NSLock()
+    private var facts: SessionFacts
 
     // A capture that keeps dying is not coming back on its own (capture
     // authorization revoked, or saved display state blocks the identity) —
@@ -401,6 +410,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         self.displaySerial = displaySerial
         self.baseIdentityOffset = identityOffset
         self.awaitingWake = awaitingWake
+        facts = SessionFacts(mode: mode, awaitingWake: awaitingWake)
         super.init()
     }
 
@@ -419,6 +429,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // launch — the permission panel's Grant button triggers the system
         // dialog, so the request always has visible context.
         if !CGPreflightScreenCaptureAccess() {
+            note(.screenRecording(allowed: false))
             await status("Screen Recording permission needed — see Permissions")
             Log.info("Screen Recording permission missing — waiting for grant via the permission panel")
             while !CGPreflightScreenCaptureAccess() {
@@ -426,6 +437,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 if stopped { return }
             }
             Log.info("Screen Recording permission granted")
+            note(.screenRecording(allowed: true))
         }
 
         switch mode {
@@ -662,6 +674,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             guard !encoderUnavailableReported else { return }
             encoderUnavailableReported = true
             Log.info("video encoder unavailable after \(encoderRebuildAttempts) rebuilds; asking to reconnect")
+            note(.gaveUp)
             Task { await status("Video encoder unavailable — reconnect") }
             return
         } else {
@@ -801,6 +814,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     break
                 }
                 Log.info("virtual display creation failed (identity +\(totalOffset), attempt \(attempt + 1)) — retrying")
+                note(.building)
                 await status("Preparing virtual display…")
             }
             guard let candidate = created else { continue }
@@ -829,6 +843,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 sawPoisonedIdentity = true
                 if stopped { return }
                 Log.info("virtual display (identity +\(totalOffset)) never came online — trying a fresh identity")
+                note(.building)
                 await status("Display blocked by saved macOS state — trying a fresh identity…")
             }
         }
@@ -984,6 +999,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             } catch {
                 if error is CancellationError { return }
                 Log.info("reconfigure failed: \(error)")
+                note(.reconfigureFailed)
                 await status("Stream reconfiguration failed: \(error.localizedDescription)")
                 return
             }
@@ -1423,6 +1439,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         Log.info("capture started: \(pixelsWide)x\(pixelsHigh) display \(display.displayID) generation \(generation) mode \(mode.rawValue) localCursor=\(localCursor)")
         let kind = lastHello?.kind ?? "device"
+        note(.captureStarted)
         await status("\(mode == .extend ? "Extending to" : "Mirroring to") \(kind) (\(pixelsWide)×\(pixelsHigh))")
     }
 
@@ -1590,6 +1607,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             Task { @MainActor in self.onCaptureStoppedByUser?() }
             return
         }
+        note(.captureStopped(retries: mode == .extend))
         Task { await status("Capture stopped: \(error.localizedDescription)") }
         // E.g. display sleep can tear the virtual display down underneath the
         // stream — rebuild instead of sitting dead until an app restart.
@@ -1701,6 +1719,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         }
         captureRecoveryFailures += 1
         guard captureRecoveryFailures < maxCaptureRecoveryFailures else {
+            note(.gaveUp)
             Task { await status("Capture could not be restarted") }
             reportGone("capture recovery failed \(captureRecoveryFailures)x — ending session")
             return
@@ -1812,6 +1831,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         } else {
             stopUpgradeProbing()   // already off WiFi — nothing better to find
         }
+        note(.linkUp)
         Task { await self.status("Connected to \(self.endpointName)") }
     }
 
@@ -2083,6 +2103,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 let text = self.awaitingWake
                     ? "\(self.endpointName) is asleep — reconnects when it wakes…"
                     : "Waiting for receiver at \(self.endpointName)…"
+                self.note(.dialFailed(.none))
                 Task { await self.status(text) }
                 self.scheduleReconnect()
             case .cancelled:
@@ -2142,6 +2163,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     // Distinct guidance per failure: cable missing vs app
                     // closed. Composed on `queue`: awaitingWake lives there.
                     let hint: String
+                    var needs = SessionFacts.Hint.none
                     switch error {
                     case Usbmux.Failure.noDevice:
                         hint = "Waiting for a USB device — plug in the iPhone or iPad…"
@@ -2149,6 +2171,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                         hint = "Waiting for the Android device — plug it in…"
                     case AOA.Failure.notAccessory:
                         // A locked device refuses accessory mode until unlocked.
+                        needs = .unlock
                         hint = self.awaitingWake
                             ? "\(self.endpointName) is asleep — reconnects when it wakes…"
                             : "Unlock the Android device to connect over USB…"
@@ -2162,6 +2185,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                             hint = "\(self.endpointName) is asleep — reconnects when it wakes…"
                         } else if self.everConnected {
                             self.dialRefused()
+                            needs = .openApp
                             hint = "Device found — open the OpenDisplay app on it…"
                         } else {
                             // Never answered: end like a receiver that quit, so
@@ -2171,11 +2195,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                             if !self.goneReported, !self.stopped {
                                 self.goneReported = true
                                 Log.info("OpenDisplay did not open on the Android device — ending session")
-                                Task { @MainActor in self.onPeerClosed?() }
+                                self.note(.appNotOpened)
+                                Task { @MainActor in self.onAppNotOpened?() }
                             }
                         }
                     case Usbmux.Failure.refused:
                         self.dialRefused()
+                        needs = .openApp
                         hint = self.awaitingWake
                             ? "\(self.endpointName) is asleep — reconnects when it wakes…"
                             : "Device found — open the OpenDisplay app on it…"
@@ -2183,6 +2209,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                         Log.info("usb dial failed: \(error)")
                         hint = "USB connection failed: \(error.localizedDescription)"
                     }
+                    self.note(.dialFailed(needs))
                     Task { await self.status(hint) }
                     self.scheduleReconnect()
                 }
@@ -2200,6 +2227,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 }
             } else {
                 disconnectedSince = Date()
+                note(.linkLost)
                 Task { await status("Connection lost — retrying for \(Int(disconnectGraceSeconds))s…") }
             }
         }
@@ -2264,6 +2292,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     Log.info("watchdog: nothing from the phone for >5s — reconnecting")
                     // Can't tell a backgrounded receiver from a brief stall here
                     // (both go silent while redials still succeed) — hedge.
+                    self.note(.wentSilent)
                     Task { await self.status("\(self.endpointName) is silent — keeping the display (app in background or brief stall)") }
                     self.scheduleReconnect()
                 }
@@ -2601,6 +2630,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 let previous = lastHello
                 lastHello = info
                 helloSeenOnConnection = true
+                note(.heard)
                 // A fresh dial classifies before the hello names the device —
                 // now that it has, decide again (see the comment on the func).
                 if let conn = connection { refreshDirectLinkClassification(for: conn) }
@@ -3051,6 +3081,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         guard encoderRebuildAttempts > 0 || encoderUnavailableReported else { return }
         framesDeliveredInARow += 1
         guard framesDeliveredInARow >= Self.healthyFramesAfterRebuild else { return }
+        if encoderUnavailableReported { note(.framesFlow) }
         encoderRebuildAttempts = 0
         encoderUnavailableReported = false
         framesDeliveredInARow = 0
@@ -3196,6 +3227,16 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     private func status(_ text: String) async {
         await MainActor.run { onStatus?(text) }
+    }
+
+    private func note(_ event: SessionFacts.Event) {
+        factsLock.lock()
+        defer { factsLock.unlock() }
+        let before = facts.phase
+        facts.apply(event)
+        let phase = facts.phase
+        // Inside the lock, so that two threads cannot swap the order.
+        if phase != before { DispatchQueue.main.async { self.onPhase?(phase) } }
     }
 
     private var activeStreamConfigurationSnapshot: VideoStreamConfiguration? {

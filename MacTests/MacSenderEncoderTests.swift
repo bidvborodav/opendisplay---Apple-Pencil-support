@@ -262,6 +262,25 @@ final class MacSenderEncoderTests: XCTestCase {
         XCTAssertFalse(sender.hevcEncoderFailedForTesting)
     }
 
+    @MainActor
+    func testAGivenUpEncoderFailsTheSessionUntilFramesFlow() throws {
+        try EncoderTestMachine.requireHardwareEncoder(for: configuration())
+        let encoder = try sender.setupEncoderForTesting(configuration())
+        let frame = try buffer()
+        try failOneFrame(of: encoder)
+        var phases: [SessionPhase] = []
+        sender.onPhase = { phases.append($0) }
+        sender.onQueueForTesting {
+            for _ in 0..<5 { sender.handlePersistentFailureForTesting(of: encoder) }
+        }
+        submit(frame, times: MacSender.healthyFramesAfterRebuild + 40, from: 1)
+        sender.onQueueForTesting {}
+        let delivered = expectation(description: "main queue")
+        DispatchQueue.main.async { delivered.fulfill() }
+        wait(for: [delivered], timeout: 5)
+        XCTAssertEqual(phases, [.failed(appNotOpened: false), .starting])
+    }
+
     /// Frames the encoder skips without an error (rate control, the H.264
     /// level's pixel rate) are not a dead session: a new one would skip
     /// them too. Such a stream is left alone, as before, however long the

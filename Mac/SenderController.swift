@@ -30,6 +30,7 @@ final class DeviceSession: ObservableObject, Identifiable {
     let sender: MacSender
 
     @Published var status = "Starting…"
+    @Published fileprivate(set) var phase: SessionPhase
     @Published var framesSent = 0
     // The sender's start() threw: the pipeline is freed, only this row's
     // error text remains. A failed session must never swallow a fresh
@@ -90,11 +91,12 @@ final class DeviceSession: ObservableObject, Identifiable {
         if outcomes != displaySizeOutcomes { displaySizeOutcomes = outcomes }
     }
 
-    init(id: String, target: ConnectionTarget, name: String, sender: MacSender) {
+    init(id: String, target: ConnectionTarget, name: String, sender: MacSender, awaitingWake: Bool) {
         self.id = id
         self.target = target
         self.name = name
         self.sender = sender
+        phase = awaitingWake ? .asleep : .starting
         if case .usb(let udid) = target {
             onUSB = true
             usbUDID = udid
@@ -444,6 +446,8 @@ final class SenderController: ObservableObject {
         let detached = Set(usbDevices.map(\.udid)).subtracting(devices.map(\.udid))
         usbDevices = devices
         receiverClosedOnCable.subtract(detached)
+        for session in sessions where session.phase == .failed(appNotOpened: true)
+            && session.usbUDID.map(detached.contains) == true { end(session) }
         failover(detachedUDIDs: detached)
         autoConnect()
     }
@@ -640,7 +644,7 @@ final class SenderController: ObservableObject {
                                quality: quality, displaySerial: Self.displaySerial(for: id),
                                identityOffset: identityOffset(for: id),
                                awaitingWake: awaitingWake)
-        let session = DeviceSession(id: id, target: target, name: name, sender: sender)
+        let session = DeviceSession(id: id, target: target, name: name, sender: sender, awaitingWake: awaitingWake)
         if case .wifi(let result) = target {
             session.wifiServiceName = serviceName(of: result)
         }
@@ -650,6 +654,12 @@ final class SenderController: ObservableObject {
             guard let session, session.status != text else { return }
             session.status = text
             Log.info("status[\(id)]: \(text)")
+        }
+        sender.onPhase = { [weak session] phase in
+            // A failed session's sender is stopped: what it still says is old.
+            guard let session, !session.failed else { return }
+            session.phase = phase
+            Log.info("phase[\(id)]: \(phase)")
         }
         sender.onHello = { [weak self, weak session] info in
             guard let self, let session else { return }
@@ -724,6 +734,16 @@ final class SenderController: ObservableObject {
             }
             self.end(session)
         }
+        sender.onAppNotOpened = { [weak self, weak session] in
+            // Keep the row, so that it can say what to do there. Nothing
+            // dials it again until it is retried or replugged.
+            guard let self, let session else { return }
+            Log.info("session \(session.id) failed: the receiver app did not open")
+            if let udid = session.usbUDID { self.receiverClosedOnCable.insert(udid) }
+            session.phase = .failed(appNotOpened: true)
+            session.failed = true
+            session.sender.stop()
+        }
         sessions.append(session)
         Task {
             do {
@@ -736,6 +756,7 @@ final class SenderController: ObservableObject {
                 // Free the half-built pipeline: a leaked virtual display
                 // would keep holding this device's serial, and a parked
                 // live-looking session would swallow every future connect.
+                session.phase = .failed(appNotOpened: false)
                 session.failed = true
                 sender.stop()
             }
@@ -780,9 +801,10 @@ final class SenderController: ObservableObject {
     /// Mode/quality apply per-pipeline at construction — rebuild every session.
     func restartAll() {
         guard running else { return }
-        let targets = sessions.map(\.target)
-        sessions.forEach { $0.sender.stop() }
-        sessions.removeAll()
+        // Dialing an Android device that did not open the app would ask there again.
+        let restarted = sessions.filter { $0.phase != .failed(appNotOpened: true) }
+        let targets = restarted.map(\.target)
+        restarted.forEach(end)
         targets.forEach { connect(to: $0) }
         autoConnect()   // a rebuilt WiFi session may deserve its cable back
     }
@@ -865,7 +887,8 @@ final class SenderController: ObservableObject {
 
     func session(for entry: DeviceEntry) -> DeviceSession? {
         if let target = entry.usbTarget {
-            if let s = session(for: target.sessionID) { return s }
+            // A failed one gives way to a session over WiFi.
+            if let s = session(for: target.sessionID), !s.failed { return s }
             if case .usb(let udid?) = target,
                let device = usbDevices.first(where: { $0.udid == udid }),
                let s = activeSession(coveringUSB: device) { return s }
@@ -877,6 +900,7 @@ final class SenderController: ObservableObject {
             if case .wifi(let result) = target,
                let s = activeSession(coveringWiFi: result) { return s }
         }
+        if let target = entry.usbTarget, let s = session(for: target.sessionID) { return s }
         return session(for: entry.id)   // dangling-session rows
     }
 }
