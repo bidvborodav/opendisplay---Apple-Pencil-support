@@ -5,11 +5,14 @@
 set -e
 cd "$(dirname "$0")"
 
-# `./run.sh one` starts the one Mac app instead (target OpenDisplayOne).
+# `./run.sh one` builds and starts the one Mac app instead (target OpenDisplayOne).
 if [[ "${1:-}" == one ]]; then
   APP="${ONE_BUILD:-$HOME/Library/Developer/OD-single-mac-one}/Build/Products/Debug/OpenDisplay One Dev.app"
   ID=com.peetzweg.opensidecar.mac.one.debug SCHEME=OpenDisplayOne NAME="OpenDisplay One Dev"
   ENTITLEMENTS=MacReceiver/OpenSidecarMacReceiver.entitlements
+  ./generate.sh
+  xcodebuild -quiet -project OpenSidecar.xcodeproj -scheme $SCHEME -configuration Debug \
+    -destination platform=macOS -derivedDataPath "${APP%%/Build/Products/*}" build
 else
   APP="build/Build/Products/Debug/OpenDisplay Dev.app"
   ID=com.peetzweg.opensidecar.mac.debug SCHEME=OpenSidecarMac NAME="OpenDisplay Dev"
