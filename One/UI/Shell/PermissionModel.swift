@@ -13,10 +13,14 @@ final class PermissionModel: ObservableObject {
     // A receiver never records its screen.
     private let monitor = PermissionMonitor(checksScreenRecording: AppMode.stored() != .receiver)
     private var asked: Set<OnePermission> = []
+    /// The person really went to macOS. The request itself can make the app active too.
+    private var left = false
     private var watches: Set<AnyCancellable> = []
 
     init() {
         monitor.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }.store(in: &watches)
+        NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
+            .sink { [weak self] _ in if let self { left = !asked.isEmpty } }.store(in: &watches)
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .sink { [weak self] _ in self?.cameBack() }.store(in: &watches)
     }
@@ -47,7 +51,8 @@ final class PermissionModel: ObservableObject {
     }
 
     private func cameBack() {
-        guard !asked.isEmpty else { return }
+        guard left else { return }
+        left = false
         let back = asked
         asked = []
         Task {

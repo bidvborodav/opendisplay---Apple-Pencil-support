@@ -24,6 +24,8 @@ enum MainWindow {
             let content = NSView(frame: sheet.frame)
             content.addSubview(sheet)
             w.contentView = content
+            // No key has the focus until the person presses Tab, or a question takes it.
+            w.initialFirstResponder = content
             w.setFrame(NSRect(origin: .zero, size: MainSheet.size), display: true)
             w.isReleasedWhenClosed = false
             w.center()

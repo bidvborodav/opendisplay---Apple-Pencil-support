@@ -44,9 +44,9 @@ final class OneWindow: Screen {
 
     /// Connect the device of the `-host`/`-port` endpoint, and no other.
     func connectManual(_ endpoint: String) -> Self {
-        let name = "Manual (\(endpoint))"
-        require(window.buttons["\(name), ready. connect"]).click()
-        require(window.staticTexts["building a display for \(name). this takes a moment."])
+        let device = window.buttons["Manual (\(endpoint)), ready. connect"]
+        require(device).click()
+        XCTAssertTrue(device.waitForNonExistence(timeout: 5), "it did not start to connect")
         return self
     }
 
