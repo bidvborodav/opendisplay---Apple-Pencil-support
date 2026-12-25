@@ -11,40 +11,40 @@ final class PermissionsUITests: XCTestCase {
         open("permissions-27.3-missing")
         let warning = app.staticTexts["2. choose Override System Protections, not Choose Apps."]
         XCTAssertFalse(warning.exists, "steps only for the next permission")
-        press("grant…, screen & system audio recording")
-        expect("pressed grant…")
+        press("open settings…, screen & system audio recording")
+        expect("pressed open settings…")
         XCTAssertTrue(app.staticTexts["allowed"].exists)
         XCTAssertTrue(warning.waitForExistence(timeout: 3))
         shot(app, "permissions, steps")
-        press("open settings, system & app protection override")
-        expect("pressed open settings")
+        press("open settings…, system & app protection override")
+        expect("pressed open settings…")
         XCTAssertTrue(warning.waitForNonExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["open settings, local network"].exists, "unknown keeps its key")
+        XCTAssertTrue(app.buttons["open settings…, local network"].exists, "unknown keeps its key")
     }
 
-    func testResetAndRelaunch() {
-        open("permissions-26-lost")
-        XCTAssertTrue(app.staticTexts["reset removes the old entry, then you allow it again."].waitForExistence(timeout: 3))
-        XCTAssertTrue(app.buttons["grant…, accessibility"].exists, "the main key stays")
-        press("reset entry, accessibility")
+    func testOffAndReopen() {
+        open("permissions-26-off")
+        XCTAssertTrue(app.staticTexts["it is off."].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["reset entry, screen & system audio recording"].exists, "it is only off")
+        app.terminate()
+        open("permissions-26-not-recognised")
+        press("reset entry, screen & system audio recording")
         expect("pressed reset entry")
-        press("grant…, accessibility")
-        expect("pressed grant…")
         app.terminate()
         open("permissions-26-relaunch")
-        press("relaunch, screen & system audio recording")
-        expect("pressed relaunch")
+        press("reopen, screen & system audio recording")
+        expect("pressed reopen")
     }
 
     func testResetAfterAFailedTry() {
-        open("permissions-27.3-tried-next")
-        let question = app.staticTexts["already on in System Settings, but still not working? reset removes the old entry, then you allow it again."]
+        open("permissions-27.3-tried")
+        let question = app.staticTexts["still not working? reset removes the old entry, then you allow it again."]
         XCTAssertTrue(question.waitForExistence(timeout: 3))
         shot(app, "permissions, tried")
         press("reset entry, system & app protection override")
         expect("pressed reset entry")
         XCTAssertTrue(question.waitForNonExistence(timeout: 3), "a reset starts again")
-        XCTAssertTrue(app.buttons["open settings, system & app protection override"].exists)
+        XCTAssertTrue(app.buttons["open settings…, system & app protection override"].exists)
     }
 
     func testPermissionsPageInLightAndDark() {

@@ -19,6 +19,13 @@ enum PermissionState {
     case lost
 }
 
+/// What a fresh process says about screen recording. The raw value is its exit code.
+enum ScreenRecordingCheck: Int32 {
+    case on = 0, off, neverAsked
+    /// Not on. macOS did not say why.
+    case unclear
+}
+
 /// How to get one permission on one macOS version.
 struct PermissionGuide {
     /// The pane's name in Privacy & Security.

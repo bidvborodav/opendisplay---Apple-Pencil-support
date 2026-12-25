@@ -39,10 +39,6 @@ final class DeviceItemRulesTests: XCTestCase {
     }
 
     func testAnswers() {
-        XCTAssertEqual(PermissionAnswer(PermissionState.granted), .allowed)
-        XCTAssertEqual(PermissionAnswer(PermissionState.missing), .missing)
-        XCTAssertEqual(PermissionAnswer(PermissionState.needsRelaunch), .relaunch)
-        XCTAssertEqual(PermissionAnswer(PermissionState.lost), .lost)
         XCTAssertEqual(PermissionAnswer(foundReceiver: true, networkDenied: false), .allowed)
         XCTAssertEqual(PermissionAnswer(foundReceiver: false, networkDenied: true), .missing)
         XCTAssertEqual(PermissionAnswer(foundReceiver: false, networkDenied: false), .unknown)

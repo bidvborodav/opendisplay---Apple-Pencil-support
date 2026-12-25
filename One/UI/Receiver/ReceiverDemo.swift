@@ -7,7 +7,7 @@ struct ReceiverDemo: View {
     @State var page = 1
     var link = DeviceLink.cable
     @State var shares = false
-    @State var permission = PermissionAnswer.missing
+    @State var permission = PermissionAnswer.off
     @State var tried = false
     var minor = 0
     var major = 26
@@ -39,7 +39,7 @@ struct ReceiverDemo: View {
                           os: .init(majorVersion: major, minorVersion: minor, patchVersion: 0), appName: "OpenDisplay",
                           asking: asking) { key in
                     pressed = "pressed \(key.rawValue)"
-                    (tried, permission) = (false, key == .resetEntry ? .missing : .allowed)
+                    (tried, permission) = (false, key == .resetEntry ? .off : .allowed)
                 }
             default:
                 AppPage(number: "3", quitNote: "the other mac removes this display.", presentation: $presentation) {
@@ -63,7 +63,7 @@ struct ReceiverDemo: View {
             "share-waiting": ReceiverDemo(page: 2, shares: true),
             "share-missing": ReceiverDemo(state: .receiving, page: 2, shares: true),
             "share-steps": ReceiverDemo(state: .receiving, page: 2, shares: true, minor: 3, major: 27),
-            "share-lost": ReceiverDemo(state: .receiving, page: 2, shares: true, permission: .lost),
+            "share-tried": ReceiverDemo(state: .receiving, page: 2, shares: true, tried: true),
             "share-on": ReceiverDemo(state: .receiving, page: 2, shares: true, permission: .allowed),
             "share-in-use": ReceiverDemo(state: .shared, page: 2, shares: true, permission: .allowed),
             "share-asking": ReceiverDemo(state: .shared, page: 2, shares: true, permission: .allowed, asking: true),

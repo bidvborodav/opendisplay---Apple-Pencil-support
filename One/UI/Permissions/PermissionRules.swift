@@ -1,8 +1,8 @@
 import Foundation
 
-/// The three permissions of page 3, in the order in which a person needs them.
+/// The three permissions of page 3, in the order in which people meet them.
 enum OnePermission: CaseIterable {
-    case screenRecording, accessibility, localNetwork
+    case localNetwork, screenRecording, accessibility
 
     /// The first one a person can do something about. No answer counts as missing.
     static func next(_ answers: [OnePermission: PermissionAnswer]) -> OnePermission? {
@@ -10,24 +10,33 @@ enum OnePermission: CaseIterable {
     }
 }
 
+/// Only what the app knows. Why something is off is known for screen recording alone.
 enum PermissionAnswer {
-    case allowed, missing
+    case allowed
+    /// Not there, and macOS can still ask.
+    case missing
+    /// The person has to turn it on in System Settings.
+    case off
     /// macOS does not tell.
     case unknown
     /// Allowed, but only a new process can use it.
     case relaunch
-    /// Allowed before and not now.
-    case lost
 }
 
 extension PermissionAnswer {
-    init(_ state: PermissionState) {
-        self = switch state {
-        case .granted: .allowed
-        case .missing: .missing
-        case .needsRelaunch: .relaunch
-        case .lost: .lost
+    /// `asked`: the app asked before. It decides only when macOS did not say why.
+    init(screen state: PermissionState, check: ScreenRecordingCheck, asked: Bool) {
+        self = switch (state, check) {
+        case (.granted, _): .allowed
+        case (.needsRelaunch, _): .relaunch
+        case (_, .off): .off
+        case (_, .neverAsked): .missing
+        default: asked || state == .lost ? .off : .missing
         }
+    }
+
+    init(accessibility state: PermissionState) {
+        self = state == .granted ? .allowed : .off
     }
 
     /// macOS does not answer for the local network, but a receiver in sight does.
@@ -37,57 +46,61 @@ extension PermissionAnswer {
 }
 
 enum PermissionKey: String {
-    case grant = "grant…", openSettings = "open settings", relaunch, resetEntry = "reset entry"
+    case openSettings = "open settings…", reopen, resetEntry = "reset entry"
 }
 
-/// What a row says. The name and the way to allow it come from `PermissionPolicy`.
+/// What a row says. The name comes from `PermissionPolicy`.
 struct PermissionWords {
     let name: String
     let note: String
     let key: PermissionKey?
     var steps: [String] = []
-    /// The line with the extra key "reset entry". An old entry can be on in the list and still not work.
-    /// The app cannot see it after a try, so it asks. In `lost` it knows.
+    /// The line with the extra key "reset entry". An old entry of accessibility can be on in the list and still not
+    /// work, and the app cannot see it. So it asks, and only after a try.
     let reset: String?
 
-    /// `tried`: the person came back from macOS and it is still missing.
+    /// `tried`: the person came back from macOS and nothing changed.
     /// `why`: a reason that fits another page.
     init(_ permission: OnePermission, _ answer: PermissionAnswer, why: String? = nil, tried: Bool = false,
          os: OperatingSystemVersion, appName: String) {
         let guide: PermissionGuide? = switch permission {
+        case .localNetwork: nil
         case .screenRecording: PermissionPolicy.guide(for: .screenRecording, os: os, appName: appName)
         case .accessibility: PermissionPolicy.guide(for: .accessibility, os: os, appName: appName)
-        case .localNetwork: nil
         }
         name = guide?.pane.lowercased() ?? "local network"
-        let remove = "reset removes the old entry, then you allow it again."
-        reset = switch answer {
-        case _ where permission == .localNetwork: nil // it has no entry to reset
-        case .lost: remove
-        case .missing where tried: "already on in System Settings, but still not working? " + remove
-        default: nil
+        if permission == .screenRecording, answer == .missing, tried {
+            // macOS asked and still has no answer for this app: the entry in the list belongs to a copy with
+            // another signature. It can be on there, so the list would mislead.
+            note = "macOS does not recognise this copy of OpenDisplay. reset, then allow it again."
+            (key, reset) = (.resetEntry, nil)
+            return
         }
-        let ask: PermissionKey = guide?.canPrompt == true ? .grant : .openSettings
-        switch answer {
-        case .allowed: (note, key) = ("allowed", nil)
-        case .unknown: (note, key) = ("macOS does not tell. it is fine once a receiver shows up.", .openSettings)
-        case .relaunch: (note, key) = ("allowed. open the app again to use it.", .relaunch)
-        case .lost: (note, key) = ("it was allowed before. macOS still lists an old copy.", ask)
-        case .missing:
-            let reason = switch permission {
-            case .screenRecording: "lets OpenDisplay see the picture it sends."
-            case .accessibility: "lets touch, Pencil, and a shared mouse and keyboard, work. the picture works without it."
-            case .localNetwork: "lets this mac find the other one, and devices on wifi."
-            }
-            note = why ?? reason
-            key = ask
-            if permission == .localNetwork {
-                // No link reaches its own list, only the page above it.
-                steps = ["choose Local Network.", "turn on \(appName)."]
-            } else if key == .openSettings {
-                steps = ["press + and add \(appName).", "choose Override System Protections, not Choose Apps.",
-                         "read the warning from macOS. it lists all that this permission opens up."]
-            }
+        reset = permission == .accessibility && answer == .off && tried
+            ? "still not working? reset removes the old entry, then you allow it again." : nil
+        key = switch answer {
+        case .allowed: nil
+        case .relaunch: .reopen
+        case .missing, .off, .unknown: .openSettings
+        }
+        note = switch (answer, permission) {
+        case (.allowed, _): "allowed"
+        case (.relaunch, _): "allowed. reopen OpenDisplay to use it."
+        case _ where why != nil: why ?? ""
+        case (.off, .screenRecording): "it is off."
+        case (_, .accessibility): "optional. it is off."
+        case (_, .screenRecording): "lets OpenDisplay see the picture it sends."
+        case (_, .localNetwork): "lets this mac find the other one, and devices on wifi."
+        }
+        guard [.missing, .off].contains(answer) else { return }
+        let list = "turn on \(appName) in the list."
+        steps = switch permission {
+        // No link reaches its own list, only the page above it.
+        case .localNetwork: ["choose Local Network.", "turn on \(appName)."]
+        case .screenRecording: [list, "come back and press reopen."]
+        case .accessibility where guide?.canPrompt == true: [list]
+        case .accessibility: ["press + and choose \(appName).", "choose Override System Protections, not Choose Apps.",
+                              "read the warning from macOS. it lists all that this permission opens up."]
         }
     }
 }

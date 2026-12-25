@@ -6,7 +6,7 @@ enum OneEntry {
     static func main() {
         // Answer a permission check and leave before any app state exists.
         if CommandLine.arguments.contains(PermissionMonitor.checkArgument) {
-            exit(CGPreflightScreenCaptureAccess() ? 0 : 1)
+            exit(PermissionMonitor.checkScreenRecording().rawValue)
         }
         #if DEBUG
         if RenderCommand.runIfAsked() { exit(0) }

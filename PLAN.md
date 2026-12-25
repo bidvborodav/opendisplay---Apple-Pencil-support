@@ -77,6 +77,8 @@ Measured on 27.4 with a throwaway app:
 - Local Network: the browser says `ready` before the person has answered, so `ready` is no proof.
 
 - `TCCAccessPreflight` (private) in a new process tells Screen Recording never asked, off and on apart. Not useful for Accessibility.
+- Same bundle ID, other signature: the list keeps showing the old entry as on, the app reads "never asked" even after macOS
+  asked, and only a reset helps.
 
 Change (approved 2026-12-25):
 1. A press on a device asks for Screen Recording the first time, then opens System Settings. Nothing starts by itself while it is off.

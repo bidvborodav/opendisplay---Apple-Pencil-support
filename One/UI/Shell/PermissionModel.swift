@@ -6,7 +6,7 @@ import Combine
 final class PermissionModel: ObservableObject {
     static let shared = PermissionModel()
 
-    /// Still missing after the person came back from macOS.
+    /// Still off after the person came back from macOS.
     @Published private(set) var tried: Set<OnePermission> = []
     let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "OpenDisplay"
 
@@ -25,26 +25,35 @@ final class PermissionModel: ObservableObject {
             .sink { [weak self] _ in self?.cameBack() }.store(in: &watches)
     }
 
-    var screenRecording: PermissionAnswer { .init(monitor.screenRecording) }
-    var accessibility: PermissionAnswer { .init(monitor.accessibility) }
+    private static let askedKey = "askedScreenRecording"
+    var screenRecording: PermissionAnswer {
+        .init(screen: monitor.screenRecording, check: monitor.screenCheck, asked: UserDefaults.standard.bool(forKey: Self.askedKey))
+    }
+    var accessibility: PermissionAnswer { .init(accessibility: monitor.accessibility) }
 
     func act(_ permission: OnePermission, _ key: PermissionKey) {
         tried.remove(permission)
         asked.remove(permission)
         switch (permission, key) {
-        case (_, .relaunch): ModeSwitch.relaunch()
-        case (.localNetwork, _): PermissionMonitor.openPrivacyPane("Privacy_LocalNetwork")
+        case (_, .reopen): ModeSwitch.relaunch()
         case (.screenRecording, .resetEntry): monitor.reset(.screenRecording)
-        case (.accessibility, .resetEntry): monitor.reset(.accessibility)
+        case (.localNetwork, _): PermissionMonitor.openPrivacyPane("Privacy_LocalNetwork")
         case (.screenRecording, _):
+            // macOS asks once. After that only the list helps.
+            guard screenRecording == .missing else {
+                return PermissionMonitor.openPrivacyPane(PermissionKind.screenRecording.anchor)
+            }
             asked.insert(permission)
+            UserDefaults.standard.set(true, forKey: Self.askedKey)
             monitor.requestScreenRecording()
-        case (.accessibility, _):
+        case (.accessibility, .resetEntry): monitor.reset(.accessibility)
+        case (.accessibility, .openSettings):
             asked.insert(permission)
-            // The request puts the app in the list, even where macOS shows no dialog.
+            // From macOS 27.3 there is no dialog, but the request offers the app under "Recently Requested".
             monitor.requestAccessibility()
+            let guide = PermissionPolicy.guide(for: .accessibility, os: ProcessInfo.processInfo.operatingSystemVersion, appName: appName)
             // After a loss macOS can still say "trusted", and then it shows no dialog either.
-            if key == .openSettings || AXIsProcessTrusted() {
+            if !guide.canPrompt || AXIsProcessTrusted() {
                 PermissionMonitor.openPrivacyPane(PermissionKind.accessibility.anchor)
             }
         }
@@ -58,7 +67,7 @@ final class PermissionModel: ObservableObject {
         Task {
             await monitor.refresh()?.value
             if back.contains(.screenRecording), screenRecording == .missing { tried.insert(.screenRecording) }
-            if back.contains(.accessibility), accessibility == .missing { tried.insert(.accessibility) }
+            if back.contains(.accessibility), accessibility == .off { tried.insert(.accessibility) }
         }
     }
 }

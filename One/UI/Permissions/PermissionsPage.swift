@@ -3,7 +3,7 @@ import SwiftUI
 /// Page 3: what macOS must allow.
 struct PermissionsPage: View {
     let answers: [OnePermission: PermissionAnswer]
-    /// Still missing after the person came back from macOS.
+    /// Still off after the person came back from macOS.
     var tried: Set<OnePermission> = []
     var os = ProcessInfo.processInfo.operatingSystemVersion
     /// The name in the lists of System Settings.
@@ -20,7 +20,7 @@ struct PermissionsPage: View {
                 .padding(.bottom, 12)
             let next = OnePermission.next(answers)
             ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
-                PermissionRow(number: at + 1, isNext: permission == next,
+                PermissionRow(number: at + 1, isNext: permission == next, optional: permission == .accessibility,
                               words: PermissionWords(permission, answers[permission] ?? .missing, tried: tried.contains(permission),
                                                      os: os, appName: appName)) {
                     act(permission, $0)
@@ -30,12 +30,13 @@ struct PermissionsPage: View {
     }
 }
 
-/// One permission with its key. Only the next one has the `press` key and lists its steps.
+/// One permission with its key. Only the next one has the `press` key and lists its steps. An optional one never has it.
 struct PermissionRow: View {
     var number: Int?
     /// Another row on the page has a number: keep its column.
     var inset = false
     let isNext: Bool
+    var optional = false
     let words: PermissionWords
     let act: (PermissionKey) -> Void
     @Environment(\.odPalette) private var palette
@@ -44,7 +45,7 @@ struct PermissionRow: View {
         VStack(alignment: .leading, spacing: 0) {
             ODRow(number: number, label: words.name, note: words.note, active: isNext, inset: inset) {
                 if let key = words.key {
-                    ODKey(key.rawValue, kind: isNext ? .press : .plain) { act(key) }
+                    ODKey(key.rawValue, kind: isNext && !optional ? .press : .plain) { act(key) }
                         .accessibilityLabel("\(key.rawValue), \(words.name)")
                 } else {
                     // The note says "allowed" too.

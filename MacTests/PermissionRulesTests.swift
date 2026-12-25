@@ -15,57 +15,73 @@ final class PermissionRulesTests: XCTestCase {
         XCTAssertEqual(row(.localNetwork, .missing, 27, 3).name, "local network")
     }
 
-    func testKeyAsksOnlyWhereMacOSShowsADialog() {
-        XCTAssertEqual(row(.screenRecording, .missing, 27, 3).key, .grant)
-        XCTAssertEqual(row(.accessibility, .missing, 27, 2).key, .grant)
-        XCTAssertEqual(row(.accessibility, .missing, 27, 3).key, .openSettings)
-        XCTAssertEqual(row(.localNetwork).key, .openSettings)
-    }
-
     func testEachAnswerHasItsOwnKey() {
         for permission in OnePermission.allCases {
             XCTAssertNil(row(permission, .allowed).key)
             XCTAssertEqual(row(permission, .allowed).note, "allowed")
-            XCTAssertEqual(row(permission, .unknown).key, .openSettings)
-            XCTAssertEqual(row(permission, .relaunch).key, .relaunch)
-            XCTAssertEqual(row(permission, .lost).key, row(permission).key, "reset entry is only an extra key")
+            for answer in [PermissionAnswer.missing, .off, .unknown] {
+                XCTAssertEqual(row(permission, answer).key, .openSettings, "\(answer)")
+            }
+            XCTAssertEqual(row(permission, .relaunch).key, .reopen)
         }
     }
 
     func testStepsOnlyWhereAPersonNeedsThem() {
-        XCTAssertEqual(row(.accessibility, .missing, 27, 3).steps, [
-            "press + and add OpenDisplay.",
-            "choose Override System Protections, not Choose Apps.",
-            "read the warning from macOS. it lists all that this permission opens up.",
-        ])
-        XCTAssertEqual(row(.localNetwork).steps, ["choose Local Network.", "turn on OpenDisplay."])
-        XCTAssertEqual(row(.accessibility).steps, [])
-        XCTAssertEqual(row(.screenRecording, .missing, 27, 3).steps, [])
-        for answer in [PermissionAnswer.allowed, .unknown, .relaunch, .lost] {
+        let list = "turn on OpenDisplay in the list."
+        for answer in [PermissionAnswer.missing, .off] {
+            XCTAssertEqual(row(.screenRecording, answer, 27, 3).steps, [list, "come back and press reopen."])
+            XCTAssertEqual(row(.accessibility, answer, 27, 2).steps, [list])
+            XCTAssertEqual(row(.accessibility, answer, 27, 3).steps, [
+                "press + and choose OpenDisplay.",
+                "choose Override System Protections, not Choose Apps.",
+                "read the warning from macOS. it lists all that this permission opens up.",
+            ])
+            XCTAssertEqual(row(.localNetwork, answer).steps, ["choose Local Network.", "turn on OpenDisplay."])
+        }
+        for answer in [PermissionAnswer.allowed, .unknown, .relaunch] {
             XCTAssertEqual(row(.accessibility, answer, 27, 3).steps, [], "\(answer)")
         }
     }
 
-    func testResetIsOfferedAfterAFailedTry() {
-        func offers(_ permission: OnePermission, _ answer: PermissionAnswer, tried: Bool) -> Bool {
-            PermissionWords(permission, answer, tried: tried, os: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0),
-                            appName: "OpenDisplay").reset != nil
-        }
-        XCTAssertTrue(offers(.screenRecording, .missing, tried: true))
-        XCTAssertTrue(offers(.accessibility, .missing, tried: true))
-        XCTAssertFalse(offers(.accessibility, .missing, tried: false))
-        XCTAssertFalse(offers(.localNetwork, .missing, tried: true), "it has no entry to reset")
-        for answer in [PermissionAnswer.allowed, .unknown, .relaunch] {
-            XCTAssertFalse(offers(.accessibility, answer, tried: true), "\(answer)")
+    func testSaysThatItIsOffOnlyWhenItKnows() {
+        XCTAssertEqual(row(.screenRecording, .off).note, "it is off.")
+        XCTAssertEqual(row(.accessibility, .off).note, "optional. it is off.")
+        XCTAssertEqual(row(.screenRecording, .missing).note, "lets OpenDisplay see the picture it sends.")
+        XCTAssertEqual(row(.localNetwork, .unknown).note, row(.localNetwork, .missing).note, "what it does, not how macOS behaves")
+    }
+
+    /// Measured on 27.4: with another signature the old entry stays on in the list. macOS asks, and still says "never asked".
+    func testACopyThatMacOSDoesNotRecognise() {
+        let words = PermissionWords(.screenRecording, .missing, tried: true, os: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0),
+                                    appName: "OpenDisplay")
+        XCTAssertEqual(words.note, "macOS does not recognise this copy of OpenDisplay. reset, then allow it again.")
+        XCTAssertEqual(words.key, .resetEntry, "the list says on, so it would mislead")
+        XCTAssertEqual(words.steps, [])
+    }
+
+    func testTheExtraResetIsOnlyForAccessibilityAfterAFailedTry() {
+        for permission in OnePermission.allCases {
+            for answer in [PermissionAnswer.allowed, .missing, .off, .unknown, .relaunch] {
+                for tried in [false, true] {
+                    let words = PermissionWords(permission, answer, tried: tried, os: .init(majorVersion: 27, minorVersion: 3, patchVersion: 0),
+                                                appName: "OpenDisplay")
+                    XCTAssertEqual(words.reset != nil, permission == .accessibility && answer == .off && tried, "\(permission) \(answer) \(tried)")
+                }
+            }
         }
     }
 
-    func testLostOffersResetFromTheStart() {
-        let lost = row(.accessibility, .lost, 27, 3)
-        XCTAssertEqual(lost.reset, "reset removes the old entry, then you allow it again.")
-        XCTAssertEqual(lost.key, .openSettings)
-        XCTAssertEqual(row(.screenRecording, .lost).key, .grant)
-        XCTAssertNil(row(.localNetwork, .lost).reset, "it has no entry to reset")
+    func testScreenRecordingAnswer() {
+        func answer(_ state: PermissionState, _ check: ScreenRecordingCheck, asked: Bool = false) -> PermissionAnswer {
+            PermissionAnswer(screen: state, check: check, asked: asked)
+        }
+        XCTAssertEqual(answer(.granted, .unclear), .allowed)
+        XCTAssertEqual(answer(.needsRelaunch, .on), .relaunch)
+        XCTAssertEqual(answer(.missing, .off), .off)
+        XCTAssertEqual(answer(.lost, .neverAsked, asked: true), .missing, "macOS asks again, so the app must too")
+        XCTAssertEqual(answer(.missing, .unclear), .missing)
+        XCTAssertEqual(answer(.missing, .unclear, asked: true), .off, "without the private call the app remembers")
+        XCTAssertEqual(answer(.lost, .unclear), .off, "it was granted, so macOS asked before")
     }
 
     func testAnotherPageGivesItsOwnReason() {
@@ -73,15 +89,16 @@ final class PermissionRulesTests: XCTestCase {
             PermissionWords(.accessibility, answer, why: "for this page.", os: .init(majorVersion: 26, minorVersion: 0, patchVersion: 0),
                             appName: "OpenDisplay").note
         }
-        XCTAssertEqual(note(.missing), "for this page.")
+        XCTAssertEqual(note(.off), "for this page.")
         XCTAssertEqual(note(.allowed), "allowed")
     }
 
     func testNextIsTheFirstThatNeedsWork() {
-        XCTAssertEqual(OnePermission.next([:]), .screenRecording, "no answer counts as missing")
-        XCTAssertEqual(OnePermission.next([.screenRecording: .relaunch, .accessibility: .missing]), .screenRecording)
-        XCTAssertEqual(OnePermission.next([.screenRecording: .allowed, .accessibility: .lost]), .accessibility)
-        XCTAssertEqual(OnePermission.next([.screenRecording: .allowed, .accessibility: .allowed, .localNetwork: .missing]), .localNetwork)
+        XCTAssertEqual(OnePermission.allCases, [.localNetwork, .screenRecording, .accessibility], "the order in which people meet them")
+        XCTAssertEqual(OnePermission.next([:]), .localNetwork, "no answer counts as missing")
+        XCTAssertEqual(OnePermission.next([.localNetwork: .unknown, .screenRecording: .relaunch, .accessibility: .off]), .screenRecording)
+        XCTAssertEqual(OnePermission.next([.localNetwork: .allowed, .screenRecording: .allowed, .accessibility: .off]), .accessibility)
+        XCTAssertEqual(OnePermission.next([.localNetwork: .missing, .screenRecording: .off]), .localNetwork)
         XCTAssertNil(OnePermission.next([.screenRecording: .allowed, .accessibility: .allowed, .localNetwork: .unknown]),
                      "macOS does not tell, so there is nothing to do")
     }

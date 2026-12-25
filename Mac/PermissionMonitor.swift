@@ -7,6 +7,8 @@ import SwiftUI
 final class PermissionMonitor: ObservableObject {
     @Published var screenRecording = PermissionState.missing
     @Published var accessibility = PermissionState.missing
+    /// Why screen recording is missing. The old sender's check only knows `on` and `off`.
+    @Published private(set) var screenCheck = ScreenRecordingCheck.unclear
     private var timer: Timer?
 
     /// Only the Mac that sends needs screen recording. Asking starts another process.
@@ -36,21 +38,35 @@ final class PermissionMonitor: ObservableObject {
         } else {
             // This process keeps reading false after a grant; a new one doesn't.
             return Task {
-                let allowed = await Self.freshProcessMayRecord()
-                screenRecording = state(.screenRecording, granted: false, liveGranted: allowed)
+                screenCheck = await Self.askFreshProcess()
+                screenRecording = state(.screenRecording, granted: false, liveGranted: screenCheck == .on)
             }
         }
     }
 
     static let checkArgument = "--preflight-screen"
 
-    private static func freshProcessMayRecord() async -> Bool {
+    /// The answer of a fresh process. The public call only says yes or no, so ask the private one,
+    /// which never shows a dialog. Measured on macOS 27.4.
+    static func checkScreenRecording() -> ScreenRecordingCheck {
+        if CGPreflightScreenCaptureAccess() { return .on }
+        typealias Preflight = @convention(c) (CFString, CFDictionary?) -> Int32
+        guard let tcc = dlopen("/System/Library/PrivateFrameworks/TCC.framework/TCC", RTLD_LAZY),
+              let preflight = dlsym(tcc, "TCCAccessPreflight") else { return .unclear }
+        return switch unsafeBitCast(preflight, to: Preflight.self)("kTCCServiceScreenCapture" as CFString, nil) {
+        case 1: .off
+        case 2: .neverAsked
+        default: .unclear
+        }
+    }
+
+    private static func askFreshProcess() async -> ScreenRecordingCheck {
         await withCheckedContinuation { continuation in
             let check = Process()
             check.executableURL = Bundle.main.executableURL
             check.arguments = [checkArgument]
-            check.terminationHandler = { continuation.resume(returning: $0.terminationStatus == 0) }
-            do { try check.run() } catch { continuation.resume(returning: false) }
+            check.terminationHandler = { continuation.resume(returning: ScreenRecordingCheck(rawValue: $0.terminationStatus) ?? .unclear) }
+            do { try check.run() } catch { continuation.resume(returning: .unclear) }
         }
     }
 

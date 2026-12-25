@@ -19,7 +19,7 @@ struct PermissionsDemo: View {
                             appName: "OpenDisplay") { permission, key in
                 pressed = "pressed \(key.rawValue)"
                 tried.remove(permission)
-                answers[permission] = key == .resetEntry ? .missing : .allowed
+                answers[permission] = key == .resetEntry ? .off : .allowed
             }
         }
     }
@@ -32,18 +32,18 @@ struct PermissionsDemo: View {
                 all["permissions-\(os)-\(name)"] = PermissionsDemo(
                     answers: [.screenRecording: screen, .accessibility: control, .localNetwork: network], minor: minor, major: major)
             }
-            add("missing", .missing, .missing)
-            add("next", .allowed, .missing)
-            add("lost", .allowed, .lost)
-            add("relaunch", .relaunch, .missing)
+            add("missing", .missing, .off)
+            add("next", .allowed, .off)
+            add("off", .off, .off)
+            add("relaunch", .relaunch, .off)
             add("allowed", .allowed, .allowed, .allowed)
             add("network", .allowed, .allowed, .missing)
             all["permissions-\(os)-tried"] = PermissionsDemo(
-                answers: [.screenRecording: .missing, .accessibility: .missing, .localNetwork: .unknown],
-                tried: [.screenRecording, .accessibility], minor: minor, major: major)
-            all["permissions-\(os)-tried-next"] = PermissionsDemo(
-                answers: [.screenRecording: .allowed, .accessibility: .missing, .localNetwork: .unknown],
+                answers: [.screenRecording: .allowed, .accessibility: .off, .localNetwork: .unknown],
                 tried: [.accessibility], minor: minor, major: major)
+            all["permissions-\(os)-not-recognised"] = PermissionsDemo(
+                answers: [.screenRecording: .missing, .accessibility: .off, .localNetwork: .unknown],
+                tried: [.screenRecording], minor: minor, major: major)
         }
         return all.mapValues { demo in { AnyView(demo) } }
     }
