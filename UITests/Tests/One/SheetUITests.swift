@@ -40,7 +40,7 @@ final class SheetUITests: XCTestCase {
     }
 
     func testAnotherPageStartsAtItsTop() {
-        open("connect-card")
+        open("connect-card-ipad")
         let more = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'not on mac?'")).firstMatch
         XCTAssertTrue(more.appears(within: 3))
         let start = more.frame.minY

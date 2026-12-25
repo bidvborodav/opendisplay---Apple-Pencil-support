@@ -93,7 +93,11 @@ final class OneWindow: Screen {
     }
 
     func choose(_ item: String, inMenu menu: String, shows text: String) -> Self {
-        require(app.menuBars.menuBarItems[menu]).click()
+        let bar = require(app.menuBars.menuBarItems[menu])
+        // A menu bar that hides itself comes when the pointer is at the top of the screen.
+        window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 0, dy: -window.frame.minY)).hover()
+        _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: bar)], timeout: 5)
+        bar.click()
         require(app.menuBars.menuItems[item]).click()
         require(window.staticTexts[text])
         return self

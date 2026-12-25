@@ -30,14 +30,14 @@ final class ModeUITests: XCTestCase {
         _ = launch(["-appMode", "transmitter"])
             .verifyTransmitter()
             .openOtherDevicesAndReturn()
-            .turnPages([("2 picture", "arrangement"), ("3 permissions", "local network"), ("4 app", "quit"), ("1 connect", "connect")])
+            .turnPages([("2 picture", "arrangement"), ("3 permissions", "permissions"), ("4 app", "logs"), ("1 connect", "connect")])
             .escapeTwice()
     }
 
     func testTheReceiversPages() {
         _ = launch(["-appMode", "receiver"])
             .verifyReceiver()
-            .turnPages([("2 control", "control from the other mac"), ("3 app", "quit"), ("1 receive", "receive")])
+            .turnPages([("2 control", "control from the other mac"), ("3 app", "logs"), ("1 receive", "receive")])
             .escapeTwice()
     }
 
@@ -45,7 +45,7 @@ final class ModeUITests: XCTestCase {
     func testNumberKeysTurnThePages() {
         _ = launch(["-appMode", "transmitter"])
             .verifyTransmitter()
-            .turnPagesByKey([("2", [], "arrangement"), ("4", .command, "logs"), ("3", [], "local network"), ("1", [], "connect")])
+            .turnPagesByKey([("2", [], "arrangement"), ("4", .command, "logs"), ("3", [], "permissions"), ("1", [], "connect")])
             .escapeFromOtherDevices()
             .escapeTwice()
     }

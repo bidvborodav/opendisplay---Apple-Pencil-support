@@ -63,9 +63,12 @@ struct ReceiverStage<Drawing: View>: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODStage { ODStateMark(state) } foot: {
+        ODStage {
+            ODStateMark(state).accessibilitySortPriority(1) // VoiceOver reads it before the drawing
+        } foot: {
             if let sentence { Text(sentence).od(.body).foregroundStyle(palette.ink) }
         } drawing: { drawing }
+            .accessibilityElement(children: .contain)
             .padding(.bottom, ODSpace.s3)
     }
 }
