@@ -16,7 +16,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 ## 3. Why a session ended
 
-- [x] 3.1 Give `SenderController.end` a reason at each of its calls and publish it; verify with unit tests for the mapping in `design.md`, and that all existing tests pass
+- [ ] 3.1 Give `SenderController.end` a reason at each of its calls and publish it; verify with unit tests for the mapping in `design.md`, and that all existing tests pass
 - [x] 3.2 Note the pressed device in `TransmitterModel`, so that only a press plays s2; verify with a unit test for a press, a retry and a start by itself
 
 ## 4. The message `ending`
