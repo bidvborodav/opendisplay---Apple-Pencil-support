@@ -40,6 +40,7 @@ struct SharePage: View {
                 .toggleStyle(ODSwitchStyle())
                 .focused($onSwitch)
                 .disabled(!cable)
+                .help(cable ? "works over a direct cable" : "")
             }
             if on, asking {
                 ODNotice(text: "you are using the other mac's mouse and keyboard. they stop here when you turn this off. "

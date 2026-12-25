@@ -154,7 +154,7 @@ private struct MapDevice: View {
         }
         .buttonStyle(Style(art: art.frame(width: width), width: width, isSelected: isSelected))
         .modifier(ODFocusable())
-        .help(device.name)
+        .help(device.link.words)
         .accessibilityLabel("\(device.name), \(device.state.onDevice.word). \(action(for: device.state))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }

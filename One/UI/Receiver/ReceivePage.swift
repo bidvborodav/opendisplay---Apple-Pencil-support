@@ -25,7 +25,7 @@ struct ReceivePage: View {
         let live = state.hasPicture
         VStack(alignment: .leading, spacing: 0) {
             ODTabHead(title: "receive") { ODStateMark(state).padding(.bottom, ODSpace.s3) }
-            ODFigure(state, sender: sender, link: link,
+            ODFigure(state, sender: sender, link: link, otherIsOld: otherIsOld,
                      callouts: [.init(number: 1, place: .name, label: "name")]
                          + (live ? [.init(number: 2, place: .picture, label: "picture")] : []),
                      active: active) { active = $0 }

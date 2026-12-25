@@ -44,6 +44,13 @@ final class ODFigureLookTests: XCTestCase {
         }
     }
 
+    func testTheOldMacIsHatched() {
+        XCTAssertEqual(ODFigureLook(.update).right, .hatched)
+        let other = ODFigureLook(.update, otherIsOld: true)
+        XCTAssertEqual([other.left, other.right], [.hatched, .empty])
+        XCTAssertEqual(other.link, .bad)
+    }
+
     func testWhereTheWindowIs() {
         XCTAssertEqual(tx(.ready, .extending, .mirroring, .sharing).map(\.window), [.home, .across, .mirrored, .inset])
         XCTAssertEqual(ODFigureLook(.extending, windowed: true).window, .inset)

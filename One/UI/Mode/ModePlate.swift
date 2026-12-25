@@ -1,3 +1,4 @@
+import Carbon.HIToolbox
 import SwiftUI
 
 private enum PlateSize {
@@ -130,7 +131,7 @@ private struct FoldWatch: NSViewRepresentable {
             monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .keyDown]) { [weak self] event in
                 guard let self, event.window === self.window else { return event }
                 if event.type == .keyDown {
-                    guard event.keyCode == 53 else { return event }
+                    guard Int(event.keyCode) == kVK_Escape else { return event }
                     self.fold()
                     return nil
                 }

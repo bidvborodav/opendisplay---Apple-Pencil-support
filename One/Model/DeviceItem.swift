@@ -1,5 +1,15 @@
 enum DeviceKind { case mac, ipad, iphone, android, pc }
-enum DeviceLink { case cable, usb, wifi }
+enum DeviceLink {
+    case cable, usb, wifi
+
+    var words: String {
+        switch self {
+        case .cable: "on the cable"
+        case .usb: "on usb"
+        case .wifi: "on wifi"
+        }
+    }
+}
 
 struct DeviceItem: Identifiable, Equatable {
     let id: String

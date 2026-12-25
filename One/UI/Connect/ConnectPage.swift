@@ -19,7 +19,7 @@ struct ConnectPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let near = devices.filter { $0.state != .idle }
+        let near = ConnectMap.order(devices.filter { $0.state != .idle })
         let help = ConnectHelp(near, dismissed: dismissed)
         let open = near.first { $0.id == selected && !$0.state.waitsForPress }
         let others = { openOtherDevices(help.device?.trouble == .appNotOpened ? help.device?.kind : nil) }
@@ -114,6 +114,5 @@ private struct OtherDevicesRow: View {
         .buttonStyle(.plain)
         .modifier(ODFocusable(radius: ODRadius.none))
         .onHover { hovers = $0 }
-        .accessibilityLabel("not on mac? get the app on another device")
     }
 }

@@ -16,11 +16,8 @@ struct DeviceCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Self.gap) {
             HStack {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(device.name).od(.label).foregroundStyle(palette.ink)
-                    Text("\(device.state.word), \(via)").od(.note).foregroundStyle(palette.muted)
-                }
-                Spacer(minLength: 12)
+                Text(device.name).od(.label).foregroundStyle(palette.ink)
+                Spacer(minLength: ODSpace.s3)
                 ODKey("disconnect", action: onDisconnect)
             }
             if canSize {
@@ -45,14 +42,6 @@ struct DeviceCard: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(device.name)
-    }
-
-    private var via: String {
-        switch device.link {
-        case .cable: "on the cable"
-        case .usb: "on usb"
-        case .wifi: "on wifi"
-        }
     }
 
     private func title(_ size: DisplaySize) -> String {

@@ -125,6 +125,7 @@ struct ODTick: View {
     var body: some View {
         ODDrawing(24, 24) { $0.line(Path(svg: "M4 13l5 6L20 5"), width: ODStroke.mark) }
             .frame(width: ODSize.tick)
+            .help("allowed")
     }
 }
 

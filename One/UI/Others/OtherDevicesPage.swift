@@ -5,6 +5,8 @@ struct OtherDevicesPage: View {
     @State var kind: DeviceKind = .ipad
     /// The controls are open. They stay as they are when the device changes.
     @State var showsControls = false
+    /// A question above the page wants Escape for itself.
+    var hasEscape = true
     let onBack: () -> Void
     @State private var copied = false
     @Environment(\.odPalette) private var palette
@@ -13,6 +15,7 @@ struct OtherDevicesPage: View {
         VStack(alignment: .leading, spacing: 0) {
             ODHead(title: "not on mac?") {
                 ODKey("back", action: onBack).accessibilityLabel("back to page 1")
+                    .keyboardShortcut(hasEscape ? .cancelAction : nil)
             }
             ODKeyGroup(label: "receiver",
                        options: [(.ipad, "ipad"), (.iphone, "iphone"), (.android, "android"), (.pc, "pc")],

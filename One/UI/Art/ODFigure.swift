@@ -29,9 +29,9 @@ struct ODFigure: View {
     }
 
     /// On the receiver.
-    init(_ state: ReceiverState, sender: String, link: DeviceLink = .cable, windowed: Bool = false,
+    init(_ state: ReceiverState, sender: String, link: DeviceLink = .cable, windowed: Bool = false, otherIsOld: Bool = false,
          size: String? = nil, callouts: [Callout] = [], active: Int? = nil, onCallout: ((Int) -> Void)? = nil) {
-        look = ODFigureLook(state, windowed: windowed)
+        look = ODFigureLook(state, windowed: windowed, otherIsOld: otherIsOld)
         (word, isTransmitter, kind, self.link) = (state.word, false, .mac, link)
         (left, right) = (look.isLive ? sender : "other mac", "this mac")
         (self.size, self.callouts, self.active, self.onCallout) = (size, callouts, active, onCallout)
@@ -92,6 +92,8 @@ struct ODFigure: View {
             pen.line(Path(x: 264, y: 56, w: 80, h: 58, r: 3), fill: palette.rx)
             pen.line("M264 64h80")
             pen.line(Path(svg: "M344 66v40"), width: 4)
+            // Control goes one way: from the transmitter to the receiver.
+            if link != .wifi { pen.line("M182 92h42M217 85l7 7l-7 7") }
         }
         if look.sharesInput { pen.pointer(x: 357, y: 82) }
         if look.isLive, let size {

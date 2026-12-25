@@ -49,7 +49,7 @@ final class SheetUITests: XCTestCase {
         more.click()
         let back = window.buttons["back to page 1"]
         XCTAssertTrue(back.appears(within: 3))
-        shot(app, "tabs, page 1.1")
+        shot(app, "tabs, not on mac")
         XCTAssertLessThan(back.frame.minY, window.frame.minY + 160)
     }
 

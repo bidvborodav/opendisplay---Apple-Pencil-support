@@ -9,14 +9,12 @@ struct TransmitterSheet: View {
     @ObservedObject private var app = PresentationStore.shared
     @State private var selected: DeviceItem.ID?
     @State private var dismissed: DeviceItem.ID?
-    /// "not on mac?" is open, about this device.
-    @State private var others: DeviceKind?
     /// The mode in the question.
     @State private var wanted: AppMode?
 
     var body: some View {
         ODSheet(inMenuBar: inMenuBar,
-                page: Binding { model.page.rawValue } set: { (model.page, others) = (TransmitterPage(rawValue: $0) ?? .connect, nil) },
+                page: Binding { model.page.rawValue } set: { model.turn(to: TransmitterPage(rawValue: $0) ?? .connect) },
                 pages: TransmitterPage.names) {
             ModePlate(mode: .transmitter, asking: wanted != nil) {
                 if AppMode.transmitter.asksBeforeSwitching(to: $0, busy: held > 0) { wanted = $0 } else { ModeSwitch.go($0) }
@@ -26,7 +24,7 @@ struct TransmitterSheet: View {
         } content: {
             switch model.page {
             case .connect:
-                if let others { OtherDevicesPage(kind: others) { self.others = nil } } else { connectPage }
+                if let others = model.others { OtherDevicesPage(kind: others, hasEscape: wanted == nil) { model.others = nil } } else { connectPage }
             case .picture:
                 PicturePage(mode: Binding { controller.mode } set: { setMode($0) }, quality: Binding { controller.quality } set: { setQuality($0) },
                             live: held) {
@@ -57,9 +55,9 @@ struct TransmitterSheet: View {
                         // What each size gives can change without word from the device.
                         if let id = $0 { model.session(for: id)?.refreshDisplaySize() }
                     },
-                    dismissed: $dismissed) { model.connect($0.id) { model.page = .permissions } } disconnect: { model.disconnect($0.id) } setSize: {
+                    dismissed: $dismissed) { model.connect($0.id) { model.turn(to: .permissions) } } disconnect: { model.disconnect($0.id) } setSize: {
             model.session(for: $0.id)?.setDisplaySize($1)
-        } openOtherDevices: { others = $0 ?? .ipad }
+        } openOtherDevices: { model.others = $0 ?? .ipad }
     }
 
     private func setMode(_ mode: CaptureMode) {
@@ -79,10 +77,10 @@ struct TransmitterSheet: View {
         switch action {
         case .shutDown(let id):
             model.session(for: id)?.sender.requestPower(.shutdown)
-            model.page = .connect
+            model.turn(to: .connect)
         case .disconnectAll:
             controller.disconnectAll()
-            model.page = .connect
+            model.turn(to: .connect)
         case .showLogs: Log.revealInFinder()
         case .checkForUpdates: break // no updates before the release
         case .quit: NSApp.terminate(nil)

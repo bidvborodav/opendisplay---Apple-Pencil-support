@@ -1,8 +1,10 @@
+import Carbon.HIToolbox
 import SwiftUI
 
 @MainActor
 enum MainWindow {
     private static var window: NSWindow?
+    static var isKey: Bool { window?.isKeyWindow == true }
 
     static func show() {
         if window == nil {
@@ -54,7 +56,7 @@ enum MainWindow {
 /// Escape closes the window when nothing on the sheet wants it.
 private final class SheetWindow: NSWindow {
     override func keyDown(with event: NSEvent) {
-        guard event.keyCode == 53 else { return super.keyDown(with: event) }
+        guard Int(event.keyCode) == kVK_Escape else { return super.keyDown(with: event) }
         // The cancel key of an open card comes first.
         if !performKeyEquivalent(with: event) { performClose(nil) }
     }

@@ -5,7 +5,7 @@ import XCTest
 final class ReceiverUITests: XCTestCase {
     private let app = XCUIApplication(url: OneWindow.url)
     private var keys: XCUIElementQuery { app.windows["OpenDisplay"].buttons }
-    private var shared: XCUIElement { app.checkBoxes["shared mouse and keyboard"] }
+    private var shared: XCUIElement { app.checkBoxes["control from the other mac"] }
     /// Too long to search for as a whole.
     private var question: XCUIElement {
         app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "you are using the other mac's mouse and keyboard.")).firstMatch
@@ -26,7 +26,8 @@ final class ReceiverUITests: XCTestCase {
         open("receive-hidden")
         expect("the picture still arrives. press show window to see it.")
         press("show window")
-        expect("this mac is a display for Studio Mac.")
+        expect("3024 × 1900 at 60 fps")
+        XCTAssertFalse(app.staticTexts["the picture still arrives. press show window to see it."].exists)
         press("full screen")
         expect("went full screen")
         let name = app.textFields["name"]
@@ -34,10 +35,14 @@ final class ReceiverUITests: XCTestCase {
         name.click()
         withLatinKeyboard {
             app.typeKey("a", modifierFlags: .command)
-            app.typeText("Kitchen Mac")
+            app.typeText("Kitchen 2")
         }
-        XCTAssertEqual(name.value as? String, "Kitchen Mac")
+        XCTAssertEqual(name.value as? String, "Kitchen 2", "a digit is text here")
         shot(app, "receive, name")
+        app.typeKey("3", modifierFlags: .command)
+        expect("the other mac removes this display.")
+        app.typeKey("1", modifierFlags: [])
+        XCTAssertTrue(name.appears(within: 3))
         XCTAssertFalse(app.staticTexts["performance overlay"].exists, "a debug feature")
     }
 
@@ -67,7 +72,7 @@ final class ReceiverUITests: XCTestCase {
         expect("the other mac's mouse and keyboard are working here.")
         shared.click()
         XCTAssertTrue(question.appears(within: 3))
-        shot(app, "share input, asking")
+        shot(app, "control, asking")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(question.disappears(within: 3), "Escape keeps it on")
         expect("take them back")
@@ -104,7 +109,7 @@ final class ReceiverUITests: XCTestCase {
 
     func testReceiverPagesInLightAndDark() {
         open("share-on")
-        inLightAndDark { appearance, _ in shot(app, "share input, \(appearance)") }
+        inLightAndDark { appearance, _ in shot(app, "control, \(appearance)") }
     }
 
     private func open(_ view: String) {

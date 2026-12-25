@@ -13,7 +13,7 @@ final class PermissionsUITests: XCTestCase {
         XCTAssertFalse(warning.exists, "steps only for the next permission")
         press("open settings…, screen & system audio recording")
         expect("pressed open settings…")
-        XCTAssertTrue(app.staticTexts["allowed, screen & system audio recording"].exists)
+        XCTAssertTrue(app.staticTexts["screen & system audio recording, allowed"].exists)
         XCTAssertTrue(warning.appears(within: 3))
         shot(app, "permissions, steps")
         press("open settings…, system & app protection override")
@@ -24,7 +24,7 @@ final class PermissionsUITests: XCTestCase {
 
     func testOffAndReopen() {
         open("permissions-26-off")
-        XCTAssertTrue(app.staticTexts["it is off."].appears(within: 3))
+        XCTAssertTrue(app.staticTexts["screen & system audio recording, off"].appears(within: 3))
         XCTAssertFalse(app.buttons["reset entry, screen & system audio recording"].exists, "it is only off")
         app.terminate()
         open("permissions-26-not-recognised")

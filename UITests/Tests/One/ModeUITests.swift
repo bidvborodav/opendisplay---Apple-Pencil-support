@@ -37,8 +37,23 @@ final class ModeUITests: XCTestCase {
     func testTheReceiversPages() {
         _ = launch(["-appMode", "receiver"])
             .verifyReceiver()
-            .turnPages([("2 share input", "shared mouse and keyboard"), ("3 app", "quit"), ("1 receive", "receive")])
+            .turnPages([("2 control", "control from the other mac"), ("3 app", "quit"), ("1 receive", "receive")])
             .escapeTwice()
+    }
+
+    /// Nothing has the focus yet: the keys work at once.
+    func testNumberKeysTurnThePages() {
+        _ = launch(["-appMode", "transmitter"])
+            .verifyTransmitter()
+            .turnPagesByKey([("2", [], "arrangement"), ("4", .command, "logs"), ("3", [], "local network"), ("1", [], "connect")])
+            .escapeFromOtherDevices()
+            .escapeTwice()
+    }
+
+    func testTheViewMenuListsThePages() {
+        _ = launch(["-appMode", "receiver"])
+            .verifyReceiver()
+            .choose("control", inMenu: "View", shows: "control from the other mac")
     }
 
     func testSecondCopyShowsTheFirst() {

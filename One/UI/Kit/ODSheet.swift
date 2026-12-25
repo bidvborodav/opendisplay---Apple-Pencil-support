@@ -30,6 +30,7 @@ struct ODPageIndex: View {
                 .focused($focus, equals: number)
                 .odFocusRing(focus == number, color: current ? palette.focusOnInk : palette.focus,
                              radius: ODRadius.none, offset: -ODStroke.mark)
+                .help("⌘\(number)")
                 .accessibilityLabel("\(number) \(pages[number - 1])")
                 .accessibilityAddTraits(current ? .isSelected : [])
             }
@@ -185,6 +186,8 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
             }
         }
         .frame(width: ODSize.sheetWidth)
+        // A render cannot draw an AppKit view.
+        .background { if !whole { ODPageKeys(count: pages.count) { page = $0 } } }
         .background(palette.paper)
     }
 

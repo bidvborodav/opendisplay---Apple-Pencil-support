@@ -34,7 +34,8 @@ struct ODFigureLook: Equatable {
         inset(kind == .mac && (sharesInput || windowed))
     }
 
-    init(_ state: ReceiverState, windowed: Bool = false) {
+    /// `otherIsOld`: the other mac is the one to update.
+    init(_ state: ReceiverState, windowed: Bool = false, otherIsOld: Bool = false) {
         isLive = [.receiving, .hidden, .shared].contains(state)
         sharesInput = state == .shared
         window = isLive ? .across : .home
@@ -44,6 +45,7 @@ struct ODFigureLook: Equatable {
         case .receiving, .shared: (right, link) = (.picture, .solid)
         case .hidden: link = .solid
         case .restarting: (right, link) = (.hatched, .busy)
+        case .update where otherIsOld: (left, right, link) = (.hatched, .empty, .bad)
         case .update: (right, link) = (.hatched, .bad)
         }
         inset(sharesInput || windowed)

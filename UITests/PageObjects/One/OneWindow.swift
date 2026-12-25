@@ -56,12 +56,12 @@ final class OneWindow: Screen {
         return self
     }
 
-    /// Page 1.1 opens over page 1, and the tab leads back.
+    /// "not on mac?" opens over page 1, and the tab leads back.
     func openOtherDevicesAndReturn() -> Self {
-        require(window.buttons["not on mac? get the app on another device"]).click()
+        require(window.buttons["not on mac?"]).click()
         require(window.buttons["back to page 1"])
         window.buttons["1 connect"].clickCentre()
-        XCTAssertTrue(window.buttons["back to page 1"].disappears(within: 5), "the tab closes page 1.1")
+        XCTAssertTrue(window.buttons["back to page 1"].disappears(within: 5), "the tab closes it")
         return self
     }
 
@@ -71,6 +71,31 @@ final class OneWindow: Screen {
             require(window.buttons[page.tab]).clickCentre()
             require(window.staticTexts[page.shows])
         }
+        return self
+    }
+
+    func turnPagesByKey(_ pages: [(key: String, held: XCUIElement.KeyModifierFlags, shows: String)]) -> Self {
+        for page in pages {
+            app.typeKey(page.key, modifierFlags: page.held)
+            require(window.staticTexts[page.shows])
+        }
+        return self
+    }
+
+    /// Escape leads back to page 1, and the window stays.
+    func escapeFromOtherDevices() -> Self {
+        require(window.buttons["not on mac?"]).click()
+        let back = require(window.buttons["back to page 1"])
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(back.disappears(within: 5))
+        XCTAssertTrue(window.exists, "the window stays open")
+        return self
+    }
+
+    func choose(_ item: String, inMenu menu: String, shows text: String) -> Self {
+        require(app.menuBars.menuBarItems[menu]).click()
+        require(app.menuBars.menuItems[item]).click()
+        require(window.staticTexts[text])
         return self
     }
 

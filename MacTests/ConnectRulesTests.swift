@@ -26,6 +26,24 @@ final class ConnectRulesTests: XCTestCase {
         XCTAssertEqual(MapPlace.places(for: [item("a", side: .below), item("b", side: .below)]), ["a": .below, "b": .right])
     }
 
+    // MARK: which five
+
+    private func names(_ devices: [DeviceItem]) -> String { ConnectMap.order(devices).map(\.name).joined() }
+
+    func testUpToFiveKeepTheirOrder() {
+        XCTAssertEqual(names([item("a"), item("b"), item("c"), item("d"), item("e", .extending)]), "abcde")
+    }
+
+    func testAConnectedDeviceIsNeverBehindMore() {
+        let six = ["a", "b", "c", "d", "e"].map { item($0) } + [item("f", .extending), item("g")]
+        XCTAssertEqual(names(six), "abcdfeg", "the others keep their order")
+        for state in TransmitterState.allCases where state != .ready && state != .idle {
+            let devices = ConnectMap.order(["a", "b", "c", "d", "e"].map { item($0) } + [item("f", state)])
+            XCTAssertTrue(devices.prefix(ConnectMap.fit).contains { $0.name == "f" }, "\(state)")
+            XCTAssertTrue(devices.prefix(ConnectMap.fit).contains { $0 == ConnectHelp(devices).device }, "the line speaks of a device in sight")
+        }
+    }
+
     // MARK: help line
 
     private func text(_ devices: DeviceItem..., dismissed: String? = nil) -> String? {

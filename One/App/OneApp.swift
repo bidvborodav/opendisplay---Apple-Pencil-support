@@ -26,15 +26,23 @@ enum OneEntry {
 final class MenuBarState: ObservableObject {
     @Published var inserted = false
     @Published var filled = false
+    /// The icon in words.
+    @Published var words = "not connected"
 
     init() {
         switch AppMode.stored() {
         case .transmitter: TransmitterModel.shared.$devices.map { $0.contains(where: \.state.isLive) }.assign(to: &$filled)
+            TransmitterModel.shared.$devices.map { devices in
+                ConnectHelp.count(devices) ?? Self.words(devices.contains(where: \.state.isLive))
+            }.assign(to: &$words)
         case .receiver: ReceiverController.shared.$facts.map(\.streaming).assign(to: &$filled)
+            ReceiverController.shared.$facts.map { Self.words($0.streaming) }.assign(to: &$words)
         case nil: return
         }
         PresentationStore.shared.$presentation.map { $0 == .menuBar }.assign(to: &$inserted)
     }
+
+    private nonisolated static func words(_ connected: Bool) -> String { connected ? "connected" : "not connected" }
 }
 
 struct OneApp: App {
@@ -47,9 +55,10 @@ struct OneApp: App {
         } label: {
             // Without a label VoiceOver speaks the name of the picture.
             Image(menu.filled ? "OpenDisplaySymbolFilled" : "OpenDisplaySymbol",
-                  label: Text(menu.filled ? "OpenDisplay, connected" : "OpenDisplay, not connected"))
+                  label: Text("OpenDisplay, \(menu.words)"))
         }
         .menuBarExtraStyle(.window)
+        .commands { PageCommands() }
     }
 }
 

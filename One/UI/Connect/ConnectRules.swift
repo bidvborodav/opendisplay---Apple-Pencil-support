@@ -63,7 +63,7 @@ struct ConnectHelp: Equatable {
     /// The device was let go, and the line still speaks about it.
     let isDismissed: Bool
 
-    /// `devices` in sight, oldest first.
+    /// `devices` in sight, in the order of the map.
     init(_ devices: [DeviceItem], dismissed: String? = nil) {
         let urgent = [TransmitterState.denied, .failed, .checkDevice, .lost, .silent, .recovering, .starting]
             .lazy.compactMap { state in devices.first { $0.state == state } }.first
@@ -97,4 +97,13 @@ struct ConnectHelp: Equatable {
 enum ConnectMap {
     /// How many devices the map shows at once.
     static let fit = 5
+
+    /// With more than fit, everything but the ready ones comes first: what is connected, and what needs a person, is never
+    /// behind "more". Otherwise nothing changes its place.
+    static func order(_ devices: [DeviceItem]) -> [DeviceItem] {
+        guard devices.count > fit else { return devices }
+        let busy = devices.filter { $0.state != .ready }, ready = devices.filter { $0.state == .ready }
+        let first = Set((busy + ready).prefix(fit).map(\.id))
+        return devices.filter { first.contains($0.id) } + devices.filter { !first.contains($0.id) }
+    }
 }

@@ -33,7 +33,6 @@ final class ConnectUITests: XCTestCase {
         mac.click()
         XCTAssertTrue(disconnect.appears(within: 3))
         XCTAssertTrue(mac.isSelected)
-        expect("extending, on the cable")
         app.buttons["more space"].click()
         expect("looks like 1890 × 1188")
         shot(app, "card")

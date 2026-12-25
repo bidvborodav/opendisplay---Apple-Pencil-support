@@ -1,5 +1,12 @@
 import SwiftUI
 
+/// The open page, for the sheet and the View menu.
+@MainActor
+final class ReceiverPages: ObservableObject {
+    static let shared = ReceiverPages()
+    @Published var page = ReceiverPage.receive
+}
+
 /// The three pages of the mac that is a screen.
 struct ReceiverSheet: View {
     var inMenuBar = false
@@ -8,7 +15,7 @@ struct ReceiverSheet: View {
     @ObservedObject private var app = PresentationStore.shared
     @AppStorage("receiverName") private var name = ""
     @AppStorage(PortalInjector.enabledKey) private var shares = false
-    @State private var page = ReceiverPage.receive
+    @ObservedObject private var pages = ReceiverPages.shared
     /// The mode in the question.
     @State private var wanted: AppMode?
 
@@ -18,7 +25,7 @@ struct ReceiverSheet: View {
 
     var body: some View {
         let facts = controller.facts, state = ReceiverState(facts)
-        ODSheet(inMenuBar: inMenuBar, page: Binding { page.rawValue } set: { page = ReceiverPage(rawValue: $0) ?? .receive },
+        ODSheet(inMenuBar: inMenuBar, page: Binding { pages.page.rawValue } set: { pages.page = ReceiverPage(rawValue: $0) ?? .receive },
                 pages: ReceiverPage.names) {
             ModePlate(mode: .receiver, asking: wanted != nil) {
                 if AppMode.receiver.asksBeforeSwitching(to: $0, busy: facts.connected) { wanted = $0 } else { ModeSwitch.go($0) }
@@ -26,7 +33,7 @@ struct ReceiverSheet: View {
         } notice: {
             if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { ModeSwitch.go(wanted) } }
         } content: {
-            switch page {
+            switch pages.page {
             case .receive:
                 ReceivePage(state: state, sender: Self.sender, link: facts.link,
                             name: Binding { name } set: { controller.setAdvertisedName($0) }, computerName: Self.computerName,
