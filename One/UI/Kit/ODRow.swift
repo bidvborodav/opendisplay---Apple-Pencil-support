@@ -47,8 +47,13 @@ struct ODCallout: View {
 /// The caption of a callout, with its control. `stacked` puts a wide control
 /// under the label.
 struct ODRow<Control: View>: View {
+    /// What is above it: another row, a figure, or the top of the page.
+    enum Start { case line, figure, page }
+
+    var start = Start.line
     var number: Int?
-    let label: String
+    /// Nil when the key says it.
+    var label: String?
     var note: String?
     var active = false
     var stacked = false
@@ -59,6 +64,7 @@ struct ODRow<Control: View>: View {
     @ViewBuilder let control: Control
     @FocusState private var inside: Bool
     @Environment(\.odPalette) private var palette
+    private static var inset: CGFloat { ODSpace.s3 - ODStroke.hair }
 
     var body: some View {
         VStack(alignment: .leading, spacing: ODSpace.s3) {
@@ -70,7 +76,7 @@ struct ODRow<Control: View>: View {
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(label).od(.label).foregroundStyle(palette.ink)
+                    if let label { Text(label).od(.label).foregroundStyle(palette.ink) }
                     if let note { Text(note).od(.note).foregroundStyle(palette.muted) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -79,12 +85,13 @@ struct ODRow<Control: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             if stacked { control }
         }
-        .padding(.vertical, ODSpace.s3 - ODStroke.hair)
-        .frame(minHeight: ODSize.row)
+        .padding(.top, start == .page ? 0 : Self.inset)
+        .padding(.bottom, Self.inset)
+        .frame(minHeight: start == .page ? ODSize.row - Self.inset : ODSize.row)
         // A tall page offers less height than its rows need, and a minimum alone would accept that.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, ODStroke.hair)
-        .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
+        .padding(.top, start == .figure ? ODSpace.s1 : ODStroke.hair)
+        .overlay(alignment: .top) { if start == .line { palette.line.frame(height: ODStroke.hair) } }
         .focused($inside)
         .onHover { if $0 { onActive() } }
         .onChange(of: inside) { if inside { onActive() } }

@@ -12,7 +12,7 @@ struct PictureDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             PicturePage(mode: $mode, quality: $quality, live: live, arrange: { pressed = "opened displays" }, active: active)

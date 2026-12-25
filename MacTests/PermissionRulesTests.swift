@@ -18,7 +18,7 @@ final class PermissionRulesTests: XCTestCase {
     func testEachAnswerHasItsOwnKey() {
         for permission in OnePermission.allCases {
             XCTAssertNil(row(permission, .allowed).key)
-            XCTAssertNil(row(permission, .allowed).note, "the tick says it")
+            XCTAssertEqual(row(permission, .allowed).note, permission.does)
             for answer in [PermissionAnswer.missing, .off, .unknown] {
                 XCTAssertEqual(row(permission, answer).key, .openSettings, "\(answer)")
             }
@@ -43,11 +43,26 @@ final class PermissionRulesTests: XCTestCase {
         }
     }
 
-    func testSaysThatItIsOffOnlyWhenItKnows() {
-        XCTAssertEqual(row(.screenRecording, .off).note, "it is off.")
-        XCTAssertEqual(row(.accessibility, .off).note, "optional. it is off.")
-        XCTAssertNil(row(.screenRecording, .missing).note, "its drawing says it")
-        XCTAssertEqual(row(.localNetwork, .unknown).note, row(.localNetwork, .missing).note, "what it does, not how macOS behaves")
+    func testTheNoteSaysWhatItDoes() {
+        for answer in [PermissionAnswer.missing, .off, .unknown] {
+            XCTAssertEqual(row(.screenRecording, answer).note, OnePermission.screenRecording.does)
+            XCTAssertEqual(row(.localNetwork, answer).note, OnePermission.localNetwork.does, "not how macOS behaves")
+            XCTAssertEqual(row(.accessibility, answer).note,
+                           OnePermission.accessibility.does + " it is optional, and the picture works without it.")
+        }
+        XCTAssertEqual(row(.screenRecording, .relaunch).note, "allowed. reopen OpenDisplay to use it.")
+    }
+
+    /// The drawing must never look allowed when it is not, or off when nobody knows.
+    func testTheDrawingAndItsWordsFollowTheAnswer() {
+        let all: [(PermissionAnswer, PermissionAnswer.Look, String)] = [
+            (.allowed, .on, "allowed"), (.missing, .off, "off"), (.off, .off, "off"),
+            (.relaunch, .off, "allowed after a reopen"), (.unknown, .unknown, "macOS does not say if it is allowed"),
+        ]
+        for (answer, look, spoken) in all {
+            XCTAssertEqual(answer.look, look, "\(answer)")
+            XCTAssertEqual(answer.spoken, spoken, "\(answer)")
+        }
     }
 
     /// Measured on 27.4: with another signature the old entry stays on in the list. macOS asks, and still says "never asked".
@@ -93,12 +108,12 @@ final class PermissionRulesTests: XCTestCase {
     }
 
     func testAnotherPageGivesItsOwnReason() {
-        func note(_ answer: PermissionAnswer) -> String? {
+        func note(_ answer: PermissionAnswer) -> String {
             PermissionWords(.accessibility, answer, why: "for this page.", os: .init(majorVersion: 26, minorVersion: 0, patchVersion: 0),
                             appName: "OpenDisplay").note
         }
         XCTAssertEqual(note(.off), "for this page.")
-        XCTAssertNil(note(.allowed))
+        XCTAssertEqual(note(.allowed), "for this page.")
     }
 
     func testNextIsTheFirstThatNeedsWork() {

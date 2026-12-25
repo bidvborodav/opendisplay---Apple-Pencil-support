@@ -12,7 +12,7 @@ struct ODGallery: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(page: $page, pages: TransmitterPage.names) {
             ODKey("plate") {}
         } notice: {
             ODNotice(text: "this shuts down Spare Mac now. an app with unsaved changes can still stop it.",
@@ -21,7 +21,7 @@ struct ODGallery: View {
                 ODKey("shut down", kind: .fault) { pressed = "shut down" }
             }
         } content: {
-            ODHead(number: "1", title: "connect") { ODStateMark(TransmitterState.ready).padding(.bottom, 5) }
+            ODHead(title: "connect") { ODStateMark(TransmitterState.ready) }
             Text("Spare Mac is listening. press connect.").od(.body).foregroundStyle(palette.ink).padding(.bottom, 12)
             ODRow(number: 1, label: "Spare Mac", note: "on the cable", active: active == 1, onActive: { active = 1 }) {
                 ODKey("connect", kind: .press) { pressed = "connect" }

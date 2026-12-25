@@ -16,6 +16,16 @@ final class DeviceStateTests: XCTestCase {
             "your mouse and keyboard are on Spare Mac. press ⌃⌥⌘esc to take them back.")
     }
 
+    func testBothMacsCallItControlled() {
+        XCTAssertEqual(TransmitterState.sharing.word, "controlled")
+        XCTAssertEqual(ReceiverState.shared.word, "controlled")
+    }
+
+    func testTheDrawingSaysWhatNeedsNoSentence() {
+        XCTAssertEqual(TransmitterState.allCases.filter { $0.say("Spare Mac") == nil }, [.mirroring])
+        XCTAssertEqual(ReceiverState.allCases.filter { $0.say("Studio Mac") == nil }, [.receiving])
+    }
+
     func testCheckDeviceHasItsOwnMark() {
         XCTAssertEqual(TransmitterState.allCases.filter { $0.mark == .check }, [.checkDevice])
     }

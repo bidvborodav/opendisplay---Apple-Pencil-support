@@ -21,7 +21,7 @@ struct ReceiverDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["receive", "share input", "app"]) {
+        ODSheet(page: $page, pages: ReceiverPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             switch page {
@@ -42,7 +42,7 @@ struct ReceiverDemo: View {
                     (tried, permission) = (false, key == .resetEntry ? .off : .allowed)
                 }
             default:
-                AppPage(number: "3", quitNote: "the other mac removes this display.", presentation: $presentation) {
+                AppPage(quitNote: "the other mac removes this display.", presentation: $presentation) {
                     pressed = "\($0)"
                 }
             }

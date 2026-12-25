@@ -15,7 +15,7 @@ struct AppPageDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             AppPage(presentation: $presentation, macs: macs, live: live, canCheckForUpdates: canCheckForUpdates, asking: asking) {

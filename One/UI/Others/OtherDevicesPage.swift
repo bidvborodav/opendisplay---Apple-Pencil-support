@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Page 1.1: leads to the download on a device that is not a Mac, and explains its controls.
+/// Behind page 1: leads to the download on a device that is not a Mac, and explains its controls.
 struct OtherDevicesPage: View {
     @State var kind: DeviceKind = .ipad
     /// The controls are open. They stay as they are when the device changes.
@@ -11,7 +11,7 @@ struct OtherDevicesPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "1.1", title: "not on mac?") {
+            ODHead(title: "not on mac?") {
                 ODKey("back", action: onBack).accessibilityLabel("back to page 1")
             }
             ODKeyGroup(label: "receiver",

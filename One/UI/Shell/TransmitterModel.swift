@@ -13,7 +13,7 @@ final class TransmitterModel: ObservableObject {
     @Published private(set) var canShutDown: Set<DeviceItem.ID> = []
 
     /// The page of the sheet. The first touch can open page 3.
-    @Published var page = 1
+    @Published var page = TransmitterPage.connect
 
     private let controller = SenderController.shared
     private var entries: [DeviceItem.ID: SenderController.DeviceEntry] = [:]
@@ -48,7 +48,7 @@ final class TransmitterModel: ObservableObject {
         }
         controller.onInputBlocked = { [weak self] in
             guard PermissionModel.shared.askForAccessibility() else { return }
-            self?.page = 3
+            self?.page = .permissions
             MainWindow.show()
         }
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)

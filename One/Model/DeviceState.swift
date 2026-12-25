@@ -21,7 +21,7 @@ enum TransmitterState: CaseIterable {
         case .mirroring: "mirroring"
         case .asleep: "asleep"
         case .failed: "failed"
-        case .sharing: "sharing input"
+        case .sharing: "controlled"
         case .lost: "reconnecting"
         case .silent: "silent"
         case .denied: "needs permission"
@@ -48,8 +48,8 @@ enum TransmitterState: CaseIterable {
         }
     }
 
-    /// `grace` is the reconnect window: 10 s, 20 s for Android over USB.
-    func say(_ name: String, grace: Int = 10, trouble: TroubleKind? = nil) -> String {
+    /// Nil when the drawing says it. `grace` is the reconnect window: 10 s, 20 s for Android over USB.
+    func say(_ name: String, grace: Int = 10, trouble: TroubleKind? = nil) -> String? {
         switch trouble {
         case .locked: return "\(name) is locked. unlock it, and OpenDisplay tries again by itself."
         case .appNotOpened: return "OpenDisplay did not open on \(name). install it there, or allow the usb accessory. then press \(name) to retry."
@@ -61,9 +61,9 @@ enum TransmitterState: CaseIterable {
         case .idle: "no receiver in sight. open OpenDisplay on the other mac and choose receiver."
         case .ready: "\(name) is listening. press connect."
         case .starting: "building a display for \(name). this takes a moment."
-        case .extending: "\(name) is your second screen. drag a window across."
-        case .mirroring: "\(name) shows the same picture as this mac."
-        case .asleep: "\(name) is asleep. the display returns when it wakes."
+        case .extending: "drag a window across."
+        case .mirroring: nil
+        case .asleep: "the display returns when it wakes."
         case .failed: "the connection did not start. press retry."
         case .sharing: "your mouse and keyboard are on \(name). press ⌃⌥⌘esc to take them back."
         case .lost: "the connection dropped. OpenDisplay tries again for \(grace) seconds."
@@ -85,7 +85,7 @@ enum ReceiverState: CaseIterable {
         case .waiting: "waiting"
         case .receiving: "receiving"
         case .hidden: "window closed"
-        case .shared: "sharing input"
+        case .shared: "controlled"
         case .restarting: "restarting"
         case .update: "update needed"
         }
@@ -100,15 +100,21 @@ enum ReceiverState: CaseIterable {
         }
     }
 
-    func say(_ other: String, otherIsOld: Bool = false) -> String {
+    /// For VoiceOver: the state, and what to do about it.
+    func spoken(_ other: String, otherIsOld: Bool = false) -> String {
+        ["\(word).", say(other, otherIsOld: otherIsOld)].compactMap { $0 }.joined(separator: " ")
+    }
+
+    /// Nil when the drawing says it.
+    func say(_ other: String, otherIsOld: Bool = false) -> String? {
         switch self {
         case .waiting: "this mac is ready. press connect on the other mac."
-        case .receiving: "this mac is a display for \(other)."
+        case .receiving: nil
         case .hidden: "the picture still arrives. press show window to see it."
         case .shared: "the other mac's mouse and keyboard are working here."
         case .restarting: "the listener stopped and is starting again by itself."
         case .update where otherIsOld: "update OpenDisplay on \(other)."
-        case .update: "the two macs run versions that do not match. check for updates."
+        case .update: "the two macs run versions that do not match."
         }
     }
 }

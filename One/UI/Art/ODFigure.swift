@@ -105,7 +105,7 @@ struct ODFigure: View {
             guard var end = place.end else { continue }
             if place == .link, link != .wifi { end.y = 160 }
             pen.hair(Path { $0.move(to: place.centre); $0.addLine(to: end) })
-            pen.context.fill(Path(ellipseIn: CGRect(x: end.x - 2, y: end.y - 2, width: 4, height: 4)), with: .color(pen.ink))
+            pen.dot(end)
         }
     }
 

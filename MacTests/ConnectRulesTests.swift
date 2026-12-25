@@ -28,7 +28,7 @@ final class ConnectRulesTests: XCTestCase {
 
     // MARK: help line
 
-    private func text(_ devices: DeviceItem..., dismissed: String? = nil) -> String {
+    private func text(_ devices: DeviceItem..., dismissed: String? = nil) -> String? {
         ConnectHelp(devices, dismissed: dismissed).text
     }
 
@@ -40,20 +40,21 @@ final class ConnectRulesTests: XCTestCase {
         XCTAssertEqual(text(item("A", .denied, trouble: .reopen)), "allowed. A connects after this.")
         XCTAssertEqual(text(item("A", .denied, trouble: .notRecognised)),
                        "macOS does not recognise this copy of OpenDisplay. press A to open page 3.")
-        XCTAssertEqual(text(item("A", .extending)), "A is your second screen. drag a window across.")
-        XCTAssertEqual(text(item("A", .extending), item("B", .extending)), "2 screens are yours. drag a window to any of them.")
-        XCTAssertEqual(text(item("A", .mirroring), item("B", .mirroring)), "2 screens show the same picture as this mac.")
-        XCTAssertEqual(text(item("A", .asleep)), "A is asleep. the display returns when it wakes.")
+        XCTAssertEqual(text(item("A", .extending)), "drag a window across.")
+        XCTAssertEqual(text(item("A", .extending), item("B", .extending)), "drag a window to any of them.")
+        XCTAssertNil(text(item("A", .mirroring)), "the drawing shows it")
+        XCTAssertNil(text(item("A", .mirroring), item("B", .mirroring)))
+        XCTAssertEqual(text(item("A", .asleep)), "the display returns when it wakes.")
     }
 
     func testTroubleKeepsItsOwnSentence() {
-        XCTAssertTrue(text(item("Tablet", .failed, trouble: .appNotOpened)).hasPrefix("OpenDisplay did not open on Tablet."))
-        XCTAssertTrue(text(item("Tablet", .checkDevice, trouble: .locked)).hasPrefix("Tablet is locked."))
+        XCTAssertTrue(text(item("Tablet", .failed, trouble: .appNotOpened))?.hasPrefix("OpenDisplay did not open on Tablet.") == true)
+        XCTAssertTrue(text(item("Tablet", .checkDevice, trouble: .locked))?.hasPrefix("Tablet is locked.") == true)
     }
 
     func testAndroidOnUsbHasLongerToComeBack() {
-        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .usb)).contains("20 seconds"))
-        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .wifi)).contains("10 seconds"))
+        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .usb))?.contains("20 seconds") == true)
+        XCTAssertTrue(text(item("A", .lost, kind: .android, link: .wifi))?.contains("10 seconds") == true)
     }
 
     func testMostUrgentDeviceSpeaks() {

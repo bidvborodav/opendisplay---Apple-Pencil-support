@@ -16,7 +16,7 @@ struct ModeDemo: View {
     var body: some View {
         if let mode {
             ODSheet(inMenuBar: inMenuBar, page: $page,
-                    pages: mode == .transmitter ? ["connect", "picture", "permissions", "app"] : ["receive", "share input", "app"]) {
+                    pages: mode == .transmitter ? TransmitterPage.names : ReceiverPage.names) {
                 ModePlate(mode: mode, only: only, isOpen: isOpen, asking: wanted != nil) {
                     if mode.asksBeforeSwitching(to: $0, busy: isBusy) { wanted = $0 } else { self.mode = $0 }
                 }
@@ -25,7 +25,7 @@ struct ModeDemo: View {
                     ModeNotice(wanted: wanted) { self.wanted = nil } go: { (self.mode, self.wanted) = (wanted, nil) }
                 }
             } content: {
-                ODHead(number: "1", title: mode == .transmitter ? "connect" : "receive") {}
+                ODTabHead(mode == .transmitter ? "connect" : "receive")
                 Text("this mac is the \(mode.rawValue).").od(.body).foregroundStyle(palette.ink).padding(.bottom, 12)
                 ODKey("outside") { pressed += 1 }
                 Text("pressed \(pressed)").od(.note).foregroundStyle(palette.muted)

@@ -9,53 +9,99 @@ struct PermissionsPage: View {
     /// The name in the lists of System Settings.
     let appName: String
     let act: (OnePermission, PermissionKey) -> Void
-    @Environment(\.odPalette) private var palette
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "3", title: "permissions") {}
-            Text("macOS asks you to allow three things. OpenDisplay checks them for you.")
-                .od(.body).foregroundStyle(palette.ink)
-                .frame(maxWidth: .infinity, minHeight: ODSize.sentence, alignment: .topLeading)
-                .padding(.bottom, ODSpace.s3)
+            ODTabHead("permissions")
             let next = OnePermission.next(answers)
-            HStack(alignment: .top, spacing: ODSpace.s3) {
+            VStack(spacing: ODSpace.s3) {
                 ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
-                    VStack(alignment: .leading, spacing: ODSpace.label) {
-                        PermissionArt(permission: permission)
-                        HStack(spacing: ODSpace.label) {
-                            ODCallout(number: at + 1, active: permission == next)
-                            Text(permission.does).od(.note).foregroundStyle(palette.ink).lineLimit(1).fixedSize()
-                        }
+                    let answer = answers[permission] ?? .missing
+                    PermissionCard(number: at + 1, permission: permission, answer: answer, isNext: permission == next,
+                                   words: PermissionWords(permission, answer, tried: tried.contains(permission), os: os, appName: appName)) {
+                        act(permission, $0)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel("\(at + 1). \(permission.does)")
-                    .accessibilityAddTraits(.isStaticText)
-                }
-            }
-            .padding(.bottom, ODSpace.s4)
-            ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
-                PermissionRow(number: at + 1, isNext: permission == next, optional: permission == .accessibility,
-                              words: PermissionWords(permission, answers[permission] ?? .missing, tried: tried.contains(permission),
-                                                     os: os, appName: appName)) {
-                    act(permission, $0)
                 }
             }
         }
     }
 }
 
-/// What a permission does, between this mac and a device. What it adds is filled with `press`.
+/// One permission: what it does, drawn and in words, and its key. The key stays above the steps, so it never drops out of sight.
+private struct PermissionCard: View {
+    private static let art: CGFloat = 148, height: CGFloat = 136
+    let number: Int
+    let permission: OnePermission
+    let answer: PermissionAnswer
+    let isNext: Bool
+    let words: PermissionWords
+    let act: (PermissionKey) -> Void
+    @Environment(\.odPalette) private var palette
+
+    var body: some View {
+        let help = PermissionHelp(isNext: isNext, words: words, act: act)
+        VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                PermissionArt(permission: permission, look: answer.look)
+                    .padding(.horizontal, ODSpace.s1)
+                    .frame(width: Self.art)
+                    .frame(maxHeight: .infinity)
+                    .background(palette.panel)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: ODSpace.s2) {
+                    HStack(spacing: ODSpace.s2) {
+                        ODCallout(number: number, active: isNext).accessibilityHidden(true)
+                        Text(words.name).od(.label).foregroundStyle(palette.ink)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityLabel("\(words.name), \(answer.spoken)")
+                        if words.key == nil { ODTick().accessibilityHidden(true) }
+                    }
+                    Text(words.note).od(.plain).foregroundStyle(palette.muted)
+                    if let key = words.key {
+                        PermissionKeyButton(key: key, name: words.name, isMain: isNext && !permission.isOptional, act: act)
+                    }
+                }
+                .padding(.vertical, ODSpace.s3)
+                .padding(.horizontal, ODSpace.s3 + ODStroke.ring)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(minHeight: Self.height - 2 * ODStroke.hair)
+            .fixedSize(horizontal: false, vertical: true)
+            if !help.isEmpty {
+                help
+                    .padding(.horizontal, ODSpace.s3 + ODStroke.ring)
+                    .padding(.vertical, ODSpace.s3)
+                    .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
+            }
+        }
+        .padding(ODStroke.hair)
+        .clipShape(RoundedRectangle(cornerRadius: ODRadius.key))
+        .overlay { RoundedRectangle(cornerRadius: ODRadius.key).strokeBorder(palette.ink, lineWidth: ODStroke.hair) }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(words.name)
+    }
+}
+
+/// What a permission does, between this mac and a device. In colour once it is allowed, dashed while it is off, and a plain
+/// outline when macOS does not say.
 private struct PermissionArt: View {
     let permission: OnePermission
+    let look: PermissionAnswer.Look
 
     var body: some View {
         ODDrawing(118, 68, origin: CGPoint(x: 2, y: 8)) { pen in
             let palette = pen.palette, new = ODPen(pen.context, palette, ink: palette.onRole)
-            pen.mac(CGRect(x: 8, y: 24, width: 46, height: 30), fill: palette.tx, here: true)
-            pen.line(Path(x: 80, y: 34, w: 36, h: 22, r: 5), fill: palette.paper)
-            pen.line(Path(x: 83.5, y: 37.5, w: 29, h: 15, r: 2), fill: permission == .localNetwork ? palette.press : palette.rx)
+            let on = look == .on
+            pen.mac(CGRect(x: 8, y: 24, width: 46, height: 30), fill: on ? palette.tx : nil, look: look == .off ? .absent : .empty, here: on)
+            let device = Path(x: 80, y: 34, w: 36, h: 22, r: 5), glass = Path(x: 83.5, y: 37.5, w: 29, h: 15, r: 2)
+            guard on else {
+                for part in [device, glass] {
+                    pen.line(part, stroke: look == .off ? palette.edge : nil, dash: look == .off ? ODStroke.absentDash : [])
+                }
+                return
+            }
+            pen.line(device, fill: palette.paper)
+            pen.line(glass, fill: permission == .localNetwork ? palette.press : palette.rx)
             switch permission {
             case .localNetwork:
                 pen.line("M62 26Q70 42 62 58M70 18Q83.5 42 70 66", dash: [1, 5])
@@ -72,38 +118,45 @@ private struct PermissionArt: View {
     }
 }
 
-/// One permission with its key. Only the next one has the `press` key and lists its steps. An optional one never has it.
-struct PermissionRow: View {
-    var number: Int?
-    /// Another row on the page has a number: keep its column.
-    var inset = false
+/// Allowed.
+struct ODTick: View {
+    @Environment(\.odPalette) private var palette
+
+    var body: some View {
+        ODDrawing(24, 24) { $0.line(Path(svg: "M4 13l5 6L20 5"), width: ODStroke.mark) }
+            .frame(width: ODSize.tick)
+    }
+}
+
+private struct PermissionKeyButton: View {
+    let key: PermissionKey
+    let name: String
+    let isMain: Bool
+    let act: (PermissionKey) -> Void
+
+    var body: some View {
+        ODKey(key.rawValue, kind: isMain ? .press : .plain) { act(key) }.accessibilityLabel("\(key.rawValue), \(name)")
+    }
+}
+
+/// The steps of the permission in hand, and the line about an old entry.
+private struct PermissionHelp: View {
+    private static let number: CGFloat = 18
     let isNext: Bool
-    var optional = false
     let words: PermissionWords
     let act: (PermissionKey) -> Void
     @Environment(\.odPalette) private var palette
 
+    var isEmpty: Bool { steps.isEmpty && words.reset == nil }
+    private var steps: [String] { isNext ? words.steps : [] }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ODRow(number: number, label: words.name, note: words.note, active: isNext, inset: inset) {
-                if let key = words.key {
-                    ODKey(key.rawValue, kind: isNext && !optional ? .press : .plain) { act(key) }
-                        .accessibilityLabel("\(key.rawValue), \(words.name)")
-                } else {
-                    Path(svg: "M4 13l5 6L20 5").applying(.init(scaleX: 0.75, y: 0.75))
-                        .stroke(palette.ink, style: StrokeStyle(lineWidth: 2.25, lineCap: .round, lineJoin: .round))
-                        .frame(width: ODSize.tick, height: ODSize.tick)
-                        .padding(.trailing, ODSpace.label)
-                        .accessibilityElement()
-                        .accessibilityLabel("allowed, \(words.name)")
-                        .accessibilityAddTraits(.isStaticText)
-                }
-            }
-            if isNext, !words.steps.isEmpty {
+        VStack(alignment: .leading, spacing: ODSpace.s2) {
+            if !steps.isEmpty {
                 VStack(alignment: .leading, spacing: ODSpace.s1) {
-                    ForEach(Array(words.steps.enumerated()), id: \.offset) { at, step in
+                    ForEach(Array(steps.enumerated()), id: \.offset) { at, step in
                         HStack(alignment: .top, spacing: 0) {
-                            Text("\(at + 1). ").od(.plain, medium: true).frame(width: 52, alignment: .trailing)
+                            Text("\(at + 1).").od(.plain, medium: true).frame(width: Self.number, alignment: .leading)
                             Text(step).od(.plain).frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .accessibilityElement(children: .ignore)
@@ -112,18 +165,43 @@ struct PermissionRow: View {
                     }
                 }
                 .foregroundStyle(palette.ink)
-                .padding(.bottom, ODSpace.s3)
             }
             if let reset = words.reset {
-                HStack(spacing: ODSpace.s3) {
-                    Text(reset).od(.note)
-                        .foregroundStyle(palette.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    ODKey(PermissionKey.resetEntry.rawValue) { act(.resetEntry) }
-                        .accessibilityLabel("\(PermissionKey.resetEntry.rawValue), \(words.name)")
+                Text(reset).od(.plain).foregroundStyle(palette.muted)
+                PermissionKeyButton(key: .resetEntry, name: words.name, isMain: false, act: act)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The permission of receiver page 2, below the switch that needs it.
+struct PermissionRow: View {
+    /// Another row on the page has a number: keep its column.
+    var inset = false
+    let isNext: Bool
+    let words: PermissionWords
+    let act: (PermissionKey) -> Void
+
+    var body: some View {
+        let help = PermissionHelp(isNext: isNext, words: words, act: act)
+        VStack(alignment: .leading, spacing: 0) {
+            // A tick needs no reason.
+            ODRow(label: words.name, note: words.key == nil ? nil : words.note, inset: inset) {
+                if let key = words.key {
+                    PermissionKeyButton(key: key, name: words.name, isMain: isNext, act: act)
+                } else {
+                    ODTick()
+                        .padding(.trailing, ODSpace.label)
+                        .accessibilityElement()
+                        .accessibilityLabel("allowed, \(words.name)")
+                        .accessibilityAddTraits(.isStaticText)
                 }
-                .padding(.leading, number == nil && !inset ? 0 : 32)
-                .padding(.bottom, ODSpace.s3)
+            }
+            if !help.isEmpty {
+                help
+                    .padding(.leading, inset ? ODSize.callout + ODSpace.s3 : 0)
+                    .padding(.bottom, ODSpace.s3)
             }
         }
     }

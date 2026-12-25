@@ -24,6 +24,8 @@ enum ODStroke {
     static let figure: CGFloat = 1.5
     static let ring: CGFloat = 2
     static let mark: CGFloat = 3
+    /// The outline of a part that is not there.
+    static let absentDash: [CGFloat] = [4, 4]
     /// The border of a key that is off.
     static let offDash: [CGFloat] = [3, 3]
 }
@@ -32,7 +34,7 @@ enum ODSize {
     static let sheetWidth: CGFloat = 440
     /// Inside the margins: the width of a figure and of a row.
     static let pageWidth = sheetWidth - 2 * ODSpace.s4
-    static let sheetHeight: CGFloat = 640
+    static let sheetHeight: CGFloat = 680
     /// The top strip, with the mode plate.
     static let strip: CGFloat = 52
     /// The three title bar buttons, after the margin.

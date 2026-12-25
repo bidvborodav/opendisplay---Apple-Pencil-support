@@ -19,16 +19,17 @@ struct ODPageIndex: View {
                         Text(pages[number - 1]).od(.note, medium: current)
                     }
                     .lineLimit(1)
-                    .foregroundStyle(current ? palette.ink : palette.muted)
+                    .foregroundStyle(current ? palette.paper : palette.muted)
                     .frame(width: textWidth(number) + spare)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
-                    .overlay(alignment: .top) { if current { palette.ink.frame(height: ODStroke.mark) } }
+                    .background { if current { palette.ink } }
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
                 .focused($focus, equals: number)
-                .odFocusRing(focus == number, color: palette.focus, radius: ODRadius.none, offset: -ODStroke.hair)
+                .odFocusRing(focus == number, color: current ? palette.focusOnInk : palette.focus,
+                             radius: ODRadius.none, offset: -ODStroke.mark)
                 .accessibilityLabel("\(number) \(pages[number - 1])")
                 .accessibilityAddTraits(current ? .isSelected : [])
             }
@@ -51,16 +52,14 @@ struct ODPageIndex: View {
     }
 }
 
-/// The head of a page: its number, its name and a mark or a count.
+/// The head of a page that no tab names: page 0, and a page behind another.
 struct ODHead<Mark: View>: View {
-    let number: String
     let title: String
     @ViewBuilder let mark: Mark
     @Environment(\.odPalette) private var palette
 
     var body: some View {
         HStack(alignment: .bottom, spacing: ODSpace.s3) {
-            Text(number).od(number.contains(".") ? .subchapter : .chapter)
             Text(title).od(.title)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
@@ -68,12 +67,39 @@ struct ODHead<Mark: View>: View {
         }
         .foregroundStyle(palette.ink)
         .padding(.bottom, ODSpace.s4)
-        .preference(key: ODPageNumber.self, value: number)
+        .preference(key: ODPageTitle.self, value: title)
     }
 }
 
-/// Tells the sheet which page is open, 1.1 too.
-private struct ODPageNumber: PreferenceKey {
+/// The head of a page with a tab. The tab says the name, so only VoiceOver gets it here, with what else the page only draws.
+struct ODTabHead<Mark: View>: View {
+    let title: String
+    var spoken: String?
+    @ViewBuilder let mark: Mark
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            hidden(title).accessibilityAddTraits(.isHeader)
+            if let spoken { hidden(spoken) }
+            mark
+        }
+        .preference(key: ODPageTitle.self, value: title)
+    }
+
+    /// There, and without a place. VoiceOver leaves out a text with no size, or one that is transparent as a whole.
+    private func hidden(_ text: String) -> some View {
+        Text(text).foregroundStyle(.clear).lineLimit(1)
+            .frame(width: ODStroke.hair, height: ODStroke.hair).clipped()
+            .padding(.bottom, -ODStroke.hair)
+    }
+}
+
+extension ODTabHead where Mark == EmptyView {
+    init(_ title: String, spoken: String? = nil) { self.init(title: title, spoken: spoken) {} }
+}
+
+/// Tells the sheet which page is open, also one behind another.
+private struct ODPageTitle: PreferenceKey {
     static let defaultValue = ""
     static func reduce(value: inout String, nextValue: () -> String) { value += nextValue() }
 }
@@ -154,7 +180,7 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
                         // Tab goes by position, and hidden rows lie under the index: keep the two apart.
                         .focusSection()
                         .safeAreaInset(edge: .bottom, spacing: 0) { index.focusSection() }
-                        .onPreferenceChange(ODPageNumber.self) { _ in scroll.scrollTo("page", anchor: .top) }
+                        .onPreferenceChange(ODPageTitle.self) { _ in scroll.scrollTo("page", anchor: .top) }
                 }
             }
         }

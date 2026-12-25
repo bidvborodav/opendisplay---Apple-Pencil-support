@@ -9,7 +9,7 @@ struct ModePage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "0", title: "which mac is this?") {}
+            ODHead(title: "which mac is this?") {}
             Text(only == nil ? "choose one on each mac. you can change it later."
                              : "this macOS can only receive. use this mac as the screen.")
                 .od(.body).foregroundStyle(palette.ink)

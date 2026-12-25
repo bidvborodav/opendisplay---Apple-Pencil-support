@@ -58,7 +58,8 @@ extension TransmitterState {
 /// The one line of help. It speaks about the device that needs a person most.
 struct ConnectHelp: Equatable {
     let device: DeviceItem?
-    let text: String
+    /// Nil when the map says it all.
+    let text: String?
     /// The device was let go, and the line still speaks about it.
     let isDismissed: Bool
 
@@ -79,9 +80,8 @@ struct ConnectHelp: Equatable {
         text = switch device.state {
         case .ready: "\(name) is near. press it to connect."
         case .failed where device.trouble == nil: "the connection did not start. press \(name) to retry."
-        case .mirroring where live.count > 1 && live.allSatisfy { $0.state == .mirroring }:
-            "\(live.count) screens show the same picture as this mac."
-        case _ where live.count > 1 && urgent == nil: "\(live.count) screens are yours. drag a window to any of them."
+        case .mirroring where live.allSatisfy { $0.state == .mirroring }: nil
+        case _ where live.count > 1 && urgent == nil: "drag a window to any of them."
         // An Android device on usb gets more time to come back.
         default: device.state.say(name, grace: device.kind == .android && device.link == .usb ? 20 : 10,
                                   trouble: device.trouble)

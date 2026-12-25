@@ -16,7 +16,7 @@ struct ConnectDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(opened).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             if let others {

@@ -9,15 +9,15 @@ struct TransmitterSheet: View {
     @ObservedObject private var app = PresentationStore.shared
     @State private var selected: DeviceItem.ID?
     @State private var dismissed: DeviceItem.ID?
-    /// Page 1.1 is open, about this device.
+    /// "not on mac?" is open, about this device.
     @State private var others: DeviceKind?
     /// The mode in the question.
     @State private var wanted: AppMode?
 
     var body: some View {
-        ODSheet(title: inMenuBar ? ConnectHelp.count(model.devices) ?? "OpenDisplay" : "OpenDisplay", inMenuBar: inMenuBar,
-                page: Binding { model.page } set: { (model.page, others) = ($0, nil) },
-                pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(inMenuBar: inMenuBar,
+                page: Binding { model.page.rawValue } set: { (model.page, others) = (TransmitterPage(rawValue: $0) ?? .connect, nil) },
+                pages: TransmitterPage.names) {
             ModePlate(mode: .transmitter, asking: wanted != nil) {
                 if AppMode.transmitter.asksBeforeSwitching(to: $0, busy: held > 0) { wanted = $0 } else { ModeSwitch.go($0) }
             }
@@ -25,21 +25,21 @@ struct TransmitterSheet: View {
             if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { ModeSwitch.go(wanted) } }
         } content: {
             switch model.page {
-            case 1:
+            case .connect:
                 if let others { OtherDevicesPage(kind: others) { self.others = nil } } else { connectPage }
-            case 2:
+            case .picture:
                 PicturePage(mode: Binding { controller.mode } set: { setMode($0) }, quality: Binding { controller.quality } set: { setQuality($0) },
                             live: held) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") {
                         NSWorkspace.shared.open(url)
                     }
                 }
-            case 3:
+            case .permissions:
                 PermissionsPage(answers: [
                     .screenRecording: permissions.screenRecording, .accessibility: permissions.accessibility,
                     .localNetwork: .init(foundReceiver: !controller.discovered.isEmpty, networkDenied: controller.localNetworkDenied),
                 ], tried: permissions.tried, appName: permissions.appName, act: permissions.act)
-            default:
+            case .app:
                 AppPage(presentation: $app.presentation, macs: model.devices.filter { model.canShutDown.contains($0.id) },
                         live: model.devices.filter(\.state.isLive).count, canCheckForUpdates: false, act: act)
             }
@@ -50,14 +50,14 @@ struct TransmitterSheet: View {
     private var held: Int { model.devices.filter(\.state.holdsASession).count }
 
     private var connectPage: some View {
-        ConnectPage(devices: model.devices, extends: controller.mode == .extend, inMenuBar: inMenuBar,
+        ConnectPage(devices: model.devices, extends: controller.mode == .extend,
                     // Escape belongs to the question while there is one, and an open card would take it.
                     selected: Binding { wanted == nil ? selected : nil } set: {
                         selected = $0
                         // What each size gives can change without word from the device.
                         if let id = $0 { model.session(for: id)?.refreshDisplaySize() }
                     },
-                    dismissed: $dismissed) { model.connect($0.id) { model.page = 3 } } disconnect: { model.disconnect($0.id) } setSize: {
+                    dismissed: $dismissed) { model.connect($0.id) { model.page = .permissions } } disconnect: { model.disconnect($0.id) } setSize: {
             model.session(for: $0.id)?.setDisplaySize($1)
         } openOtherDevices: { others = $0 ?? .ipad }
     }
@@ -79,10 +79,10 @@ struct TransmitterSheet: View {
         switch action {
         case .shutDown(let id):
             model.session(for: id)?.sender.requestPower(.shutdown)
-            model.page = 1
+            model.page = .connect
         case .disconnectAll:
             controller.disconnectAll()
-            model.page = 1
+            model.page = .connect
         case .showLogs: Log.revealInFinder()
         case .checkForUpdates: break // no updates before the release
         case .quit: NSApp.terminate(nil)

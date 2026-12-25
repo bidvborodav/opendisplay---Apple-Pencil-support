@@ -24,13 +24,14 @@ struct ReceivePage: View {
     var body: some View {
         let live = state.hasPicture
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "1", title: "receive") { ODStateMark(state).padding(.bottom, 5) }
+            ODTabHead(title: "receive") { ODStateMark(state).padding(.bottom, ODSpace.s3) }
             ODFigure(state, sender: sender, link: link,
                      callouts: [.init(number: 1, place: .name, label: "name")]
                          + (live ? [.init(number: 2, place: .picture, label: "picture")] : []),
                      active: active) { active = $0 }
-            ReceiverSentence(text: state.say(sender, otherIsOld: otherIsOld))
-            ODRow(number: 1, label: "name", note: "how the other mac lists this one.", active: active == 1,
+            let sentence = state.say(sender, otherIsOld: otherIsOld)
+            if let sentence { ReceiverSentence(text: sentence) }
+            ODRow(start: sentence == nil ? .figure : .line, number: 1, label: "name", note: "how the other mac lists this one.", active: active == 1,
                   onActive: { active = 1 }) {
                 ODField(label: "name", prompt: computerName, text: $name)
             }

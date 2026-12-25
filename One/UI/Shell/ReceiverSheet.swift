@@ -8,7 +8,7 @@ struct ReceiverSheet: View {
     @ObservedObject private var app = PresentationStore.shared
     @AppStorage("receiverName") private var name = ""
     @AppStorage(PortalInjector.enabledKey) private var shares = false
-    @State private var page = 1
+    @State private var page = ReceiverPage.receive
     /// The mode in the question.
     @State private var wanted: AppMode?
 
@@ -18,7 +18,8 @@ struct ReceiverSheet: View {
 
     var body: some View {
         let facts = controller.facts, state = ReceiverState(facts)
-        ODSheet(inMenuBar: inMenuBar, page: $page, pages: ["receive", "share input", "app"]) {
+        ODSheet(inMenuBar: inMenuBar, page: Binding { page.rawValue } set: { page = ReceiverPage(rawValue: $0) ?? .receive },
+                pages: ReceiverPage.names) {
             ModePlate(mode: .receiver, asking: wanted != nil) {
                 if AppMode.receiver.asksBeforeSwitching(to: $0, busy: facts.connected) { wanted = $0 } else { ModeSwitch.go($0) }
             }
@@ -26,7 +27,7 @@ struct ReceiverSheet: View {
             if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { ModeSwitch.go(wanted) } }
         } content: {
             switch page {
-            case 1:
+            case .receive:
                 ReceivePage(state: state, sender: Self.sender, link: facts.link,
                             name: Binding { name } set: { controller.setAdvertisedName($0) }, computerName: Self.computerName,
                             picture: facts.picture ?? "", otherIsOld: facts.outdated == .otherMac, canCheckForUpdates: false) {
@@ -36,14 +37,14 @@ struct ReceiverSheet: View {
                     case .checkForUpdates: break // no updates before the release
                     }
                 }
-            case 2:
+            case .control:
                 SharePage(state: state, sender: Self.sender, link: facts.link, isOn: Binding { shares } set: {
                     shares = $0
                     controller.sharedInputChanged($0)
                 }, permission: permissions.accessibility, tried: permissions.tried.contains(.accessibility),
                           appName: permissions.appName) { permissions.act(.accessibility, $0) }
-            default:
-                AppPage(number: "3", quitNote: "the other mac removes this display.", presentation: $app.presentation,
+            case .app:
+                AppPage(quitNote: "the other mac removes this display.", presentation: $app.presentation,
                         canCheckForUpdates: false) {
                     switch $0 {
                     case .showLogs: Log.revealInFinder()

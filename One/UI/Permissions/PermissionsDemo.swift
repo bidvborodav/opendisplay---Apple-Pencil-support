@@ -12,7 +12,7 @@ struct PermissionsDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ["connect", "picture", "permissions", "app"]) {
+        ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             PermissionsPage(answers: answers, tried: tried, os: .init(majorVersion: major, minorVersion: minor, patchVersion: 0),

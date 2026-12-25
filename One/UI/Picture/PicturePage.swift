@@ -12,17 +12,14 @@ struct PicturePage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "2", title: "picture") {}
-            ODFigure(mode == .mirror ? .mirroring : .extending, receiver: "a screen", isExample: true,
-                     callouts: [.init(number: 1, place: .link, label: "mode"),
-                                .init(number: 2, place: .screen, label: "quality")],
-                     active: active) { active = $0 }
+            ODTabHead("picture")
+            PictureFigure(mode: mode, caption: PictureRules.caption(live: live), active: active) { active = $0 }
                 .padding(.bottom, ODSpace.s3)
-            ODRow(number: 1, label: "mode", note: PictureRules.note(mode, live: live),
+            ODRow(number: 1, label: "mode", note: PictureRules.note(mode),
                   active: active == 1, onActive: { active = 1 }) {
                 ODKeyGroup(label: "mode", options: [(.extend, "extend"), (.mirror, "mirror")], selection: $mode)
             }
-            ODRow(number: 2, label: "quality", note: PictureRules.note(quality, live: live),
+            ODRow(number: 2, label: "quality", note: PictureRules.note(quality),
                   active: active == 2, onActive: { active = 2 }) {
                 ODKeyGroup(label: "quality", options: [(.best, "best"), (.balanced, "balanced"), (.fast, "fast")],
                            selection: $quality)

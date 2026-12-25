@@ -24,6 +24,13 @@ struct ODPen {
 
     func hair(_ path: Path, stroke: Color? = nil) { line(path, stroke: stroke, width: 1, cap: .butt) }
 
+    func hair(_ svg: String) { hair(Path(svg: svg)) }
+
+    /// The end of a line from a number.
+    func dot(_ at: CGPoint) {
+        context.fill(Path(ellipseIn: CGRect(x: at.x - 2, y: at.y - 2, width: 4, height: 4)), with: .color(ink))
+    }
+
     /// One mac from the front. `screen` is the lid; the display sits 4 pt inside it.
     func mac(_ screen: CGRect, fill: Color? = nil, look: ODFigureLook.Screen = .empty, here: Bool = false,
              content: (ODPen) -> Void = { _ in }) {
@@ -97,7 +104,7 @@ struct ODPen {
     /// The outline of a part that is not there is dashed.
     private func outline(_ look: ODFigureLook.Screen) -> (Path, Color?) -> Void {
         look == .absent
-            ? { line($0, fill: $1, stroke: palette.edge, dash: [4, 4]) }
+            ? { line($0, fill: $1, stroke: palette.edge, dash: ODStroke.absentDash) }
             : { line($0, fill: $1) }
     }
 }

@@ -13,7 +13,7 @@ enum Announcer {
             watch = TransmitterModel.shared.$devices.sink { say(news.next($0)) }
         case .receiver:
             watch = ReceiverController.shared.$facts
-                .map { ReceiverState($0).say(ReceiverSheet.sender, otherIsOld: $0.outdated == .otherMac) }
+                .map { ReceiverState($0).spoken(ReceiverSheet.sender, otherIsOld: $0.outdated == .otherMac) }
                 .removeDuplicates().dropFirst().sink { say($0) }
         }
     }

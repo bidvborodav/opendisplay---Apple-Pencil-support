@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Receiver page 2: can I use this mac too?
 struct SharePage: View {
+    private static let control = "control from the other mac"
     let state: ReceiverState
     let sender: String
     /// While no mac is connected, the switch can be set for the next one.
@@ -24,16 +25,16 @@ struct SharePage: View {
     var body: some View {
         let cable = link != .wifi, on = isOn && cable, live = state.hasPicture
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(number: "2", title: "share input") { ODStateMark(state).padding(.bottom, 5) }
+            ODTabHead(title: "control") { ODStateMark(state).padding(.bottom, ODSpace.s3) }
             ODFigure(state, sender: sender, link: link, windowed: true,
                      callouts: live ? [.init(number: 1, place: .edge, label: "push here")] : [], active: active) { active = $0 }
-            ReceiverSentence(text: state == .shared ? state.say(sender) : on && permission == .allowed
-                ? "push the pointer against an edge of the picture for a moment. it crosses to this mac."
-                : "use the other mac's mouse and keyboard on this mac too.")
-            ODRow(number: live ? 1 : nil, label: "shared mouse and keyboard",
-                  note: cable ? "works over a direct cable." : "connect a cable first. it stays off on wifi.",
+            ReceiverSentence(text: state == .shared ? state.say(sender) ?? "" : on && permission == .allowed
+                ? "on the other mac, push the pointer against an edge of the picture for a moment. it crosses to this mac."
+                : "the other mac's mouse and keyboard can work here too. this mac cannot control the other one.")
+            ODRow(number: live ? 1 : nil, label: Self.control,
+                  note: cable ? nil : "connect a cable first. it stays off on wifi.",
                   active: active == 1, onActive: { active = 1 }) {
-                Toggle("shared mouse and keyboard", isOn: Binding { on } set: {
+                Toggle(Self.control, isOn: Binding { on } set: {
                     if !$0, state == .shared { asking = true } else { isOn = $0 }
                 })
                 .toggleStyle(ODSwitchStyle())
@@ -48,9 +49,6 @@ struct SharePage: View {
                     ODKey("turn off", kind: .fault) { (asking, isOn) = (false, false) }
                 }
             } else if on {
-                PermissionRow(inset: live, isNext: permission != .allowed,
-                              words: PermissionWords(.accessibility, permission, why: "lets the other mac's mouse and keyboard work here.",
-                                                     tried: tried, os: os, appName: appName), act: act)
                 if permission == .allowed {
                     ODRow(label: "take them back", note: "press on the other mac.", inset: live) {
                         Text("⌃⌥⌘ esc").od(.label).foregroundStyle(palette.ink)
@@ -59,6 +57,9 @@ struct SharePage: View {
                             .accessibilityLabel("control option command escape")
                     }
                 }
+                PermissionRow(inset: live, isNext: permission != .allowed,
+                              words: PermissionWords(.accessibility, permission, why: "lets the other mac's mouse and keyboard work here.",
+                                                     tried: tried, os: os, appName: appName), act: act)
             } else {
                 ODRightWrong(right: (.direct, "one cable, mac to mac"), wrong: (.router, "a router in between"))
             }

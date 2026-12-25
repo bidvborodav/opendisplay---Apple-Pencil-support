@@ -4,12 +4,15 @@ import Foundation
 enum OnePermission: CaseIterable {
     case localNetwork, screenRecording, accessibility
 
-    /// What it is for, under its drawing on page 3.
+    /// The picture works without it.
+    var isOptional: Bool { self == .accessibility }
+
+    /// What it is for.
     var does: String {
         switch self {
-        case .localNetwork: "find devices"
-        case .screenRecording: "send the picture"
-        case .accessibility: "use touch"
+        case .localNetwork: "lets this mac find the other one, and devices on wifi."
+        case .screenRecording: "lets OpenDisplay see the picture it sends."
+        case .accessibility: "lets touch and Pencil work, and lets your mouse cross to another mac."
         }
     }
 
@@ -33,6 +36,27 @@ enum PermissionAnswer {
 }
 
 extension PermissionAnswer {
+    /// How a card draws it: in colour, dashed, or a plain outline.
+    enum Look { case on, off, unknown }
+
+    var look: Look {
+        switch self {
+        case .allowed: .on
+        case .missing, .off, .relaunch: .off
+        case .unknown: .unknown
+        }
+    }
+
+    /// The drawing in words, for VoiceOver.
+    var spoken: String {
+        switch self {
+        case .allowed: "allowed"
+        case .missing, .off: "off"
+        case .relaunch: "allowed after a reopen"
+        case .unknown: "macOS does not say if it is allowed"
+        }
+    }
+
     /// `asked`: the app asked before. It decides only when macOS did not say why.
     init(screen state: PermissionState, check: ScreenRecordingCheck, asked: Bool) {
         self = switch (state, check) {
@@ -73,11 +97,11 @@ enum PermissionKey: String {
     case openSettings = "open settings…", reopen, resetEntry = "reset entry"
 }
 
-/// What a row says. The name comes from `PermissionPolicy`.
+/// What a card or a row says. The name comes from `PermissionPolicy`.
 struct PermissionWords {
     let name: String
-    /// Nil when the drawings of page 3, or the tick, say it.
-    let note: String?
+    /// What it is for, or what is wrong.
+    let note: String
     let key: PermissionKey?
     var steps: [String] = []
     /// The line with the extra key "reset entry". An old entry of accessibility can be on in the list and still not
@@ -108,14 +132,11 @@ struct PermissionWords {
         case .relaunch: .reopen
         case .missing, .off, .unknown: .openSettings
         }
-        note = switch (answer, permission) {
-        case (.allowed, _): nil
-        case (.relaunch, _): "allowed. reopen OpenDisplay to use it."
-        case _ where why != nil: why
-        case (.off, .screenRecording): "it is off."
-        case (_, .accessibility): "optional. it is off."
-        case (_, .screenRecording): nil
-        case (_, .localNetwork): "lets this mac find the other one, and devices on wifi."
+        note = switch answer {
+        case .relaunch: "allowed. reopen OpenDisplay to use it."
+        case .allowed: why ?? permission.does
+        case _ where permission.isOptional && why == nil: permission.does + " it is optional, and the picture works without it."
+        default: why ?? permission.does
         }
         guard [.missing, .off].contains(answer) else { return }
         let list = "turn on \(appName) in the list."
