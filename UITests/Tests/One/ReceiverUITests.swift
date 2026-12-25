@@ -46,6 +46,20 @@ final class ReceiverUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["performance overlay"].exists, "a debug feature")
     }
 
+    func testNoControlMovesWithTheState() {
+        open("receive-waiting")
+        XCTAssertTrue(keys["full screen"].appears(within: 3))
+        XCTAssertFalse(keys["full screen"].isEnabled, "no picture yet")
+        let waiting = keys["full screen"].frame, name = app.textFields["name"].frame, window = app.windows["OpenDisplay"].frame
+        app.terminate()
+        open("receive-receiving")
+        XCTAssertTrue(keys["full screen"].appears(within: 3))
+        XCTAssertTrue(keys["full screen"].isEnabled)
+        let moved = app.windows["OpenDisplay"].frame
+        XCTAssertEqual(keys["full screen"].frame.minY - moved.minY, waiting.minY - window.minY, accuracy: 1)
+        XCTAssertEqual(app.textFields["name"].frame.minY - moved.minY, name.minY - window.minY, accuracy: 1)
+    }
+
     func testUpdateNamesTheOldMac() {
         open("receive-update")
         press("check for updates…")

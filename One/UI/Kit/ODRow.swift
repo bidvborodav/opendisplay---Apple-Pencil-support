@@ -47,8 +47,8 @@ struct ODCallout: View {
 /// The caption of a callout, with its control. `stacked` puts a wide control
 /// under the label.
 struct ODRow<Control: View>: View {
-    /// What is above it: another row, a figure, or the top of the page.
-    enum Start { case line, figure, page }
+    /// What is above it: another row or a panel, or the top of the page.
+    enum Start { case line, page }
 
     var start = Start.line
     var number: Int?
@@ -90,7 +90,7 @@ struct ODRow<Control: View>: View {
         .frame(minHeight: start == .page ? ODSize.row - Self.inset : ODSize.row)
         // A tall page offers less height than its rows need, and a minimum alone would accept that.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, start == .figure ? ODSpace.s1 : ODStroke.hair)
+        .padding(.top, ODStroke.hair)
         .overlay(alignment: .top) { if start == .line { palette.line.frame(height: ODStroke.hair) } }
         .focused($inside)
         .onHover { if $0 { onActive() } }

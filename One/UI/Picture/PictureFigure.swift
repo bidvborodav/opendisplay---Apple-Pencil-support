@@ -10,9 +10,11 @@ struct PictureFigure: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODFigure(mode == .mirror ? .mirroring : .extending, receiver: "a screen", isExample: true)
-            .offset(y: Self.figureTop)
-            .frame(width: ODSize.pageWidth, height: ODSize.map, alignment: .top)
+        ODStage {} foot: {
+            if let caption { Text(caption).od(.note).foregroundStyle(palette.ink) }
+        } drawing: {
+            ODFigure(mode == .mirror ? .mirroring : .extending, receiver: "a screen", isExample: true)
+        }
             .overlay {
                 ODDrawing(ODSize.pageWidth, ODSize.map) { pen in
                     pen.hair("M192 56H88V120M216 56H320V120M204 250V228")
@@ -25,14 +27,8 @@ struct PictureFigure: View {
                 callout(1, "mode").position(x: 204, y: 56)
                 callout(2, "quality").position(x: 204, y: 262)
             }
-            .overlay(alignment: .bottom) {
-                if let caption { Text(caption).od(.note).foregroundStyle(palette.ink).padding(.bottom, ODSpace.s2) }
-            }
-            .background(palette.panel, in: RoundedRectangle(cornerRadius: ODRadius.key))
             .accessibilityElement(children: .contain)
     }
-
-    private static let figureTop: CGFloat = 56
 
     private func callout(_ number: Int, _ label: String) -> some View {
         ODCallout(number: number, active: active == number, label: label) { onCallout(number) }

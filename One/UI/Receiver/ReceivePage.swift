@@ -19,30 +19,26 @@ struct ReceivePage: View {
     /// The number that is lit in the figure and in its row.
     @State var active: Int?
     let act: (Action) -> Void
-    @Environment(\.odPalette) private var palette
 
     var body: some View {
         let live = state.hasPicture
         VStack(alignment: .leading, spacing: 0) {
-            ODTabHead(title: "receive") { ODStateMark(state).padding(.bottom, ODSpace.s3) }
-            ODFigure(state, sender: sender, link: link, otherIsOld: otherIsOld,
-                     callouts: [.init(number: 1, place: .name, label: "name")]
-                         + (live ? [.init(number: 2, place: .picture, label: "picture")] : []),
-                     active: active) { active = $0 }
-            let sentence = state.say(sender, otherIsOld: otherIsOld)
-            if let sentence { ReceiverSentence(text: sentence) }
-            ODRow(start: sentence == nil ? .figure : .line, number: 1, label: "name", note: "how the other mac lists this one.", active: active == 1,
-                  onActive: { active = 1 }) {
-                ODField(label: "name", prompt: computerName, text: $name)
+            ODTabHead("receive")
+            ReceiverStage(state: state, sentence: state.say(sender, otherIsOld: otherIsOld)) {
+                // Numbers and rows are there in every state, so no control moves.
+                ODFigure(state, sender: sender, link: link, otherIsOld: otherIsOld,
+                         callouts: [.init(number: 1, place: .picture, label: "picture"), .init(number: 2, place: .name, label: "name")],
+                         active: active) { active = $0 }
             }
-            if live {
-                ODRow(number: 2, label: "picture", note: picture, active: active == 2, onActive: { active = 2 }) {
-                    if state == .hidden {
-                        ODKey("show window", kind: .press) { act(.showWindow) }
-                    } else {
-                        ODKey("full screen") { act(.fullScreen) }
-                    }
+            ODRow(number: 1, label: "picture", note: live ? picture : "no picture yet.", active: active == 1, onActive: { active = 1 }) {
+                if state == .hidden {
+                    ODKey("show window", kind: .press) { act(.showWindow) }
+                } else {
+                    ODKey("full screen") { act(.fullScreen) }.disabled(!live)
                 }
+            }
+            ODRow(number: 2, label: "name", note: "how the other mac lists this one.", active: active == 2, onActive: { active = 2 }) {
+                ODField(label: "name", prompt: computerName, text: $name)
             }
             if state == .update, !otherIsOld {
                 ODRow(label: "version", note: "update this mac, then connect again.", inset: true) {
@@ -58,14 +54,18 @@ extension ReceiverState {
     var hasPicture: Bool { [.receiving, .hidden, .shared].contains(self) }
 }
 
-/// The sentence under the figure of a receiver page.
-struct ReceiverSentence: View {
-    let text: String
+/// The panel of a receiver page: the state above the drawing, what to do below it.
+struct ReceiverStage<Drawing: View>: View {
+    let state: ReceiverState
+    /// Nil when the drawing says it.
+    let sentence: String?
+    @ViewBuilder let drawing: Drawing
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        Text(text).od(.body).foregroundStyle(palette.ink)
-            .frame(maxWidth: .infinity, minHeight: ODSize.sentence, alignment: .topLeading)
-            .padding(.vertical, ODSpace.s3)
+        ODStage { ODStateMark(state) } foot: {
+            if let sentence { Text(sentence).od(.body).foregroundStyle(palette.ink) }
+        } drawing: { drawing }
+            .padding(.bottom, ODSpace.s3)
     }
 }

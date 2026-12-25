@@ -73,16 +73,15 @@ struct ODHead<Mark: View>: View {
 }
 
 /// The head of a page with a tab. The tab says the name, so only VoiceOver gets it here, with what else the page only draws.
-struct ODTabHead<Mark: View>: View {
-    let title: String
-    var spoken: String?
-    @ViewBuilder let mark: Mark
+struct ODTabHead: View {
+    private let title: String, spoken: String?
+
+    init(_ title: String, spoken: String? = nil) { (self.title, self.spoken) = (title, spoken) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             hidden(title).accessibilityAddTraits(.isHeader)
             if let spoken { hidden(spoken) }
-            mark
         }
         .preference(key: ODPageTitle.self, value: title)
     }
@@ -93,10 +92,6 @@ struct ODTabHead<Mark: View>: View {
             .frame(width: ODStroke.hair, height: ODStroke.hair).clipped()
             .padding(.bottom, -ODStroke.hair)
     }
-}
-
-extension ODTabHead where Mark == EmptyView {
-    init(_ title: String, spoken: String? = nil) { self.init(title: title, spoken: spoken) {} }
 }
 
 /// Tells the sheet which page is open, also one behind another.

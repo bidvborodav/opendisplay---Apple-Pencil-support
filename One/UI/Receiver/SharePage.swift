@@ -23,15 +23,16 @@ struct SharePage: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        let cable = link != .wifi, on = isOn && cable, live = state.hasPicture
+        let cable = link != .wifi, on = isOn && cable
         VStack(alignment: .leading, spacing: 0) {
-            ODTabHead(title: "control") { ODStateMark(state).padding(.bottom, ODSpace.s3) }
-            ODFigure(state, sender: sender, link: link, windowed: true,
-                     callouts: live ? [.init(number: 1, place: .edge, label: "push here")] : [], active: active) { active = $0 }
-            ReceiverSentence(text: state == .shared ? state.say(sender) ?? "" : on && permission == .allowed
+            ODTabHead("control")
+            ReceiverStage(state: state, sentence: state == .shared ? state.say(sender) : on && permission == .allowed
                 ? "on the other mac, push the pointer against an edge of the picture for a moment. it crosses to this mac."
-                : "the other mac's mouse and keyboard can work here too. this mac cannot control the other one.")
-            ODRow(number: live ? 1 : nil, label: Self.control,
+                : "the other mac's mouse and keyboard can work here too. this mac cannot control the other one.") {
+                ODFigure(state, sender: sender, link: link, windowed: true,
+                         callouts: [.init(number: 1, place: .edge, label: "push here")], active: active) { active = $0 }
+            }
+            ODRow(number: 1, label: Self.control,
                   note: cable ? nil : "connect a cable first. it stays off on wifi.",
                   active: active == 1, onActive: { active = 1 }) {
                 Toggle(Self.control, isOn: Binding { on } set: {
@@ -51,14 +52,14 @@ struct SharePage: View {
                 }
             } else if on {
                 if permission == .allowed {
-                    ODRow(label: "take them back", note: "press on the other mac.", inset: live) {
+                    ODRow(label: "take them back", note: "press on the other mac.", inset: true) {
                         Text("⌃⌥⌘ esc").od(.label).foregroundStyle(palette.ink)
                             .padding(.horizontal, ODSpace.s2 + ODStroke.hair).padding(.vertical, ODSpace.s1)
                             .overlay { RoundedRectangle(cornerRadius: ODRadius.key).strokeBorder(palette.edge, lineWidth: ODStroke.hair) }
                             .accessibilityLabel("control option command escape")
                     }
                 }
-                PermissionRow(inset: live, isNext: permission != .allowed,
+                PermissionRow(isNext: permission != .allowed,
                               words: PermissionWords(.accessibility, permission, why: "lets the other mac's mouse and keyboard work here.",
                                                      tried: tried, os: os, appName: appName), act: act)
             } else {

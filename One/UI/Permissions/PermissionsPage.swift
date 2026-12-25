@@ -178,8 +178,6 @@ private struct PermissionHelp: View {
 
 /// The permission of receiver page 2, below the switch that needs it.
 struct PermissionRow: View {
-    /// Another row on the page has a number: keep its column.
-    var inset = false
     let isNext: Bool
     let words: PermissionWords
     let act: (PermissionKey) -> Void
@@ -188,7 +186,7 @@ struct PermissionRow: View {
         let help = PermissionHelp(isNext: isNext, words: words, act: act)
         VStack(alignment: .leading, spacing: 0) {
             // A tick needs no reason.
-            ODRow(label: words.name, note: words.key == nil ? nil : words.note, inset: inset) {
+            ODRow(label: words.name, note: words.key == nil ? nil : words.note, inset: true) {
                 if let key = words.key {
                     PermissionKeyButton(key: key, name: words.name, isMain: isNext, act: act)
                 } else {
@@ -201,7 +199,7 @@ struct PermissionRow: View {
             }
             if !help.isEmpty {
                 help
-                    .padding(.leading, inset ? ODSize.callout + ODSpace.s3 : 0)
+                    .padding(.leading, ODSize.callout + ODSpace.s3)
                     .padding(.bottom, ODSpace.s3)
             }
         }
