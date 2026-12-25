@@ -12,14 +12,14 @@ struct ODNotice<Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).od(.lead).padding(.bottom, 4).accessibilityAddTraits(.isHeader)
-            Text(text).od(.body).padding(.bottom, 12).accessibilityHidden(onCancel != nil)
-            HStack(spacing: 8) { actions }
+            Text(title).od(.lead).padding(.bottom, ODSpace.s1).accessibilityAddTraits(.isHeader)
+            Text(text).od(.body).padding(.bottom, ODSpace.s3).accessibilityHidden(onCancel != nil)
+            HStack(spacing: ODSpace.s2) { actions }
         }
         .foregroundStyle(palette.ink)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(EdgeInsets(top: 13, leading: 17, bottom: 17, trailing: 17))
-        .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(palette.ink, lineWidth: 1) }
+        .padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: ODSpace.s4, trailing: ODSpace.s4)).padding(ODStroke.hair)
+        .overlay { RoundedRectangle(cornerRadius: ODRadius.key).strokeBorder(palette.ink, lineWidth: ODStroke.hair) }
         .odFocusRing(focused, color: palette.focus)
         // Behind the content, not around it: keys inside would show the ring too.
         // It stands for the text, so that VoiceOver reads the question when it takes the focus.

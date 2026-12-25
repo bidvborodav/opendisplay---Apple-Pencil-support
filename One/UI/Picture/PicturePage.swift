@@ -17,7 +17,7 @@ struct PicturePage: View {
                      callouts: [.init(number: 1, place: .link, label: "mode"),
                                 .init(number: 2, place: .screen, label: "quality")],
                      active: active) { active = $0 }
-                .padding(.bottom, 12)
+                .padding(.bottom, ODSpace.s3)
             ODRow(number: 1, label: "mode", note: PictureRules.note(mode, live: live),
                   active: active == 1, onActive: { active = 1 }) {
                 ODKeyGroup(label: "mode", options: [(.extend, "extend"), (.mirror, "mirror")], selection: $mode)

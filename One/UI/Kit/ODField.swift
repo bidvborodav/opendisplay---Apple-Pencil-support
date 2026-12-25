@@ -2,6 +2,7 @@ import SwiftUI
 
 /// One line of text to edit, on a line.
 struct ODField: View {
+    private static let width: CGFloat = 170
     let label: String
     let prompt: String
     @Binding var text: String
@@ -24,9 +25,9 @@ struct ODField: View {
             }
         }
         .foregroundStyle(palette.ink)
-        .padding(.horizontal, 2)
-        .frame(width: 170, height: 28, alignment: .leading)
-        .overlay(alignment: .bottom) { palette.ink.frame(height: 1) }
+        .padding(.horizontal, ODStroke.ring)
+        .frame(width: Self.width, height: ODSize.key, alignment: .leading)
+        .overlay(alignment: .bottom) { palette.ink.frame(height: ODStroke.hair) }
         .odFocusRing(focused, color: palette.focus)
     }
 }

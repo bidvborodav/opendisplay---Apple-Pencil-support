@@ -70,18 +70,18 @@ private struct HelpLine: View {
     var body: some View {
         let device = help.device, getsApp = device?.trouble == .appNotOpened && device?.state == .failed
         // Two keys do not fit beside the sentence.
-        let layout = getsApp ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                             : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
-        VStack(alignment: .leading, spacing: 4) {
+        let layout = getsApp ? AnyLayout(VStackLayout(alignment: .leading, spacing: ODSpace.s2))
+                             : AnyLayout(HStackLayout(alignment: .top, spacing: ODSpace.s3))
+        VStack(alignment: .leading, spacing: ODSpace.s1) {
             layout {
                 Text(help.text).od(.body).foregroundStyle(palette.ink)
                     .accessibilityLabel(help.text.odSpoken)
-                    .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : 44, alignment: .topLeading)
+                    .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : ODSize.sentence, alignment: .topLeading)
                 if let device, device.trouble == .reopen {
                     ODKey("reopen", kind: .press) { reopen(device) }
                 }
                 if let device, device.state == .failed {
-                    HStack(spacing: 8) {
+                    HStack(spacing: ODSpace.s2) {
                         if getsApp { ODKey("get the app", action: openOtherDevices) }
                         ODKey("dismiss") { dismiss(device) }.accessibilityLabel("dismiss \(device.name)")
                     }
@@ -91,7 +91,7 @@ private struct HelpLine: View {
                 Text("it will not connect by itself until you press it.").od(.note).foregroundStyle(palette.muted)
             }
         }
-        .padding(.vertical, 12)
+        .padding(.vertical, ODSpace.s3)
     }
 }
 
@@ -102,20 +102,20 @@ private struct OtherDevicesRow: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 12) {
+            HStack(spacing: ODSpace.s3) {
                 Text("not on mac?").underline(hovers).od(.label)
                 Text("get the app on another device").od(.note).foregroundStyle(palette.muted)
                 Spacer(minLength: 0)
                 Text("1.1").od(.plain)
             }
             .foregroundStyle(palette.ink)
-            .frame(height: 44)
-            .padding(.top, 1)
-            .overlay(alignment: .top) { palette.line.frame(height: 1) }
+            .frame(height: ODSize.tabs)
+            .padding(.top, ODStroke.hair)
+            .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .modifier(ODFocusable(radius: 0))
+        .modifier(ODFocusable(radius: ODRadius.none))
         .onHover { hovers = $0 }
         .accessibilityLabel("not on mac? get the app on another device")
     }

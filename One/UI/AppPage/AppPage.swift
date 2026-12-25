@@ -36,7 +36,7 @@ struct AppPage: View {
                     }
                     .accessibilityLabel("shut down \(mac.name)")
                 }
-                .padding(.bottom, 12)
+                .padding(.bottom, ODSpace.s3)
             } else {
                 ForEach(macs) { mac in
                     ODRow(label: "shut down \(mac.name)", note: "works over a direct cable.") {

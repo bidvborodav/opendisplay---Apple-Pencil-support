@@ -19,18 +19,18 @@ struct ODControls: View {
                 header("how to use this mac from the \(device.name).")
                 if isOpen {
                     drawings(device.hints)
-                        .padding(EdgeInsets(top: 4, leading: bare ? 0 : 12, bottom: 12, trailing: bare ? 0 : 12))
+                        .padding(EdgeInsets(top: ODSpace.s1, leading: side, bottom: ODSpace.s3, trailing: side))
                         .transition(.opacity)
                 }
             }
-            .padding(bare ? 0 : 1)
+            .padding(bare ? 0 : ODStroke.hair)
             .background { if !bare { palette.panel } }
-            .clipShape(RoundedRectangle(cornerRadius: bare ? 0 : 4))
+            .clipShape(RoundedRectangle(cornerRadius: bare ? ODRadius.none : ODRadius.key))
             .overlay {
-                if !bare { RoundedRectangle(cornerRadius: 4).strokeBorder(hovers ? palette.ink : palette.edge, lineWidth: 1) }
+                if !bare { RoundedRectangle(cornerRadius: ODRadius.key).strokeBorder(hovers ? palette.ink : palette.edge, lineWidth: ODStroke.hair) }
             }
-            .padding(.top, bare ? 1 : 0)
-            .overlay(alignment: .top) { if bare { palette.line.frame(height: 1) } }
+            .padding(.top, bare ? ODStroke.hair : 0)
+            .overlay(alignment: .top) { if bare { palette.line.frame(height: ODStroke.hair) } }
             // A render cannot draw an AppKit view.
             .background { if theme == nil { Reveal(target: foot) } }
             .animation(reduceMotion ? nil : .od, value: isOpen)
@@ -43,23 +43,26 @@ struct ODControls: View {
         }
     }
 
+    private static let arrow: CGFloat = 12
+    private var side: CGFloat { bare ? 0 : ODSpace.s3 }
+
     private func header(_ note: String) -> some View {
         Button { isOpen.toggle() } label: {
-            HStack(spacing: 12) {
+            HStack(spacing: ODSpace.s3) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("controls").od(.label).foregroundStyle(palette.ink)
                     Text(note).od(.note).foregroundStyle(palette.muted)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                HStack(spacing: 6) {
+                HStack(spacing: ODSpace.label) {
                     Text(isOpen ? "hide" : "show").od(.label)
                     ODDrawing(12, 12) { $0.line("M2 4l4 4l4 -4") }
-                        .frame(width: 12).rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .frame(width: Self.arrow).rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
                 .foregroundStyle(palette.ink)
             }
-            .padding(.horizontal, bare ? 0 : 12)
-            .frame(height: 60)
+            .padding(.horizontal, side)
+            .frame(height: ODSize.row - ODStroke.hair)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -70,16 +73,16 @@ struct ODControls: View {
     }
 
     private func drawings(_ hints: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
+        VStack(alignment: .leading, spacing: ODSpace.s3) {
+            HStack(alignment: .top, spacing: ODSpace.s3) {
                 ForEach(ODGesture.Kind.allCases, id: \.self) { ODGesture(kind: $0, onPhone: kind == .iphone) }
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: ODSpace.s1) {
                 ForEach(hints, id: \.self) { Text($0).od(.note).foregroundStyle(palette.muted) }
             }
-            .padding(.top, 9)
+            .padding(.top, ODSpace.s2 + ODStroke.hair)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .overlay(alignment: .top) { palette.line.frame(height: 1) }
+            .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
         }
     }
 }

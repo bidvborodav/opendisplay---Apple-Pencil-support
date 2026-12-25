@@ -54,8 +54,8 @@ struct SharePage: View {
                 if permission == .allowed {
                     ODRow(label: "take them back", note: "press on the other mac.", inset: live) {
                         Text("⌃⌥⌘ esc").od(.label).foregroundStyle(palette.ink)
-                            .padding(.horizontal, 9).padding(.vertical, 4)
-                            .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(palette.edge, lineWidth: 1) }
+                            .padding(.horizontal, ODSpace.s2 + ODStroke.hair).padding(.vertical, ODSpace.s1)
+                            .overlay { RoundedRectangle(cornerRadius: ODRadius.key).strokeBorder(palette.edge, lineWidth: ODStroke.hair) }
                             .accessibilityLabel("control option command escape")
                     }
                 }

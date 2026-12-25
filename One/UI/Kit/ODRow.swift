@@ -11,7 +11,7 @@ struct ODCallout: View {
         if let action {
             Button(action: action) { Color.clear }
                 .buttonStyle(Style(number: number, active: active))
-                .modifier(ODFocusable(radius: 10))
+                .modifier(ODFocusable(radius: ODSize.callout / 2))
                 .accessibilityLabel(label ?? "part \(number)")
                 .accessibilityAddTraits(active ? .isSelected : [])
         } else {
@@ -37,9 +37,9 @@ struct ODCallout: View {
         var body: some View {
             Text("\(number)").od(.note, medium: true)
                 .foregroundStyle(active ? palette.onPress : palette.ink)
-                .frame(width: 20, height: 20)
+                .frame(width: ODSize.callout, height: ODSize.callout)
                 .background(active ? palette.press : palette.paper, in: Circle())
-                .overlay { Circle().strokeBorder(palette.ink, lineWidth: 1) }
+                .overlay { Circle().strokeBorder(palette.ink, lineWidth: ODStroke.hair) }
         }
     }
 }
@@ -61,11 +61,11 @@ struct ODRow<Control: View>: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: ODSpace.s3) {
+            HStack(spacing: ODSpace.s3) {
                 if number != nil || inset {
                     Group { if let number { ODCallout(number: number, active: active) } else { Color.clear } }
-                        .frame(width: 20, height: 20)
+                        .frame(width: ODSize.callout, height: ODSize.callout)
                         .frame(maxHeight: .infinity, alignment: .top)
                         .accessibilityHidden(true)
                 }
@@ -79,12 +79,12 @@ struct ODRow<Control: View>: View {
             .fixedSize(horizontal: false, vertical: true)
             if stacked { control }
         }
-        .padding(.vertical, 11)
-        .frame(minHeight: 61)
+        .padding(.vertical, ODSpace.s3 - ODStroke.hair)
+        .frame(minHeight: ODSize.row)
         // A tall page offers less height than its rows need, and a minimum alone would accept that.
         .fixedSize(horizontal: false, vertical: true)
-        .padding(.top, 1)
-        .overlay(alignment: .top) { palette.line.frame(height: 1) }
+        .padding(.top, ODStroke.hair)
+        .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
         .focused($inside)
         .onHover { if $0 { onActive() } }
         .onChange(of: inside) { if inside { onActive() } }

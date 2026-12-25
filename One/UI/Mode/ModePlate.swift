@@ -1,5 +1,12 @@
 import SwiftUI
 
+private enum PlateSize {
+    static let art = CGSize(width: 25, height: 15)
+    static let arrow = CGSize(width: 10, height: 14)
+    /// The two arrows and the space after them.
+    static let arrows = arrow.width + ODSpace.s2
+}
+
 /// The mode of this mac, at the right end of the top strip. Folded it shows the active mode;
 /// a press unfolds the other one.
 struct ModePlate: View {
@@ -19,10 +26,10 @@ struct ModePlate: View {
         HStack(spacing: 0) {
             ForEach(AppMode.allCases, id: \.self, content: key)
         }
-        .padding(1)
+        .padding(ODStroke.hair)
         .background(palette.paper)
         .clipShape(shape)
-        .overlay { shape.strokeBorder(palette.ink, lineWidth: 1) }
+        .overlay { shape.strokeBorder(palette.ink, lineWidth: ODStroke.hair) }
         // A render cannot draw an AppKit view. It goes at once, or it takes the next Escape while the plate folds.
         .background { if isOpen, theme == nil { FoldWatch(fold: fold).transition(.identity) } }
         .animation(reduceMotion ? nil : .od, value: isOpen)
@@ -32,31 +39,31 @@ struct ModePlate: View {
         .accessibilityAction(.escape, fold)
     }
 
-    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 4) }
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: ODRadius.key) }
 
     private func key(_ id: AppMode) -> some View {
         let on = id == mode, struck = only != nil && only != id, shown = on || isOpen
         let colour = on ? palette.onRole : struck ? palette.muted : palette.ink
         return Button { press(id) } label: {
-            HStack(spacing: 8) {
-                ODDrawing(30, 18) { id.draw($0, colour) }.frame(width: 25, height: 15)
+            HStack(spacing: ODSpace.s2) {
+                ODDrawing(30, 18) { id.draw($0, colour) }.frame(width: PlateSize.art.width, height: PlateSize.art.height)
                 Text(id.rawValue).strikethrough(struck).od(.note, medium: true).lineLimit(1)
             }
             .foregroundStyle(colour)
             .frame(width: id.width)
         }
         .buttonStyle(Press())
-        .frame(width: shown ? id.width + (on && !isOpen ? 18 : 0) : 0, height: 26, alignment: .leading)
+        .frame(width: shown ? id.width + (on && !isOpen ? PlateSize.arrows : 0) : 0, height: ODSize.keyFace, alignment: .leading)
         .overlay(alignment: .trailing) {
             if on {
                 ODDrawing(10, 14) { $0.line("M2 5l3 -3l3 3M2 9l3 3l3 -3", stroke: colour) }
-                    .frame(width: 10, height: 14).padding(.trailing, 8)
+                    .frame(width: PlateSize.arrow.width, height: PlateSize.arrow.height).padding(.trailing, ODSpace.s2)
                     .opacity(isOpen ? 0 : 1)
                     .allowsHitTesting(false)
             }
         }
         .background(!on ? struck ? palette.panel : palette.paper : id == .transmitter ? palette.tx : palette.rx)
-        .overlay(alignment: .leading) { if isOpen, id == .receiver { palette.ink.frame(width: 1) } }
+        .overlay(alignment: .leading) { if isOpen, id == .receiver { palette.ink.frame(width: ODStroke.hair) } }
         .clipped()
         .contentShape(Rectangle())
         .focusEffectDisabled()

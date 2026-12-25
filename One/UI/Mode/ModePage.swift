@@ -13,9 +13,9 @@ struct ModePage: View {
             Text(only == nil ? "choose one on each mac. you can change it later."
                              : "this macOS can only receive. use this mac as the screen.")
                 .od(.body).foregroundStyle(palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                .padding(.bottom, 12)
-            VStack(spacing: 12) {
+                .frame(maxWidth: .infinity, minHeight: ODSize.sentence, alignment: .topLeading)
+                .padding(.bottom, ODSpace.s3)
+            VStack(spacing: ODSpace.s3) {
                 card(.transmitter, only == .receiver ? "needs macOS 14 or later." : "you work here. this mac sends its picture.")
                 card(.receiver, "this is the spare mac. it becomes a screen.")
             }
@@ -48,7 +48,7 @@ private struct ModeCard: ButtonStyle {
         @Environment(\.isEnabled) private var enabled
 
         var body: some View {
-            HStack(spacing: 12) {
+            HStack(spacing: ODSpace.s3) {
                 ODDrawing(180, 104) { pen in
                     pen.mac(CGRect(x: 16, y: 26, width: 56, height: 38), fill: mode == .transmitter ? pen.palette.tx : nil,
                             here: mode == .transmitter)
@@ -56,30 +56,31 @@ private struct ModeCard: ButtonStyle {
                             here: mode == .receiver)
                     pen.line("M78 45h22M94 39l6 6l-6 6")
                 }
-                .frame(width: 180, height: 104)
+                .frame(width: Self.art.width, height: Self.art.height)
                 .background(palette.panel)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(mode.rawValue).od(.lead)
                         .foregroundStyle(enabled ? palette.ink : palette.muted)
-                        .frame(height: 52, alignment: .bottom)
+                        .frame(height: Self.art.height / 2, alignment: .bottom)
                     Text(text).od(.plain)
                         .foregroundStyle(palette.muted)
-                        .frame(height: 52, alignment: .top)
+                        .frame(height: Self.art.height / 2, alignment: .top)
                 }
-                .padding(.trailing, 12)
+                .padding(.trailing, ODSpace.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(1)
+            .padding(ODStroke.hair)
             .background(isPressed ? palette.panel : palette.paper)
             .clipShape(shape)
             .overlay {
                 shape.strokeBorder(enabled ? palette.ink : palette.edge,
-                                   style: StrokeStyle(lineWidth: enabled && hovers ? 2 : 1, dash: enabled ? [] : [3, 3]))
+                                   style: StrokeStyle(lineWidth: enabled && hovers ? ODStroke.ring : ODStroke.hair, dash: enabled ? [] : ODStroke.offDash))
             }
             .contentShape(shape)
             .onHover { hovers = $0 }
         }
 
-        private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: 4) }
+        private static let art = CGSize(width: 180, height: 104)
+        private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: ODRadius.key) }
     }
 }

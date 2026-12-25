@@ -24,7 +24,7 @@ enum RenderCommand {
         MainActor.assumeIsolated {
             guard let view = views[args[at + 1]] else { return print("no view \(args[at + 1])") }
             let renderer = ImageRenderer(content: view()
-                .frame(width: 440)
+                .frame(width: ODSize.sheetWidth)
                 .environment(\.odWholeSheet, true)
                 .environment(\.odTheme, theme)
                 .environment(\.colorScheme, theme == .night ? .dark : .light))

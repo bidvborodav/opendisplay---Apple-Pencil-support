@@ -12,9 +12,9 @@ struct ODPageIndex: View {
         HStack(spacing: 0) {
             ForEach(1...pages.count, id: \.self) { number in
                 let current = number == page
-                if number > 1 { palette.line.frame(width: 1) }
+                if number > 1 { palette.line.frame(width: ODStroke.hair) }
                 Button { page = number } label: {
-                    HStack(spacing: 6) {
+                    HStack(spacing: ODSpace.label) {
                         Text("\(number)").od(.note, medium: current)
                         Text(pages[number - 1]).od(.note, medium: current)
                     }
@@ -23,19 +23,19 @@ struct ODPageIndex: View {
                     .frame(width: textWidth(number) + spare)
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
-                    .overlay(alignment: .top) { if current { palette.ink.frame(height: 3) } }
+                    .overlay(alignment: .top) { if current { palette.ink.frame(height: ODStroke.mark) } }
                 }
                 .buttonStyle(.plain)
                 .focusEffectDisabled()
                 .focused($focus, equals: number)
-                .odFocusRing(focus == number, color: palette.focus, radius: 0, offset: -1)
+                .odFocusRing(focus == number, color: palette.focus, radius: ODRadius.none, offset: -ODStroke.hair)
                 .accessibilityLabel("\(number) \(pages[number - 1])")
                 .accessibilityAddTraits(current ? .isSelected : [])
             }
         }
-        .frame(height: 44)
-        .padding(.top, 1)
-        .overlay(alignment: .top) { palette.ink.frame(height: 1) }
+        .frame(height: ODSize.tabs)
+        .padding(.top, ODStroke.hair)
+        .overlay(alignment: .top) { palette.ink.frame(height: ODStroke.hair) }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("pages")
     }
@@ -43,11 +43,11 @@ struct ODPageIndex: View {
     /// What the names leave of the sheet, shared equally.
     private var spare: CGFloat {
         let used = (1...pages.count).map(textWidth).reduce(CGFloat(pages.count - 1), +)
-        return (440 - used) / CGFloat(pages.count)
+        return (ODSize.sheetWidth - used) / CGFloat(pages.count)
     }
 
     private func textWidth(_ number: Int) -> CGFloat {
-        ["\(number)", pages[number - 1]].reduce(6) { $0 + odTextWidth($1, size: 13, medium: number == page) }
+        ["\(number)", pages[number - 1]].reduce(ODSpace.label) { $0 + odTextWidth($1, size: 13, medium: number == page) }
     }
 }
 
@@ -59,7 +59,7 @@ struct ODHead<Mark: View>: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        HStack(alignment: .bottom, spacing: ODSpace.s3) {
             Text(number).od(number.contains(".") ? .subchapter : .chapter)
             Text(title).od(.title)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -67,7 +67,7 @@ struct ODHead<Mark: View>: View {
             mark
         }
         .foregroundStyle(palette.ink)
-        .padding(.bottom, 16)
+        .padding(.bottom, ODSpace.s4)
         .preference(key: ODPageNumber.self, value: number)
     }
 }
@@ -121,19 +121,19 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
+            HStack(spacing: ODSpace.s2) {
                 Text(title).od(inMenuBar ? .label : .note)
                     .lineLimit(1)
                     .foregroundStyle(inMenuBar ? palette.ink : palette.muted)
                     // The space of the three title bar buttons.
-                    .padding(.leading, inMenuBar ? 0 : 68)
+                    .padding(.leading, inMenuBar ? 0 : ODSize.windowButtons)
                 // The open mode plate leaves the title just its own width.
                 Spacer(minLength: 0)
                 plate
             }
-            .padding(.horizontal, 16)
-            .frame(height: 52)
-            notice.padding(EdgeInsets(top: 12, leading: 16, bottom: 0, trailing: 16))
+            .padding(.horizontal, ODSpace.s4)
+            .frame(height: ODSize.strip)
+            notice.padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: 0, trailing: ODSpace.s4))
             if whole {
                 sheetPage
                 index
@@ -149,7 +149,7 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
                         .coordinateSpace(name: "sheet")
                         .onPreferenceChange(ODScrolled.self) { scrolled = $0 }
                         // Rows that go under the strip end at a line.
-                        .overlay(alignment: .top) { if scrolled { palette.line.frame(height: 1) } }
+                        .overlay(alignment: .top) { if scrolled { palette.line.frame(height: ODStroke.hair) } }
                         .scrollBounceBehavior(.basedOnSize)
                         // Tab goes by position, and hidden rows lie under the index: keep the two apart.
                         .focusSection()
@@ -158,14 +158,14 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
                 }
             }
         }
-        .frame(width: 440)
+        .frame(width: ODSize.sheetWidth)
         .background(palette.paper)
     }
 
     private var sheetPage: some View {
         VStack(alignment: .leading, spacing: 0) { content }
-            .padding(16)
-            .frame(maxWidth: .infinity, minHeight: 430, alignment: .topLeading)
+            .padding(ODSpace.s4)
+            .frame(maxWidth: .infinity, minHeight: ODSize.pageHeight, alignment: .topLeading)
     }
 
     @ViewBuilder private var index: some View {

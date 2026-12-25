@@ -16,8 +16,8 @@ struct OtherDevicesPage: View {
             }
             ODKeyGroup(label: "receiver",
                        options: [(.ipad, "ipad"), (.iphone, "iphone"), (.android, "android"), (.pc, "pc")],
-                       selection: $kind, width: 408, equal: true)
-                .padding(.bottom, 12)
+                       selection: $kind, width: ODSize.pageWidth, equal: true)
+                .padding(.bottom, ODSpace.s3)
                 .onChange(of: kind) { copied = false }
             if let device = OtherDevice(kind) { rows(device) }
         }
@@ -32,14 +32,14 @@ struct OtherDevicesPage: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .frame(height: 190)
-        .background(palette.panel, in: RoundedRectangle(cornerRadius: 4))
+        .frame(height: ODSize.figure)
+        .background(palette.panel, in: RoundedRectangle(cornerRadius: ODRadius.key))
         Text((device.code == nil ? "open this address on the PC to get the receiver."
                                  : "scan this with the \(device.name) to get OpenDisplay.")
              + " it can only be a screen for this mac.")
             .od(.body).foregroundStyle(palette.ink)
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, minHeight: ODSize.sentence, alignment: .topLeading)
+            .padding(.vertical, ODSpace.s3)
         ODRow(label: device.code == nil ? "download" : device.store, note: device.needs) {
             ODKey(copied ? "copied" : "copy link") {
                 NSPasteboard.general.clearContents()
@@ -52,6 +52,7 @@ struct OtherDevicesPage: View {
 
 /// Black on white in every theme, so that a camera can read it.
 private struct CodeArt: View {
+    private static let side: CGFloat = 166
     let code: OtherDevice.Code
 
     var body: some View {
@@ -59,10 +60,10 @@ private struct CodeArt: View {
             let scale = space.width / code.box
             // Soft edges would leave thin lines between the rows.
             context.fill(Path(CGRect(origin: .zero, size: space)), with: .color(.white))
-            context.fill(Path(svg: code.path).strokedPath(StrokeStyle(lineWidth: 1))
+            context.fill(Path(svg: code.path).strokedPath(StrokeStyle(lineWidth: ODStroke.hair))
                 .applying(.init(scaleX: scale, y: scale)), with: .color(.black), style: FillStyle(antialiased: false))
         }
-        .frame(width: 166, height: 166)
+        .frame(width: Self.side, height: Self.side)
         .accessibilityElement()
         .accessibilityAddTraits(.isImage)
     }

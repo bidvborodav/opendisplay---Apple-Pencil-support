@@ -29,7 +29,7 @@ struct DeviceMap: View {
         case 1: (CGPoint(x: 104, y: 146), 150)
         default: (CGPoint(x: 204, y: 251), 122)
         }
-        let high: CGFloat = !one && places.values.contains(.below) ? 436 : 316
+        let high: CGFloat = !one && places.values.contains(.below) ? ODSize.tallMap : ODSize.map
 
         ZStack(alignment: .topLeading) {
             ForEach(shown.filter { !$0.state.waitsForPress && $0.state != .asleep }) { device in
@@ -69,14 +69,14 @@ struct DeviceMap: View {
                           isSelected: selected == device.id) { onPress(device) }
                     .position(centre)
                     // A placed view fills the map, so it has to grow from its own centre.
-                    .transition(.scale(scale: 0.7, anchor: UnitPoint(x: centre.x / 408, y: centre.y / high)).combined(with: .opacity))
+                    .transition(.scale(scale: 0.7, anchor: UnitPoint(x: centre.x / ODSize.pageWidth, y: centre.y / high)).combined(with: .opacity))
             }
         }
-        .frame(width: 408, height: high)
+        .frame(width: ODSize.pageWidth, height: high)
         .overlay(alignment: .bottomTrailing) {
             if devices.count > ConnectMap.fit {
                 let left = devices.count - start - shown.count
-                ODKey(left > 0 ? "\(left) more" : "back") { first = left > 0 ? start + ConnectMap.fit : 0 }.padding(8)
+                ODKey(left > 0 ? "\(left) more" : "back") { first = left > 0 ? start + ConnectMap.fit : 0 }.padding(ODSpace.s2)
             }
         }
         .accessibilityElement(children: .contain)
@@ -87,7 +87,7 @@ struct DeviceMap: View {
             palette.panel
             rings.position(x: home.centre.x, y: home.centre.y - 9).allowsHitTesting(false)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .clipShape(RoundedRectangle(cornerRadius: ODRadius.key))
         .animation(reduceMotion ? nil : .od, value: shown.map { "\($0.id) \(places[$0.id]!)" })
     }
 
@@ -95,7 +95,7 @@ struct DeviceMap: View {
     private var rings: some View {
         ZStack {
             ForEach([200, 300, 400], id: \.self) {
-                Circle().stroke(palette.edge, style: StrokeStyle(lineWidth: 1, dash: [2, 7])).frame(width: CGFloat($0), height: CGFloat($0))
+                Circle().stroke(palette.edge, style: StrokeStyle(lineWidth: ODStroke.hair, dash: [2, 7])).frame(width: CGFloat($0), height: CGFloat($0))
             }
         }
         .opacity(devices.count < 2 ? 1 : devices.count < ConnectMap.fit ? 0.45 : 0)
@@ -127,7 +127,7 @@ private struct MapLink: View {
         TimelineView(.animation(paused: !runs)) { time in
             let phase = ODFigureLook.dashPhase(at: time.date.timeIntervalSinceReferenceDate, runs: runs, distance: air ? 12.2 : 16)
             Path(svg: path).stroke([.silent, .checkDevice].contains(device.state) ? palette.edge : palette.ink,
-                                   style: StrokeStyle(lineWidth: air ? 3 : 1.5, lineCap: .round, dash: dash, dashPhase: phase))
+                                   style: StrokeStyle(lineWidth: air ? ODStroke.mark : ODStroke.figure, lineCap: .round, dash: dash, dashPhase: phase))
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -217,13 +217,13 @@ private struct MapDevice: View {
         var body: some View {
             VStack(spacing: 0) { art; label }
                 .frame(width: width + 22)
-                .padding(.vertical, 4)
-                .padding(1)
+                .padding(.vertical, ODSpace.s1)
+                .padding(ODStroke.hair)
                 .fixedSize()
-                .background(isSelected ? palette.paper : .clear, in: RoundedRectangle(cornerRadius: 4))
+                .background(isSelected ? palette.paper : .clear, in: RoundedRectangle(cornerRadius: ODRadius.key))
                 .overlay {
-                    RoundedRectangle(cornerRadius: 4)
-                        .strokeBorder(isSelected ? palette.ink : hovers ? palette.edge : .clear, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: ODRadius.key)
+                        .strokeBorder(isSelected ? palette.ink : hovers ? palette.edge : .clear, lineWidth: ODStroke.hair)
                 }
                 .contentShape(Rectangle())
                 .onHover { hovers = $0 }

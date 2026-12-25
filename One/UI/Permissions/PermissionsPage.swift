@@ -16,14 +16,14 @@ struct PermissionsPage: View {
             ODHead(number: "3", title: "permissions") {}
             Text("macOS asks you to allow three things. OpenDisplay checks them for you.")
                 .od(.body).foregroundStyle(palette.ink)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
-                .padding(.bottom, 12)
+                .frame(maxWidth: .infinity, minHeight: ODSize.sentence, alignment: .topLeading)
+                .padding(.bottom, ODSpace.s3)
             let next = OnePermission.next(answers)
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: ODSpace.s3) {
                 ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
-                    VStack(alignment: .leading, spacing: 6) {
+                    VStack(alignment: .leading, spacing: ODSpace.label) {
                         PermissionArt(permission: permission)
-                        HStack(spacing: 6) {
+                        HStack(spacing: ODSpace.label) {
                             ODCallout(number: at + 1, active: permission == next)
                             Text(permission.does).od(.note).foregroundStyle(palette.ink).lineLimit(1).fixedSize()
                         }
@@ -34,7 +34,7 @@ struct PermissionsPage: View {
                     .accessibilityAddTraits(.isStaticText)
                 }
             }
-            .padding(.bottom, 16)
+            .padding(.bottom, ODSpace.s4)
             ForEach(Array(OnePermission.allCases.enumerated()), id: \.element) { at, permission in
                 PermissionRow(number: at + 1, isNext: permission == next, optional: permission == .accessibility,
                               words: PermissionWords(permission, answers[permission] ?? .missing, tried: tried.contains(permission),
@@ -92,15 +92,15 @@ struct PermissionRow: View {
                 } else {
                     Path(svg: "M4 13l5 6L20 5").applying(.init(scaleX: 0.75, y: 0.75))
                         .stroke(palette.ink, style: StrokeStyle(lineWidth: 2.25, lineCap: .round, lineJoin: .round))
-                        .frame(width: 18, height: 18)
-                        .padding(.trailing, 6)
+                        .frame(width: ODSize.tick, height: ODSize.tick)
+                        .padding(.trailing, ODSpace.label)
                         .accessibilityElement()
                         .accessibilityLabel("allowed, \(words.name)")
                         .accessibilityAddTraits(.isStaticText)
                 }
             }
             if isNext, !words.steps.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: ODSpace.s1) {
                     ForEach(Array(words.steps.enumerated()), id: \.offset) { at, step in
                         HStack(alignment: .top, spacing: 0) {
                             Text("\(at + 1). ").od(.plain, medium: true).frame(width: 52, alignment: .trailing)
@@ -112,10 +112,10 @@ struct PermissionRow: View {
                     }
                 }
                 .foregroundStyle(palette.ink)
-                .padding(.bottom, 12)
+                .padding(.bottom, ODSpace.s3)
             }
             if let reset = words.reset {
-                HStack(spacing: 12) {
+                HStack(spacing: ODSpace.s3) {
                     Text(reset).od(.note)
                         .foregroundStyle(palette.muted)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -123,7 +123,7 @@ struct PermissionRow: View {
                         .accessibilityLabel("\(PermissionKey.resetEntry.rawValue), \(words.name)")
                 }
                 .padding(.leading, number == nil && !inset ? 0 : 32)
-                .padding(.bottom, 12)
+                .padding(.bottom, ODSpace.s3)
             }
         }
     }

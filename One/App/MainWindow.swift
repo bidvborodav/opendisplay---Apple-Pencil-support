@@ -26,7 +26,7 @@ enum MainWindow {
             let content = NSView(frame: sheet.frame)
             // macOS keeps presses near the title bar for moving the window, except where a control lies
             // in the content view. One in the sheet does not count. The open plate is 242 pt wide.
-            let strip: CGFloat = 52, plate: CGFloat = 260
+            let strip = ODSize.strip, plate: CGFloat = 260
             let top = NSRect(x: sheet.frame.width - plate, y: sheet.frame.height - strip, width: plate, height: strip)
             let page = NSRect(x: 0, y: 0, width: sheet.frame.width, height: sheet.frame.height - strip)
             for area in [top, page] {
@@ -70,7 +70,7 @@ struct MainSheet: View {
 
     /// Shorter where the screen is: the page scrolls.
     @MainActor static var size: CGSize {
-        CGSize(width: 440, height: min(640, NSScreen.main?.visibleFrame.height ?? 640))
+        CGSize(width: ODSize.sheetWidth, height: min(ODSize.sheetHeight, NSScreen.main?.visibleFrame.height ?? ODSize.sheetHeight))
     }
 
     var body: some View {
@@ -82,7 +82,7 @@ struct MainSheet: View {
         // `-view <name>` shows a sample instead of the app.
         if let name = UserDefaults.standard.string(forKey: "view"), let view = RenderCommand.views[name]?() {
             // The drawings have no sheet that scrolls.
-            if name.hasPrefix("figures") || name == "parts" { ScrollView { view }.padding(.top, 52) } else { view }
+            if name.hasPrefix("figures") || name == "parts" { ScrollView { view }.padding(.top, ODSize.strip) } else { view }
         } else { modeSheet }
         #else
         modeSheet
