@@ -311,7 +311,7 @@ Coordinates use the conventions of section 7.
 | `kf` | pv 1 | none | Request an IDR (section 5.3) |
 | `stats` | pv 1 | free-form | Receiver-side telemetry for the sender's log |
 | `sleeping` | pv 2 | none | Device locked; session ends, reconnect on wake expected |
-| `closing` | pv 2 | none | App quit; session ends for good |
+| `closing` | pv 2 | none | App quit; session ends for good (iPhone and iPad: after 12 s, 8.2) |
 | `portal` | pv 3 (additive) | `edges` | Offer the receiver's own desktop to the sender's pointer (6.8) |
 | `portalEnter` | pv 3 (additive) | `x`, `y` | The pointer came back into the video (6.8) |
 | `portalAlive` | pv 3 (additive) | none | Heartbeat while the receiver's desktop is being driven (6.8) |
@@ -410,7 +410,8 @@ normative; senders MUST accept any object.
 **`sleeping`** and **`closing`** let the
 sender distinguish "device locked, it will come back" (keep listening for a
 wake, tear the display down in the meantime) from "user quit the app" (end
-the session, stop redialing). Both are courtesy messages sent best-effort
+the session, stop redialing; the official sender first gives an iPhone or
+iPad 12 s to come back, see 8.2). Both are courtesy messages sent best-effort
 right before the receiver closes the connection; senders MUST NOT rely on
 receiving them (a cut cable produces neither).
 

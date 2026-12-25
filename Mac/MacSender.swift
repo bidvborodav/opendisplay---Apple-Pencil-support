@@ -1572,6 +1572,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         let captureFirst = outlivesQuit
         Task { @MainActor in
             if captureFirst { await self.stopCaptureBeforeRemoval() }
+            guard !self.stopped else { return }   // disconnected by hand meanwhile
             self.onDisconnected?()
         }
     }
