@@ -7,7 +7,6 @@ struct TransmitterSheet: View {
     @ObservedObject private var controller = SenderController.shared
     @ObservedObject private var permissions = PermissionModel.shared
     @ObservedObject private var app = PresentationStore.shared
-    @State private var page = 1
     @State private var selected: DeviceItem.ID?
     @State private var dismissed: DeviceItem.ID?
     /// Page 1.1 is open, about this device.
@@ -17,7 +16,7 @@ struct TransmitterSheet: View {
 
     var body: some View {
         ODSheet(title: inMenuBar ? ConnectHelp.count(model.devices) ?? "OpenDisplay" : "OpenDisplay", inMenuBar: inMenuBar,
-                page: Binding { page } set: { (page, others) = ($0, nil) },
+                page: Binding { model.page } set: { (model.page, others) = ($0, nil) },
                 pages: ["connect", "picture", "permissions", "app"]) {
             ModePlate(mode: .transmitter, asking: wanted != nil) {
                 if AppMode.transmitter.asksBeforeSwitching(to: $0, busy: held > 0) { wanted = $0 } else { ModeSwitch.go($0) }
@@ -25,7 +24,7 @@ struct TransmitterSheet: View {
         } notice: {
             if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { ModeSwitch.go(wanted) } }
         } content: {
-            switch page {
+            switch model.page {
             case 1:
                 if let others { OtherDevicesPage(kind: others) { self.others = nil } } else { connectPage }
             case 2:
@@ -58,7 +57,7 @@ struct TransmitterSheet: View {
                         // What each size gives can change without word from the device.
                         if let id = $0 { model.session(for: id)?.refreshDisplaySize() }
                     },
-                    dismissed: $dismissed) { model.connect($0.id) { page = 3 } } disconnect: { model.disconnect($0.id) } setSize: {
+                    dismissed: $dismissed) { model.connect($0.id) { model.page = 3 } } disconnect: { model.disconnect($0.id) } setSize: {
             model.session(for: $0.id)?.setDisplaySize($1)
         } openOtherDevices: { others = $0 ?? .ipad }
     }
@@ -80,10 +79,10 @@ struct TransmitterSheet: View {
         switch action {
         case .shutDown(let id):
             model.session(for: id)?.sender.requestPower(.shutdown)
-            page = 1
+            model.page = 1
         case .disconnectAll:
             controller.disconnectAll()
-            page = 1
+            model.page = 1
         case .showLogs: Log.revealInFinder()
         case .checkForUpdates: break // no updates before the release
         case .quit: NSApp.terminate(nil)

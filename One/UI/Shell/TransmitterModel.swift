@@ -12,6 +12,9 @@ final class TransmitterModel: ObservableObject {
     /// The devices that offer to be shut down now.
     @Published private(set) var canShutDown: Set<DeviceItem.ID> = []
 
+    /// The page of the sheet. The first touch can open page 3.
+    @Published var page = 1
+
     private let controller = SenderController.shared
     private var entries: [DeviceItem.ID: SenderController.DeviceEntry] = [:]
     private var ids = DeviceIDs()
@@ -38,6 +41,13 @@ final class TransmitterModel: ObservableObject {
         UserDefaults.standard.removeObject(forKey: Self.pressedKey)
         resumes = !pressed.names.isEmpty
         controller.mayStartByItself = { CGPreflightScreenCaptureAccess() }
+        controller.onInputBlocked = { [weak self] in
+            guard PermissionModel.shared.askForAccessibility() else { return }
+            self?.page = 3
+            MainWindow.show()
+        }
+        NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .sink { [weak self] _ in self?.controller.searchAgainIfDenied() }.store(in: &watches)
         controller.objectWillChange.sink { [weak self] in self?.changed() }.store(in: &watches)
         // The list of sessions says only who is there. Each one says how it is.
         controller.$sessions.sink { [weak self] sessions in

@@ -18,7 +18,7 @@ final class PermissionRulesTests: XCTestCase {
     func testEachAnswerHasItsOwnKey() {
         for permission in OnePermission.allCases {
             XCTAssertNil(row(permission, .allowed).key)
-            XCTAssertEqual(row(permission, .allowed).note, "allowed")
+            XCTAssertNil(row(permission, .allowed).note, "the tick says it")
             for answer in [PermissionAnswer.missing, .off, .unknown] {
                 XCTAssertEqual(row(permission, answer).key, .openSettings, "\(answer)")
             }
@@ -46,7 +46,7 @@ final class PermissionRulesTests: XCTestCase {
     func testSaysThatItIsOffOnlyWhenItKnows() {
         XCTAssertEqual(row(.screenRecording, .off).note, "it is off.")
         XCTAssertEqual(row(.accessibility, .off).note, "optional. it is off.")
-        XCTAssertEqual(row(.screenRecording, .missing).note, "lets OpenDisplay see the picture it sends.")
+        XCTAssertNil(row(.screenRecording, .missing).note, "its drawing says it")
         XCTAssertEqual(row(.localNetwork, .unknown).note, row(.localNetwork, .missing).note, "what it does, not how macOS behaves")
     }
 
@@ -93,12 +93,12 @@ final class PermissionRulesTests: XCTestCase {
     }
 
     func testAnotherPageGivesItsOwnReason() {
-        func note(_ answer: PermissionAnswer) -> String {
+        func note(_ answer: PermissionAnswer) -> String? {
             PermissionWords(.accessibility, answer, why: "for this page.", os: .init(majorVersion: 26, minorVersion: 0, patchVersion: 0),
                             appName: "OpenDisplay").note
         }
         XCTAssertEqual(note(.off), "for this page.")
-        XCTAssertEqual(note(.allowed), "allowed")
+        XCTAssertNil(note(.allowed))
     }
 
     func testNextIsTheFirstThatNeedsWork() {

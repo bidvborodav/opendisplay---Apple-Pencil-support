@@ -15,6 +15,7 @@ final class PermissionModel: ObservableObject {
     private var asked: Set<OnePermission> = []
     /// macOS was asked for screen recording in this run. It stays silent after that.
     private var askedNow = false
+    private var askedAccessibility = false
     /// The person really went to macOS. The request itself can make the app active too.
     private var left = false
     private var watches: Set<AnyCancellable> = []
@@ -54,12 +55,24 @@ final class PermissionModel: ObservableObject {
             asked.insert(permission)
             // From macOS 27.3 there is no dialog, but the request offers the app under "Recently Requested".
             monitor.requestAccessibility()
-            let guide = PermissionPolicy.guide(for: .accessibility, os: ProcessInfo.processInfo.operatingSystemVersion, appName: appName)
             // After a loss macOS can still say "trusted", and then it shows no dialog either.
-            if !guide.canPrompt || AXIsProcessTrusted() {
+            if !accessibilityGuide.canPrompt || AXIsProcessTrusted() {
                 PermissionMonitor.openPrivacyPane(PermissionKind.accessibility.anchor)
             }
         }
+    }
+
+    /// Once per run, at the first touch.
+    /// True when macOS shows no alert of its own, so page 3 has to say what to do.
+    func askForAccessibility() -> Bool {
+        guard !askedAccessibility, accessibility != .allowed else { return false }
+        askedAccessibility = true
+        monitor.requestAccessibility()
+        return !accessibilityGuide.canPrompt
+    }
+
+    private var accessibilityGuide: PermissionGuide {
+        PermissionPolicy.guide(for: .accessibility, os: ProcessInfo.processInfo.operatingSystemVersion, appName: appName)
     }
 
     /// Reads macOS again first: right after launch the answer is not there yet.

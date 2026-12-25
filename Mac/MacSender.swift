@@ -40,6 +40,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     @MainActor var onPhase: ((SessionPhase) -> Void)?
     /// This Mac's mouse and keyboard went to the receiver, or came back.
     @MainActor var onInputAway: ((Bool) -> Void)?
+    /// The first touch of this session came, and macOS does not let it through.
+    @MainActor var onInputBlocked: (() -> Void)?
+    private var checkedInput = false
     @MainActor var onStats: ((Int, Double) -> Void)?   // framesSent, mbps
     // Fired when a previously connected device stays gone past the grace
     // period — the controller ends the session (capture, virtual display,
@@ -2350,6 +2353,12 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    private func checkInput() {
+        guard !checkedInput else { return }
+        checkedInput = true
+        if !AXIsProcessTrusted() { Task { @MainActor in self.onInputBlocked?() } }
+    }
+
     private func scheduleWatchdog() {
         queue.asyncAfter(deadline: .now() + 2.0) { [weak self] in
             guard let self, !self.stopped else { return }
@@ -2757,6 +2766,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         case WireMessage.portalAlive:
             portal.alive()
         case "touch":
+            checkInput()
             if let phase = obj["phase"] as? String,
                let x = obj["x"] as? Double,
                let y = obj["y"] as? Double {
@@ -2770,10 +2780,12 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 }
             }
         case "scroll":
+            checkInput()
             if let dx = obj["dx"] as? Double, let dy = obj["dy"] as? Double {
                 inputInjector?.handleScroll(dx: dx, dy: dy)
             }
         case "pencil":
+            checkInput()
             if let phase = obj["phase"] as? String,
                let x = obj["x"] as? Double,
                let y = obj["y"] as? Double {

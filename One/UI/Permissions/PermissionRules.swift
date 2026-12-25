@@ -4,6 +4,15 @@ import Foundation
 enum OnePermission: CaseIterable {
     case localNetwork, screenRecording, accessibility
 
+    /// What it is for, under its drawing on page 3.
+    var does: String {
+        switch self {
+        case .localNetwork: "find devices"
+        case .screenRecording: "send the picture"
+        case .accessibility: "use touch"
+        }
+    }
+
     /// The first one a person can do something about. No answer counts as missing.
     static func next(_ answers: [OnePermission: PermissionAnswer]) -> OnePermission? {
         allCases.first { ![.allowed, .unknown].contains(answers[$0] ?? .missing) }
@@ -67,7 +76,8 @@ enum PermissionKey: String {
 /// What a row says. The name comes from `PermissionPolicy`.
 struct PermissionWords {
     let name: String
-    let note: String
+    /// Nil when the drawings of page 3, or the tick, say it.
+    let note: String?
     let key: PermissionKey?
     var steps: [String] = []
     /// The line with the extra key "reset entry". An old entry of accessibility can be on in the list and still not
@@ -99,12 +109,12 @@ struct PermissionWords {
         case .missing, .off, .unknown: .openSettings
         }
         note = switch (answer, permission) {
-        case (.allowed, _): "allowed"
+        case (.allowed, _): nil
         case (.relaunch, _): "allowed. reopen OpenDisplay to use it."
-        case _ where why != nil: why ?? ""
+        case _ where why != nil: why
         case (.off, .screenRecording): "it is off."
         case (_, .accessibility): "optional. it is off."
-        case (_, .screenRecording): "lets OpenDisplay see the picture it sends."
+        case (_, .screenRecording): nil
         case (_, .localNetwork): "lets this mac find the other one, and devices on wifi."
         }
         guard [.missing, .off].contains(answer) else { return }

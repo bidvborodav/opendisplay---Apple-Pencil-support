@@ -193,7 +193,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSUIElement: true
-        NSLocalNetworkUsageDescription: OpenDisplay finds and connects to other devices on your local network.
+        NSLocalNetworkUsageDescription: OpenDisplay uses local network to find devices near this mac.
         NSAppleEventsUsageDescription: OpenDisplay shuts this Mac down when the connected Mac asks it to.
         NSBonjourServices: ["_opensidecar._tcp"]
         LSApplicationCategoryType: public.app-category.utilities

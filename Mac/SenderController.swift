@@ -174,6 +174,8 @@ final class SenderController: ObservableObject {
     }
     /// Whether a session may start without a press. The one app says no while screen recording is off.
     var mayStartByItself: () -> Bool = { true }
+    /// The first touch in a session needs Accessibility. The old app has its own permission panel.
+    var onInputBlocked: (() -> Void)?
     private let autoConnectEnabled = UserDefaults.standard.object(forKey: "autostart") == nil
         || UserDefaults.standard.bool(forKey: "autostart")
 
@@ -223,6 +225,14 @@ final class SenderController: ObservableObject {
             self.wifiAutoConnectArmed = true
             self.autoConnect()
         }
+    }
+
+    /// A search that macOS blocked does not notice when it is allowed later.
+    func searchAgainIfDenied() {
+        guard localNetworkDenied else { return }
+        browserRestart?.cancel()
+        browser?.cancel()
+        startBrowsing()
     }
 
     private func startBrowsing() {
@@ -670,6 +680,7 @@ final class SenderController: ObservableObject {
             session.phase = phase
             Log.info("phase[\(id)]: \(phase)")
         }
+        sender.onInputBlocked = { [weak self] in self?.onInputBlocked?() }
         sender.onInputAway = { [weak session] away in
             session?.inputAway = away
             Log.info("input away[\(id)]: \(away)")

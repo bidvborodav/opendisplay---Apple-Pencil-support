@@ -13,7 +13,7 @@ final class PermissionsUITests: XCTestCase {
         XCTAssertFalse(warning.exists, "steps only for the next permission")
         press("open settings…, screen & system audio recording")
         expect("pressed open settings…")
-        XCTAssertTrue(app.staticTexts["allowed"].exists)
+        XCTAssertTrue(app.staticTexts["allowed, screen & system audio recording"].exists)
         XCTAssertTrue(warning.waitForExistence(timeout: 3))
         shot(app, "permissions, steps")
         press("open settings…, system & app protection override")
