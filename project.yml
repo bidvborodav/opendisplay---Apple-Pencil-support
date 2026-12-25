@@ -180,8 +180,10 @@ targets:
         excludes: [OpenSidecarMacReceiverApp.swift, ReceiverContentView.swift, ReceiverPanel.swift, Info.plist, OpenSidecarMacReceiver.entitlements, Assets.xcassets]
       - Shared
       - path: One
-        excludes: [Fonts]
+        excludes: [Fonts, Sounds]
       - path: One/Fonts
+        type: folder
+      - path: One/Sounds
         type: folder
     dependencies:
       - package: Sparkle

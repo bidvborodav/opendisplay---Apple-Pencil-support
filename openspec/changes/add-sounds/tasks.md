@@ -4,7 +4,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 ## 1. Score and files
 
-- [ ] 1.1 Add `tools/sounds/score.mjs` (the manual's score) and `tools/sounds/render.mjs`; verify that it writes 12 WAV files to `One/Sounds/` and that a second run changes no byte
+- [x] 1.1 Add `tools/sounds/score.mjs` (the manual's score) and `tools/sounds/render.mjs`; verify that it writes 12 WAV files to `One/Sounds/` and that a second run changes no byte
 - [ ] 1.2 Add `One/Sounds` to the app as a folder in `project.yml`; verify with a unit test that every half has a file with the length and peak of the score, within 1 ms and 0.1 dB
 - [ ] 1.3 Listening test with the person: a small command line tool plays the files with `AudioServicesPlaySystemSound`; verify and note in `design.md` whether disposing stops a sound, whether the macOS setting silences it, whether it ends properly after the app quits, how long it takes, and whether the levels are right
 
