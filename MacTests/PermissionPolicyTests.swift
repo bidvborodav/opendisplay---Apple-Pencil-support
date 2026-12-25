@@ -33,6 +33,14 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertFalse(guide(.accessibility, 26).steps.contains("Choose Apps"))
     }
 
+    func testTakenAwayWhileTheAppRuns() {
+        for check in [ScreenRecordingCheck.off, .neverAsked, .unclear] {
+            XCTAssertEqual(PermissionPolicy.state(fresh: check, wasOff: false), .lost)
+        }
+        XCTAssertEqual(PermissionPolicy.state(fresh: .on, wasOff: false), .granted)
+        XCTAssertEqual(PermissionPolicy.state(fresh: .on, wasOff: true), .needsRelaunch)
+    }
+
     func testState() {
         XCTAssertEqual(PermissionPolicy.state(granted: true, wasGranted: false), .granted)
         XCTAssertEqual(PermissionPolicy.state(granted: false, wasGranted: false), .missing)

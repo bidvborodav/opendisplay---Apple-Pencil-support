@@ -42,6 +42,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     @MainActor var onInputAway: ((Bool) -> Void)?
     /// The first touch of this session came, and macOS does not let it through.
     @MainActor var onInputBlocked: (() -> Void)?
+    /// macOS refused a new picture. True ends the session: no retry can help.
+    @MainActor var onCaptureRefused: (() async -> Bool)?
     private var checkedInput = false
     @MainActor var onStats: ((Int, Double) -> Void)?   // framesSent, mbps
     // Fired when a previously connected device stays gone past the grace
@@ -753,6 +755,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 + (facts.pointsWide.map { " points \($0)x\(facts.pointsHigh ?? 0)" } ?? "")
             : "legacy \(info.pixelsWide)x\(info.pixelsHigh) @\(info.scale)x"))
         noteInvalidPanel(info)
+        // Fails at once when macOS refuses the picture. Otherwise the search for the new display fails, and that
+        // looks like a display that never came online.
+        _ = try await SCShareableContent.current
 
         // The desktop comes from `DesktopPolicy` (2x HiDPI for Retina-like
         // panels, 1x otherwise). Large modes are applied only after a
@@ -1043,6 +1048,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             } catch {
                 if error is CancellationError { return }
                 Log.info("reconfigure failed: \(error)")
+                if await isRefused(error) {
+                    queue.async { self.reportGone("screen recording is off — ending session") }
+                    return
+                }
                 note(.reconfigureFailed)
                 await status("Stream reconfiguration failed: \(error.localizedDescription)")
                 return
@@ -1059,6 +1068,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             canvasNeedsRebuild = false
             target = latest
         }
+    }
+
+    func isRefused(_ error: Error) async -> Bool {
+        guard (error as? SCStreamError)?.code == .userDeclined else { return false }
+        return await onCaptureRefused?() ?? false
     }
 
     private func waitForSelectionToSettle() async {

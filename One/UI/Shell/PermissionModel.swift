@@ -25,7 +25,7 @@ final class PermissionModel: ObservableObject {
         NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
             .sink { [weak self] _ in if let self { left = !asked.isEmpty } }.store(in: &watches)
         NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
-            .sink { [weak self] _ in self?.cameBack() }.store(in: &watches)
+            .sink { [weak self] _ in self?.monitor.refresh(fresh: true); self?.cameBack() }.store(in: &watches)
     }
 
     private static let askedKey = "askedScreenRecording"
@@ -77,9 +77,16 @@ final class PermissionModel: ObservableObject {
 
     /// Reads macOS again first: right after launch the answer is not there yet.
     func pressStep() async -> PressStep {
-        await monitor.refresh()?.value
+        await readScreenRecording()
         if screenRecording == .missing, askedNow { tried.insert(.screenRecording) }
         return pressAnswer
+    }
+
+    /// The answer of a fresh process: this one does not see that the permission was taken away.
+    @discardableResult
+    func readScreenRecording() async -> PermissionAnswer {
+        await monitor.refresh(fresh: true)?.value
+        return screenRecording
     }
 
     var pressAnswer: PressStep { PressStep(screenRecording, tried: tried.contains(.screenRecording)) }

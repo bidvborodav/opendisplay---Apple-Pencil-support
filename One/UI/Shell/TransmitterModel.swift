@@ -40,7 +40,12 @@ final class TransmitterModel: ObservableObject {
         if mayRecord { pressed = PressedDevice(names: Set(UserDefaults.standard.stringArray(forKey: Self.pressedKey) ?? [])) }
         UserDefaults.standard.removeObject(forKey: Self.pressedKey)
         resumes = !pressed.names.isEmpty
-        controller.mayStartByItself = { CGPreflightScreenCaptureAccess() }
+        controller.mayStartByItself = { PermissionModel.shared.screenRecording == .allowed }
+        controller.onCaptureRefused = { [weak self] session in
+            guard await PermissionModel.shared.readScreenRecording() != .allowed else { return false }
+            if let self, let id = entries.first(where: { self.controller.session(for: $0.value) === session })?.key { block(id) }
+            return true
+        }
         controller.onInputBlocked = { [weak self] in
             guard PermissionModel.shared.askForAccessibility() else { return }
             self?.page = 3
@@ -79,10 +84,8 @@ final class TransmitterModel: ObservableObject {
             }
             // The first press says that it takes a reopening, the next one does it.
             let isKnown = blocked == id
-            blocked = id
+            block(id)
             UserDefaults.standard.set(names[id], forKey: Self.pressedKey)
-            permissionWatch = permissions.objectWillChange.sink { [weak self] in self?.changed() }
-            changed()
             switch step {
             case .reopen: if isKnown { permissions.act(.screenRecording, .reopen) }
             case .reset: openPermissions()
@@ -92,6 +95,13 @@ final class TransmitterModel: ObservableObject {
                 try? await Task.sleep(for: .seconds(1))
             }
         }
+    }
+
+    /// Shows under this mac what screen recording needs.
+    private func block(_ id: DeviceItem.ID) {
+        blocked = id
+        permissionWatch = PermissionModel.shared.objectWillChange.sink { [weak self] in self?.changed() }
+        changed()
     }
 
     /// Also tries a failed device again.

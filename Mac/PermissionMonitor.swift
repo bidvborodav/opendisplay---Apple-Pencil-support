@@ -26,15 +26,26 @@ final class PermissionMonitor: ObservableObject {
         screenRecording != .granted || accessibility != .granted
     }
 
+    /// This process reads yes, but a fresh one said no.
+    private var wasOff = false
+
+    /// `fresh`: do not trust the yes of this process. That starts another one, so not at every tick.
     /// Returns the check that is still running, if there is one.
     @discardableResult
-    func refresh() -> Task<Void, Never>? {
+    func refresh(fresh: Bool = false) -> Task<Void, Never>? {
         // `AXIsProcessTrusted()` stays true after a revocation; a tap doesn't.
         accessibility = state(.accessibility, granted: PortalCapture.mayTap())
         guard checksScreenRecording else { return nil }
         if CGPreflightScreenCaptureAccess() {
-            screenRecording = state(.screenRecording, granted: true)
-            return nil
+            guard fresh || wasOff else {
+                screenRecording = state(.screenRecording, granted: true)
+                return nil
+            }
+            return Task {
+                screenCheck = await Self.askFreshProcess()
+                screenRecording = PermissionPolicy.state(fresh: screenCheck, wasOff: wasOff)
+                if screenRecording == .lost { wasOff = true }
+            }
         } else {
             // This process keeps reading false after a grant; a new one doesn't.
             return Task {
@@ -66,7 +77,10 @@ final class PermissionMonitor: ObservableObject {
             check.executableURL = Bundle.main.executableURL
             check.arguments = [checkArgument]
             check.terminationHandler = { continuation.resume(returning: ScreenRecordingCheck(rawValue: $0.terminationStatus) ?? .unclear) }
-            do { try check.run() } catch { continuation.resume(returning: .unclear) }
+            do { try check.run() } catch {
+                // No other process, so only the answer of this one is left.
+                continuation.resume(returning: CGPreflightScreenCaptureAccess() ? .on : .unclear)
+            }
         }
     }
 

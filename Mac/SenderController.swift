@@ -176,6 +176,8 @@ final class SenderController: ObservableObject {
     var mayStartByItself: () -> Bool = { true }
     /// The first touch in a session needs Accessibility. The old app has its own permission panel.
     var onInputBlocked: (() -> Void)?
+    /// macOS refused a new picture. True when screen recording is off, so the session ends.
+    var onCaptureRefused: ((DeviceSession) async -> Bool)?
     private let autoConnectEnabled = UserDefaults.standard.object(forKey: "autostart") == nil
         || UserDefaults.standard.bool(forKey: "autostart")
 
@@ -371,6 +373,12 @@ final class SenderController: ObservableObject {
 
     // MARK: - Connection policy
 
+    /// Without a press. A session that was there and starts again, after a change of mode or a sleep, does not ask:
+    /// macOS refuses it, and then the screen says why.
+    private func connectByItself(to target: ConnectionTarget) {
+        if mayStartByItself() { connect(to: target) }
+    }
+
     private func autoConnect() {
         guard autoConnectEnabled else { return }
         dedupeSessions()
@@ -378,7 +386,7 @@ final class SenderController: ObservableObject {
         // the wired devices (it joins them, not replaces them).
         if UserDefaults.standard.object(forKey: "host") != nil,
            !usbDisabled.contains("usb:first"), session(for: "usb:first") == nil {
-            connect(to: .usb(udid: nil))
+            connectByItself(to: .usb(udid: nil))
         }
         for device in usbDevices {
             // Not even a cable upgrade: the dial would reopen the app.
@@ -389,7 +397,7 @@ final class SenderController: ObservableObject {
                 // however it was started, the cable is better: take it.
                 upgradeToUSB(covering, device: device)
             } else if !usbDisabled.contains("usb:\(device.udid)"), connectsOnAttach(device) {
-                connect(to: .usb(udid: device.udid))
+                connectByItself(to: .usb(udid: device.udid))
             }
         }
         guard wifiAutoConnectArmed, Date() < wifiAutoConnectDeadline else { return }
@@ -398,7 +406,7 @@ final class SenderController: ObservableObject {
             if wifiRemembered.contains(target.sessionID),
                activeSession(coveringWiFi: result) == nil,
                !cabled(result) {
-                connect(to: target)
+                connectByItself(to: target)
             }
         }
     }
@@ -441,7 +449,7 @@ final class SenderController: ObservableObject {
                   // own opt-out, never this one.
                   !usbDevices.contains(where: { sameDevice(result, $0) }) else { continue }
             Log.info("\(name) appeared on the direct cable — connecting")
-            connect(to: .wifi(result))
+            connectByItself(to: .wifi(result))
         }
     }
 
@@ -603,7 +611,6 @@ final class SenderController: ObservableObject {
 
     func connect(to target: ConnectionTarget, userInitiated: Bool = false,
                  awaitingWake: Bool = false) {
-        guard userInitiated || mayStartByItself() else { return }
         let id = target.sessionID
         if let existing = session(for: id) {
             // A failed session holds no pipeline — replace the corpse
@@ -681,6 +688,10 @@ final class SenderController: ObservableObject {
             Log.info("phase[\(id)]: \(phase)")
         }
         sender.onInputBlocked = { [weak self] in self?.onInputBlocked?() }
+        sender.onCaptureRefused = { [weak self, weak session] in
+            guard let self, let session else { return false }
+            return await self.onCaptureRefused?(session) ?? false
+        }
         sender.onInputAway = { [weak session] away in
             session?.inputAway = away
             Log.info("input away[\(id)]: \(away)")
@@ -776,6 +787,11 @@ final class SenderController: ObservableObject {
                 // stopped by the user while waiting — nothing to report
             } catch {
                 Log.info("sender failed to start: \(error)")
+                if await sender.isRefused(error) {
+                    // It may have been replaced meanwhile, under the same id.
+                    if sessions.contains(where: { $0 === session }) { end(session) }
+                    return
+                }
                 session.status = "Failed: \(error.localizedDescription)"
                 // Free the half-built pipeline: a leaked virtual display
                 // would keep holding this device's serial, and a parked

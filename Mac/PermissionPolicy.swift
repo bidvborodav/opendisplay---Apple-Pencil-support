@@ -36,6 +36,12 @@ struct PermissionGuide {
 }
 
 enum PermissionPolicy {
+    /// Screen recording, while this process still reads yes. It keeps reading yes after the permission was taken away,
+    /// and macOS refuses every new picture. `wasOff`: a fresh process said so before, so this one has to reopen.
+    static func state(fresh check: ScreenRecordingCheck, wasOff: Bool) -> PermissionState {
+        check != .on ? .lost : wasOff ? .needsRelaunch : .granted
+    }
+
     static func state(granted: Bool, liveGranted: Bool = false,
                       wasGranted: Bool) -> PermissionState {
         granted ? .granted : liveGranted ? .needsRelaunch : wasGranted ? .lost : .missing
