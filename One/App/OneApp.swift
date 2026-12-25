@@ -63,6 +63,9 @@ struct OneApp: App {
 }
 
 final class OneAppDelegate: NSObject, NSApplicationDelegate {
+    /// The mode this copy runs in. A switch saves the next one before the app quits.
+    private var mode: AppMode?
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         SingleCopy.showWindowWhenAsked()
         let showOnce = ModeSwitch.takeShowWindow()
@@ -73,7 +76,11 @@ final class OneAppDelegate: NSObject, NSApplicationDelegate {
             NSApp.setActivationPolicy(.regular)
             return MainWindow.show()
         }
-        if let mode = AppMode.stored() { Announcer.start(mode) }
+        mode = AppMode.stored()
+        if let mode {
+            Sounds.start(mode)
+            Announcer.start(mode)
+        }
         let presentation = PresentationStore.shared.presentation
         NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
         let resumes = AppMode.stored() == .transmitter && TransmitterModel.shared.resumes
@@ -90,8 +97,15 @@ final class OneAppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 
-    // A receiver says goodbye first, so the other Mac does not keep retrying.
+    // Each side says goodbye first, so the other Mac knows that the session is over.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        if mode == .transmitter {
+            Sounds.quit()
+            let goodbyes = SenderController.shared.goodbyes
+            guard !goodbyes.isEmpty || Sounds.remaining > 0 else { return .terminateNow }
+            Goodbye.say(goodbyes, sound: Sounds.remaining) { NSApp.reply(toApplicationShouldTerminate: true) }
+            return .terminateLater
+        }
         guard ReceiverController.shared.active else { return .terminateNow }
         ReceiverController.shared.stop {
             DispatchQueue.main.async { NSApp.reply(toApplicationShouldTerminate: true) }

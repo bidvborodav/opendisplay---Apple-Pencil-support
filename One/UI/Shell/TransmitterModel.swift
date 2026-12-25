@@ -28,6 +28,9 @@ final class TransmitterModel: ObservableObject {
     private var sessionWatches: [AnyCancellable] = []
     private var isWaiting = false
     private var names: [DeviceItem.ID: [String]] = [:]
+    /// After each step, with what the list alone does not say.
+    var onChange: ((TransmitterChange) -> Void)?
+    private var change = TransmitterChange(devices: [])
 
     /// The device that was pressed while screen recording was missing.
     private var blocked: DeviceItem.ID?
@@ -49,6 +52,10 @@ final class TransmitterModel: ObservableObject {
             guard await PermissionModel.shared.readScreenRecording() != .allowed else { return false }
             if let self, let id = entries.first(where: { self.controller.session(for: $0.value) === session })?.key { block(id) }
             return true
+        }
+        controller.onEnded = { [weak self] session, end in
+            guard let self, let id = names.first(where: { $0.value.contains(session.id) })?.key else { return }
+            change.ended.append((id, end))
         }
         controller.onInputBlocked = { [weak self] in
             guard PermissionModel.shared.askForAccessibility() else { return }
@@ -84,6 +91,7 @@ final class TransmitterModel: ObservableObject {
             let permissions = PermissionModel.shared, step = await permissions.pressStep()
             guard step != .connect else {
                 blocked = nil
+                change.pressed.insert(id)
                 return start(id)
             }
             // The first press says that it takes a reopening, the next one does it.
@@ -153,6 +161,9 @@ final class TransmitterModel: ObservableObject {
         found.sort { ids.isOlder($0.id, than: $1.id) }
         if devices != found { devices = found }
         if canShutDown != offers { canShutDown = offers }
+        change.devices = found
+        onChange?(change)
+        change = TransmitterChange(devices: found)
         if let resumed { start(resumed) }
     }
 

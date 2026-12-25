@@ -428,6 +428,7 @@ section 4.
 | `cursorImg` | pv 1 | `nw`, `nh`, `ax`, `ay`, `png` | Cursor sprite |
 | `welcome` | pv 2 | `pv`, `min` | Sender's side of the version handshake |
 | `updateRequired` | pv 2 | `target`, `store`, `message` | Peer must update to continue |
+| `ending` | pv 3 (additive) | `why` | The sender closes this session on purpose |
 | `streamConfig` | pv 3 (additive) | `codec`, `width`, `height`, `framesPerSecond` | Selected video operating point |
 | `power` | pv 3 (additive) | `action` | Ask the receiver to power off (6.6) |
 | `portalLeave` | pv 3 (additive) | `s`, `cx`, `cy`, `f`, `x`, `y`, `edge` | The pointer left the video over an edge (6.8) |
@@ -437,6 +438,12 @@ section 4.
 | `portalKey` | pv 3 (additive) | `s`, `cx`, `cy`, `f`, `k`, `down`, `mod`, `rep` | Key or modifier (6.8) |
 | `portalGesture` | pv 3 (additive) | `s`, `cx`, `cy`, `f`, `g`, `ph`, `v`, `vel`, `inv` | Trackpad gesture (6.8) |
 | `portalCancel` | pv 3 (additive) | `s`, `cx`, `cy`, `f` | The sender took its input back (6.8) |
+
+**`ending`** goes out right before the sender closes the connection. `why` is
+`ended` (the person disconnected, or quit the sender) or `restart` (a new
+setting rebuilds the session, which comes back within seconds). Best-effort,
+like `closing`: a receiver MUST NOT rely on it, and treats a close without it,
+or with an unknown `why`, as a close for an unknown reason.
 
 **`pong`** echoes the `t` from the receiver's `ping` unchanged and adds
 `mt`: milliseconds since the Unix epoch on the sender's clock at the moment
@@ -988,6 +995,7 @@ Mechanics at a glance (the policy behind them lives in COMPATIBILITY.md):
 | 3 (additive) | `hello.power` and `power` (6.6); direct cable only |
 | 3 (additive) | `hello.panel` (6.7); `pixelsWide/High/scale` deprecated, removed at the next bump |
 | 3 (additive) | `portal` and the `portal*` messages (6.8); direct cable only |
+| 3 (additive) | `ending` (6.2); optional, a close without it has no known reason |
 | 4 (reserved) | Typed frame header replacing the section 4 demux heuristic (two-phase migration) |
 
 ---
@@ -1048,3 +1056,4 @@ This file is versioned by git; the authoritative change log is
 | 2026-09-30 | Additive: `hello.power` and `power`, direct cable only (section 6.6) |
 | 2026-10-01 | Additive: `hello.panel`, the sender decides the desktop (section 6.7); limits are in the current orientation (6.5); `pixelsWide/High/scale` deprecated |
 | 2026-12-10 | Additive: the input portal, `portal` and the `portal*` messages, direct cable only (section 6.8) |
+| 2026-12-26 | Additive: `ending`, the sender says why it closes a session (section 6.2) |

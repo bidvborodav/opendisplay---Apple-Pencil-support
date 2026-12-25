@@ -11,6 +11,7 @@ struct AppPageDemo: View {
     /// The mac leaves by itself after this many seconds.
     var leavesAfter: Double?
     @State private var page = 4
+    @State private var sounds = true
     @State private var pressed = ""
     @Environment(\.odPalette) private var palette
 
@@ -18,7 +19,8 @@ struct AppPageDemo: View {
         ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
-            AppPage(presentation: $presentation, macs: macs, live: live, canCheckForUpdates: canCheckForUpdates, asking: asking) {
+            AppPage(presentation: $presentation, sounds: $sounds, macs: macs, live: live, canCheckForUpdates: canCheckForUpdates,
+                    asking: asking) {
                 switch $0 {
                 case .shutDown(let id):
                     pressed = "shut down \(id)"

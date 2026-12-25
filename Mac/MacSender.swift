@@ -1514,7 +1514,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         encoderReference.invalidate(ifCurrent: ownEncoder)
     }
 
-    func stop() {
+    /// `ending` tells the receiver why, if it can still hear it.
+    func stop(saying ending: SessionEnding? = nil) {
         stopped = true
         portal.stop()
         invalidateCapturePipeline(discardingLastFrame: true)
@@ -1523,7 +1524,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         cursorImageTimer = nil
         stream?.stopCapture { _ in }
         stream = nil
-        connection?.cancel()
+        close(connection, saying: ending)
         connection = nil
         // Cursor-channel state is confined to `queue` (the 120Hz poll and the
         // UDP callbacks run there); tearing it down from the main actor races
@@ -3248,6 +3249,22 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         }
     }
 
+    /// Closing right after a send would lose it, so the connection closes when the
+    /// message is out. On a dying link that may never be: then after half a second.
+    private func close(_ connection: NWConnection?, saying ending: SessionEnding?) {
+        guard let connection, let ending, connectionReady else { connection?.cancel(); return }
+        sendJSONFrame(ending.message, on: connection) { connection.cancel() }
+        queue.asyncAfter(deadline: .now() + 0.5) { connection.cancel() }
+    }
+
+    /// Before the app quits. The process ends the session, so nothing is torn down here.
+    func sayGoodbye(then done: @escaping () -> Void) {
+        queue.async { [self] in
+            guard connectionReady, let connection else { return done() }
+            sendJSONFrame(SessionEnding.ended.message, on: connection, then: done)
+        }
+    }
+
     // MARK: - Version handshake (issue #132)
 
     /// Identify ourselves to the receiver: our protocol version and the oldest
@@ -3303,12 +3320,12 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     /// Send on a connection whose `.ready` callback is currently being
     /// handled, before `connectionReady` opens the video path.
-    private func sendJSONFrame(_ json: String, on connection: NWConnection) {
+    private func sendJSONFrame(_ json: String, on connection: NWConnection, then done: (() -> Void)? = nil) {
         let payload = Data(json.utf8)
         var header = UInt32(payload.count).bigEndian
         var frame = Data(bytes: &header, count: 4)
         frame.append(payload)
-        connection.send(content: frame, completion: .contentProcessed { _ in })
+        connection.send(content: frame, completion: .contentProcessed { _ in done?() })
     }
 
     private func sendFramedOnQueue(_ payload: Data) {

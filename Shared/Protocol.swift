@@ -55,6 +55,14 @@ enum WireMessage {
 /// Why the sender closes a session on purpose (PROTOCOL.md 6.2). Without it the reason is unknown.
 enum SessionEnding: String {
     case ended, restart
+
+    var message: String { "{\"type\":\"\(WireMessage.ending)\",\"why\":\"\(rawValue)\"}" }
+
+    /// Nil for a reason this build does not know.
+    init?(message: [String: Any]) {
+        guard let ending = (message["why"] as? String).flatMap(Self.init) else { return nil }
+        self = ending
+    }
 }
 
 /// What a `power` message asks the receiver to do (PROTOCOL.md 6.6). The

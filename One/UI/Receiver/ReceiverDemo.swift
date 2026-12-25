@@ -42,7 +42,7 @@ struct ReceiverDemo: View {
                     (tried, permission) = (false, key == .resetEntry ? .off : .allowed)
                 }
             default:
-                AppPage(quitNote: "the other mac removes this display.", presentation: $presentation) {
+                AppPage(quitNote: "the other mac removes this display.", presentation: $presentation, sounds: .constant(true)) {
                     pressed = "\($0)"
                 }
             }

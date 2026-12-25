@@ -63,6 +63,13 @@ final class ModeUITests: XCTestCase {
             .verifyTransmitter()
     }
 
+    func testTheSoundsSwitchKeepsItsChoice() {
+        for (mode, page) in [("transmitter", "4 app"), ("receiver", "3 app")] {
+            launch(["-appMode", mode]).pressSounds(on: page, from: "on")
+            launch(["-appMode", mode]).pressSounds(on: page, from: "off")
+        }
+    }
+
     private func launch(_ arguments: [String]) -> OneWindow {
         let app = XCUIApplication(url: OneWindow.url)
         app.launchArguments = SenderWindow.testArguments + arguments

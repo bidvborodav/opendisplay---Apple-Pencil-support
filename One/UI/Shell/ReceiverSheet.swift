@@ -13,6 +13,7 @@ struct ReceiverSheet: View {
     @ObservedObject private var controller = ReceiverController.shared
     @ObservedObject private var permissions = PermissionModel.shared
     @ObservedObject private var app = PresentationStore.shared
+    @AppStorage(Sounds.key) private var sounds = true
     @AppStorage("receiverName") private var name = ""
     @AppStorage(PortalInjector.enabledKey) private var shares = false
     @ObservedObject private var pages = ReceiverPages.shared
@@ -51,7 +52,7 @@ struct ReceiverSheet: View {
                 }, permission: permissions.accessibility, tried: permissions.tried.contains(.accessibility),
                           appName: permissions.appName) { permissions.act(.accessibility, $0) }
             case .app:
-                AppPage(quitNote: "the other mac removes this display.", presentation: $app.presentation,
+                AppPage(quitNote: "the other mac removes this display.", presentation: $app.presentation, sounds: $sounds,
                         canCheckForUpdates: false) {
                     switch $0 {
                     case .showLogs: Log.revealInFinder()

@@ -6,6 +6,7 @@ struct AppPage: View {
 
     var quitNote = "ends every session."
     @Binding var presentation: AppPresentation
+    @Binding var sounds: Bool
     /// The macs that offer to be shut down now.
     var macs: [DeviceItem] = []
     /// Live pictures.
@@ -25,6 +26,9 @@ struct AppPage: View {
                   note: presentation == .background ? "open OpenDisplay again to see this sheet." : nil, stacked: true) {
                 ODKeyGroup(label: "show app in", options: [(.menuBar, "menu bar"), (.dock, "dock"), (.background, "background")],
                            selection: $presentation)
+            }
+            ODRow(label: "sounds", note: "short tones when a connection changes.") {
+                Toggle("sounds", isOn: $sounds).toggleStyle(ODSwitchStyle())
             }
             if let mac = macs.first(where: { $0.id == asking }) {
                 ODNotice(text: "this shuts down \(mac.name) now. an app with unsaved changes can still stop it.",

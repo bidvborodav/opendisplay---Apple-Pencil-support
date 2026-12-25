@@ -6,8 +6,10 @@ protocol SoundOutput {
     func play(_ file: String) -> TimeInterval?
 }
 
-/// For UI tests.
+/// For the build under UI tests, which also starts new copies of itself.
 struct SilentOutput: SoundOutput {
+    static func isUsed(by bundleID: String?) -> Bool { bundleID?.hasSuffix(".uitest") == true }
+
     func play(_ file: String) -> TimeInterval? { nil }
 }
 

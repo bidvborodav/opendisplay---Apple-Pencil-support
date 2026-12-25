@@ -17,6 +17,9 @@ extension ReceiverController {
             receiver.$listenerFailed
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] failed in self?.note { $0.listenerFailed = failed } },
+            receiver.$ending
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] ending in self?.note { $0.ending = ending } },
             receiver.$onDirectCable
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] direct in self?.note { $0.onCable = direct } },

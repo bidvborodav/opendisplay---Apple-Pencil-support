@@ -49,7 +49,7 @@ The player can stop a sound, so a new one can replace it. In return the app does
 s8 and s9 need a session that had a picture before, on the receiver too. A retry is not a restart: the person pressed, so both Macs answer.
 *Alternative:* guess the reason from the states, as the manual's demo does. It cannot tell a lost session from one that the receiver closed.
 
-**5. A message `ending` with `why`.** `MacSender.stop` sends it directly before it closes the connection, on the same thread and before it removes the display. The three other places that close a connection move or redial it, and send nothing. Closing a Network framework connection normally still sends what is waiting; a test has to prove it here. Only `ended` and `restart` go over the wire: the receiver needs no more.
+**5. A message `ending` with `why`.** `MacSender.stop` sends it, and closes the connection when the message is out, or after half a second on a dying link. `stop` itself does not wait. The three other places that close a connection move or redial it, and send nothing. Closing a Network framework connection right after a send loses the message: a test showed it on 2026-12-26. Only `ended` and `restart` go over the wire: the receiver needs no more.
 The protocol version stays at 3. `PROTOCOL.md` calls new message types free.
 *Alternative A:* the receiver waits a moment to see whether the sender comes back. In s8 the receiver plays first, so a wait would break the phrase.
 *Alternative B:* no goodbye sound on the receiver. Simple, but the phrase of s8 would lose its first half.
@@ -60,7 +60,7 @@ The protocol version stays at 3. `PROTOCOL.md` calls new message types free.
 
 **8. VoiceOver waits for the sound.** `Announcer` asks the player how long the current sound still runs and speaks after that, at most about one second later. With sounds off there is no wait.
 
-**9. UI tests are silent through an argument of their own,** `-silent YES`, which gives the player an output that plays nothing. The key of the switch would not do: an argument hides the saved choice, so the switch could not be tested, and a switch that is on at first can read the text "NO" as unset.
+**9. The UI test build is silent.** The bundle ID that ends in `.uitest` gets an output that plays nothing. An argument would not reach the copies that the app starts itself, for example after a mode change, and the switch can be tested as it is.
 
 ## Risks / Trade-offs
 

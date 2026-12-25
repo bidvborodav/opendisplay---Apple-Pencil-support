@@ -5,6 +5,7 @@ import SwiftUI
 enum MainWindow {
     private static var window: NSWindow?
     static var isKey: Bool { window?.isKeyWindow == true }
+    static var isVisible: Bool { window?.isVisible == true }
 
     static func show() {
         if window == nil {

@@ -178,6 +178,7 @@ final class SenderController: ObservableObject {
     var onInputBlocked: (() -> Void)?
     /// macOS refused a new picture. True when screen recording is off, so the session ends.
     var onCaptureRefused: ((DeviceSession) async -> Bool)?
+    var onEnded: ((DeviceSession, SessionEnd) -> Void)?
     private let autoConnectEnabled = UserDefaults.standard.object(forKey: "autostart") == nil
         || UserDefaults.standard.bool(forKey: "autostart")
 
@@ -473,7 +474,7 @@ final class SenderController: ObservableObject {
         usbDevices = devices
         receiverClosedOnCable.subtract(detached)
         for session in sessions where session.phase == .failed(appNotOpened: true)
-            && session.usbUDID.map(detached.contains) == true { end(session) }
+            && session.usbUDID.map(detached.contains) == true { end(session, .gone) }
         failover(detachedUDIDs: detached)
         autoConnect()
     }
@@ -567,7 +568,7 @@ final class SenderController: ObservableObject {
                 || (serviceName(of: result).map { cabledNames.contains($0) } ?? false)
             if duplicate {
                 Log.info("two sessions for one device — keeping the cable, dropping \(s.id)")
-                end(s)
+                end(s, .replaced)
             }
         }
     }
@@ -616,7 +617,7 @@ final class SenderController: ObservableObject {
             // A failed session holds no pipeline — replace the corpse
             // instead of letting it swallow the fresh attempt.
             guard existing.failed else { return }
-            end(existing)
+            end(existing, .retried)
         }
 
         // Never create a second session for the same physical device — the
@@ -637,7 +638,7 @@ final class SenderController: ObservableObject {
         if let covering {
             guard userInitiated else { return }
             Log.info("user chose \(id) — taking over from \(covering.id)")
-            end(covering)
+            end(covering, .replaced)
         }
 
         // Connecting a device clears its "don't auto-connect" state.
@@ -724,7 +725,7 @@ final class SenderController: ObservableObject {
             // transport fallback — reconnecting is the user's call.
             guard let self, let session else { return }
             Log.info("device disconnected — session \(session.id) stopped")
-            self.end(session)
+            self.end(session, .gone)
         }
         sender.onPeerSleeping = { [weak self, weak session] in
             // The device locked. Unlike a plain disconnect this is a
@@ -735,7 +736,7 @@ final class SenderController: ObservableObject {
             guard let self, let session else { return }
             let target = session.target
             Log.info("session \(session.id) asleep — display down, waiting for wake")
-            self.end(session)
+            self.end(session, .asleep)
             self.connect(to: target, awaitingWake: true)
         }
         sender.onCaptureStoppedByUser = { [weak self, weak session] in
@@ -767,7 +768,7 @@ final class SenderController: ObservableObject {
             if session.onUSB, let udid = session.usbUDID, AOA.serial(fromUDID: udid) != nil {
                 self.receiverClosedOnCable.insert(udid)
             }
-            self.end(session)
+            self.end(session, .closed)
         }
         sender.onAppNotOpened = { [weak self, weak session] in
             // Keep the row, so that it can say what to do there. Nothing
@@ -789,7 +790,7 @@ final class SenderController: ObservableObject {
                 Log.info("sender failed to start: \(error)")
                 if await sender.isRefused(error) {
                     // It may have been replaced meanwhile, under the same id.
-                    if sessions.contains(where: { $0 === session }) { end(session) }
+                    if sessions.contains(where: { $0 === session }) { end(session, .gone) }
                     return
                 }
                 session.status = "Failed: \(error.localizedDescription)"
@@ -817,7 +818,7 @@ final class SenderController: ObservableObject {
         // out too, or auto-connect resurrects the device moments later.
         if session.onUSB, let udid = session.usbUDID { usbDisabled.insert("usb:\(udid)") }
         if let name = session.wifiServiceName { wifiRemembered.remove("wifi:\(name)") }
-        end(session)
+        end(session, .asked)
     }
 
     func disconnectAll() {
@@ -829,13 +830,20 @@ final class SenderController: ObservableObject {
     /// socket-only Reconnect can't help there — nothing was ever built.
     func retry(_ session: DeviceSession) {
         let target = session.target
-        end(session)
+        end(session, .retried)
         connect(to: target, userInitiated: true)
     }
 
-    private func end(_ session: DeviceSession) {
-        session.sender.stop()
+    /// The only place that knows why a session ended.
+    private func end(_ session: DeviceSession, _ why: SessionEnd) {
+        session.sender.stop(saying: why.ending)
         sessions.removeAll { $0.id == session.id }
+        onEnded?(session, why)
+    }
+
+    /// Tells every receiver that the app quits.
+    var goodbyes: [(@escaping () -> Void) -> Void] {
+        sessions.map { session in { session.sender.sayGoodbye(then: $0) } }
     }
 
     /// Mode/quality apply per-pipeline at construction — rebuild every session.
@@ -844,7 +852,7 @@ final class SenderController: ObservableObject {
         // Dialing an Android device that did not open the app would ask there again.
         let restarted = sessions.filter { $0.phase != .failed(appNotOpened: true) }
         let targets = restarted.map(\.target)
-        restarted.forEach(end)
+        restarted.forEach { end($0, .restart) }
         targets.forEach { connect(to: $0) }
         autoConnect()   // a rebuilt WiFi session may deserve its cable back
     }

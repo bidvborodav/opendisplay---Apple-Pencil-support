@@ -7,6 +7,7 @@ struct TransmitterSheet: View {
     @ObservedObject private var controller = SenderController.shared
     @ObservedObject private var permissions = PermissionModel.shared
     @ObservedObject private var app = PresentationStore.shared
+    @AppStorage(Sounds.key) private var sounds = true
     @State private var selected: DeviceItem.ID?
     @State private var dismissed: DeviceItem.ID?
     /// The mode in the question.
@@ -38,7 +39,8 @@ struct TransmitterSheet: View {
                     .localNetwork: .init(foundReceiver: !controller.discovered.isEmpty, networkDenied: controller.localNetworkDenied),
                 ], tried: permissions.tried, appName: permissions.appName, act: permissions.act)
             case .app:
-                AppPage(presentation: $app.presentation, macs: model.devices.filter { model.canShutDown.contains($0.id) },
+                AppPage(presentation: $app.presentation, sounds: $sounds,
+                        macs: model.devices.filter { model.canShutDown.contains($0.id) },
                         live: model.devices.filter(\.state.isLive).count, canCheckForUpdates: false, act: act)
             }
         }

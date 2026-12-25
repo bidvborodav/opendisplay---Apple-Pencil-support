@@ -74,6 +74,8 @@ final class StreamReceiver: ObservableObject {
     // Compatibility signal from the connected Mac (issue #132). Nil = no signal.
     // Merged into the update gate by ReceiverScreen.
     @Published var peerSignal: PeerUpdateSignal?
+    /// Why the sender closes the session, until the next one.
+    @Published private(set) var ending: SessionEnding?
     /// Mac protocol version from the most recent `welcome` message.
     @Published private(set) var macProtocolVersion = WireProtocol.assumedWhenAbsent
     /// The listener failed and is being started again. False on sleep and stop.
@@ -751,6 +753,7 @@ final class StreamReceiver: ObservableObject {
             self.onCursor?(0.5, 0.5, false)
             // What the previous sender said about itself is over too.
             if self.peerSignal != nil { self.peerSignal = nil }
+            if self.ending != nil { self.ending = nil }
             if self.announcedFrameRate != nil { self.announcedFrameRate = nil }
         }
         let onReady: () -> Void = { [weak self] in
@@ -916,6 +919,10 @@ final class StreamReceiver: ObservableObject {
             let fps = obj["framesPerSecond"] as? Int ?? 0
             Log.info("stream configuration: \(codec.uppercased()) \(width)x\(height) @\(fps)fps")
             DispatchQueue.main.async { self.announcedFrameRate = fps > 0 ? fps : nil }
+        case WireMessage.ending:
+            let ending = SessionEnding(message: obj)
+            Log.info("the sender ends the session: \(ending?.rawValue ?? "unknown")")
+            DispatchQueue.main.async { self.ending = ending }
         case WireMessage.power:
             let action = (obj["action"] as? String).flatMap(PowerAction.init(rawValue:))
             guard let action, powerActions.contains(action),

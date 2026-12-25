@@ -291,6 +291,7 @@ targets:
       - One/UI/Connect/ConnectRules.swift
       - One/UI/Picture/PictureRules.swift
       - One/UI/Permissions/PermissionRules.swift
+      - One/App/Goodbye.swift
       - One/Sound/SoundCue.swift
       - One/Sound/SoundPlayer.swift
       - One/Sound/ReceiverSounds.swift

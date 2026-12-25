@@ -67,6 +67,9 @@ final class SoundPlayerTests: XCTestCase {
         let player = SoundPlayer(.transmitter, output: SilentOutput(), isOn: { true }, now: { self.now })
         player.play(.lost)
         XCTAssertEqual(player.remaining, 0)
+        XCTAssertTrue(SilentOutput.isUsed(by: "com.peetzweg.opensidecar.mac.one.uitest"))
+        XCTAssertFalse(SilentOutput.isUsed(by: "com.peetzweg.opensidecar.mac.one"))
+        XCTAssertFalse(SilentOutput.isUsed(by: nil))
     }
 
     /// What each mac can play has a file.

@@ -21,6 +21,11 @@ enum Announcer {
     /// Silent while the person works in another app.
     private static func say(_ text: String?) {
         guard let text, NSApp.keyWindow != nil else { return }
-        AccessibilityNotification.Announcement(text).post()
+        // The sound of the same change starts in this turn of the main queue.
+        DispatchQueue.main.async {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Sounds.remaining) {
+                AccessibilityNotification.Announcement(text).post()
+            }
+        }
     }
 }
