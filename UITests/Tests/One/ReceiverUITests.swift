@@ -53,44 +53,44 @@ final class ReceiverUITests: XCTestCase {
 
     func testTurningOnAsksForThePermission() {
         open("share-off")
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3))
         shared.click()
         press("open settings…, accessibility")
         expect("pressed open settings…")
-        XCTAssertTrue(app.staticTexts["control option command escape"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["control option command escape"].appears(within: 3))
         shared.click()
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3), "off at once: nobody uses it")
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3), "off at once: nobody uses it")
     }
 
     func testTurningOffInUseAlwaysAsks() {
         open("share-in-use")
         expect("the other mac's mouse and keyboard are working here.")
         shared.click()
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.appears(within: 3))
         shot(app, "share input, asking")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(question.waitForNonExistence(timeout: 3), "Escape keeps it on")
+        XCTAssertTrue(question.disappears(within: 3), "Escape keeps it on")
         expect("take them back")
         shared.click()
         press("turn off")
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3))
     }
 
     /// Space would press nothing if the focus were lost with the question.
     func testTheSwitchGetsTheFocusBack() {
         open("share-in-use")
         shared.click()
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.appears(within: 3))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(question.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(question.disappears(within: 3))
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.appears(within: 3))
     }
 
     func testTheQuestionGoesWithThePointer() {
         open("share-asking-leaves")
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
-        XCTAssertTrue(question.waitForNonExistence(timeout: 8))
+        XCTAssertTrue(question.appears(within: 3))
+        XCTAssertTrue(question.disappears(within: 8))
         expect("take them back")
     }
 
@@ -110,15 +110,15 @@ final class ReceiverUITests: XCTestCase {
     private func open(_ view: String) {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
     }
 
     private func press(_ key: String) {
-        XCTAssertTrue(keys[key].waitForExistence(timeout: 3), "expected “\(key)”")
+        XCTAssertTrue(keys[key].appears(within: 3), "expected “\(key)”")
         keys[key].click()
     }
 
     private func expect(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+        XCTAssertTrue(app.staticTexts[text].appears(within: 3), "expected “\(text)”")
     }
 }

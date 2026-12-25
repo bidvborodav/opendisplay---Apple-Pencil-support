@@ -16,7 +16,7 @@ final class AuditUITests: XCTestCase {
         for view in views {
             app.launchArguments = ["-appMode", "none", "-view", view]
             app.launch()
-            XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+            XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
             let page = app.windows["OpenDisplay"].frame.size
             try app.performAccessibilityAudit(for: .all.subtracting(.contrast)) { issue in
                 // Made by macOS: a tooltip, the Touch Bar, and the view that holds the whole sheet.

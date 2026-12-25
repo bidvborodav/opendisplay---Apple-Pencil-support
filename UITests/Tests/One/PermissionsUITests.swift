@@ -14,17 +14,17 @@ final class PermissionsUITests: XCTestCase {
         press("open settings…, screen & system audio recording")
         expect("pressed open settings…")
         XCTAssertTrue(app.staticTexts["allowed, screen & system audio recording"].exists)
-        XCTAssertTrue(warning.waitForExistence(timeout: 3))
+        XCTAssertTrue(warning.appears(within: 3))
         shot(app, "permissions, steps")
         press("open settings…, system & app protection override")
         expect("pressed open settings…")
-        XCTAssertTrue(warning.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(warning.disappears(within: 3))
         XCTAssertTrue(app.buttons["open settings…, local network"].exists, "unknown keeps its key")
     }
 
     func testOffAndReopen() {
         open("permissions-26-off")
-        XCTAssertTrue(app.staticTexts["it is off."].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["it is off."].appears(within: 3))
         XCTAssertFalse(app.buttons["reset entry, screen & system audio recording"].exists, "it is only off")
         app.terminate()
         open("permissions-26-not-recognised")
@@ -39,11 +39,13 @@ final class PermissionsUITests: XCTestCase {
     func testResetAfterAFailedTry() {
         open("permissions-27.3-tried")
         let question = app.staticTexts["still not working? reset removes the old entry, then you allow it again."]
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.appears(within: 3))
         shot(app, "permissions, tried")
+        // The key is below the edge of the window.
+        app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -400)
         press("reset entry, system & app protection override")
         expect("pressed reset entry")
-        XCTAssertTrue(question.waitForNonExistence(timeout: 3), "a reset starts again")
+        XCTAssertTrue(question.disappears(within: 3), "a reset starts again")
         XCTAssertTrue(app.buttons["open settings…, system & app protection override"].exists)
     }
 
@@ -55,15 +57,15 @@ final class PermissionsUITests: XCTestCase {
     private func open(_ view: String) {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
     }
 
     private func press(_ key: String) {
-        XCTAssertTrue(app.buttons[key].waitForExistence(timeout: 3), "expected “\(key)”")
+        XCTAssertTrue(app.buttons[key].appears(within: 3), "expected “\(key)”")
         app.buttons[key].click()
     }
 
     private func expect(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+        XCTAssertTrue(app.staticTexts[text].appears(within: 3), "expected “\(text)”")
     }
 }

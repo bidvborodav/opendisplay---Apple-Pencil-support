@@ -9,7 +9,7 @@ final class GalleryUITests: XCTestCase {
         let view = name.contains("Figure") ? "figures" : name.contains("Gesture") ? "parts" : "gallery"
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
         // A pointer left over a row by an earlier test would make that row the active one.
         app.windows["OpenDisplay"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)).hover()
     }
@@ -96,7 +96,7 @@ final class GalleryUITests: XCTestCase {
     }
 
     private func expect(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+        XCTAssertTrue(app.staticTexts[text].appears(within: 3), "expected “\(text)”")
     }
 
     /// Of the bare page, right of the sentence under the head.

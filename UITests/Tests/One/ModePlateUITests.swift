@@ -27,33 +27,33 @@ final class ModePlateUITests: XCTestCase {
         expect("this mac is the receiver.")
         receiver.click()
         let struck = plate.buttons["transmitter, needs macOS 14 or later"]
-        XCTAssertTrue(struck.waitForExistence(timeout: 3))
+        XCTAssertTrue(struck.appears(within: 3))
         XCTAssertFalse(struck.isEnabled)
     }
 
     func testUnfoldsAndSwitches() {
         open("mode-transmitter")
-        XCTAssertTrue(transmitter.waitForExistence(timeout: 3))
+        XCTAssertTrue(transmitter.appears(within: 3))
         XCTAssertFalse(receiver.exists, "folded, it has one mode")
         transmitter.click()
-        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+        XCTAssertTrue(receiver.appears(within: 3))
         shot(app, "plate, open")
         receiver.click()
         expect("this mac is the receiver.")
-        XCTAssertTrue(transmitter.waitForNonExistence(timeout: 3), "it folds")
+        XCTAssertTrue(transmitter.disappears(within: 3), "it folds")
     }
 
     func testFoldsWithoutSwitching() {
         open("mode-transmitter")
         unfold()
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(receiver.waitForNonExistence(timeout: 3), "Escape folds it")
+        XCTAssertTrue(receiver.disappears(within: 3), "Escape folds it")
         unfold()
         transmitter.click()
-        XCTAssertTrue(receiver.waitForNonExistence(timeout: 3), "the active mode folds it")
+        XCTAssertTrue(receiver.disappears(within: 3), "the active mode folds it")
         unfold()
         window.buttons["outside"].click()
-        XCTAssertTrue(receiver.waitForNonExistence(timeout: 3), "a press outside folds it")
+        XCTAssertTrue(receiver.disappears(within: 3), "a press outside folds it")
         expect("pressed 1")
         expect("this mac is the transmitter.")
     }
@@ -62,18 +62,18 @@ final class ModePlateUITests: XCTestCase {
         let setting = CFPreferencesCopyAppValue("AppleKeyboardUIMode" as CFString, kCFPreferencesAnyApplication) as? Int
         try XCTSkipUnless((setting ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         open("mode-transmitter")
-        XCTAssertTrue(transmitter.waitForExistence(timeout: 3))
+        XCTAssertTrue(transmitter.appears(within: 3))
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+        XCTAssertTrue(receiver.appears(within: 3))
         shot(app, "plate, focus on the active mode")
         app.typeKey(.tab, modifierFlags: [])
         shot(app, "plate, focus on the other mode")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(receiver.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(receiver.disappears(within: 3))
         // The focus went back to the active mode.
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+        XCTAssertTrue(receiver.appears(within: 3))
         app.typeKey(.tab, modifierFlags: [])
         app.typeKey(.space, modifierFlags: [])
         expect("this mac is the receiver.")
@@ -84,10 +84,10 @@ final class ModePlateUITests: XCTestCase {
         unfold()
         receiver.click()
         let question = app.staticTexts["switching to receiver ends every picture this mac sends. your windows move back here."]
-        XCTAssertTrue(question.waitForExistence(timeout: 3))
+        XCTAssertTrue(question.appears(within: 3))
         shot(app, "plate, asking")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(question.waitForNonExistence(timeout: 3), "Escape stays")
+        XCTAssertTrue(question.disappears(within: 3), "Escape stays")
         expect("this mac is the transmitter.")
         unfold()
         receiver.click()
@@ -100,12 +100,12 @@ final class ModePlateUITests: XCTestCase {
         open("mode-busy")
         unfold()
         receiver.click()
-        XCTAssertTrue(window.buttons["stay"].waitForExistence(timeout: 3))
+        XCTAssertTrue(window.buttons["stay"].appears(within: 3))
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(window.buttons["stay"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(window.buttons["stay"].disappears(within: 3))
         XCTAssertFalse(receiver.exists)
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+        XCTAssertTrue(receiver.appears(within: 3))
     }
 
     func testModeInLightAndDark() {
@@ -114,18 +114,18 @@ final class ModePlateUITests: XCTestCase {
     }
 
     private func unfold() {
-        XCTAssertTrue(transmitter.waitForExistence(timeout: 3))
+        XCTAssertTrue(transmitter.appears(within: 3))
         transmitter.click()
-        XCTAssertTrue(receiver.waitForExistence(timeout: 3))
+        XCTAssertTrue(receiver.appears(within: 3))
     }
 
     private func open(_ view: String) {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        XCTAssertTrue(window.appears(within: 10))
     }
 
     private func expect(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+        XCTAssertTrue(app.staticTexts[text].appears(within: 3), "expected “\(text)”")
     }
 }

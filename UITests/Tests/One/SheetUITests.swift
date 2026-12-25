@@ -11,7 +11,7 @@ final class SheetUITests: XCTestCase {
     func testTabsStayWhileThePageScrolls() {
         open("app-many")
         let tab = window.buttons["4 app"], quit = window.buttons["quit"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 3))
+        XCTAssertTrue(tab.appears(within: 3))
         let place = tab.frame, before = quit.frame
         XCTAssertEqual(place.maxY, window.frame.maxY, accuracy: 2, "the tabs are at the foot")
         XCTAssertGreaterThan(before.maxY, place.minY, "quit starts behind the tabs")
@@ -21,7 +21,7 @@ final class SheetUITests: XCTestCase {
         XCTAssertEqual(tab.frame, place)
         shot(app, "tabs, scrolled")
         quit.click()
-        XCTAssertTrue(app.staticTexts["pressed quit"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["pressed quit"].appears(within: 3))
     }
 
     func testKeyboardBringsAHiddenKeyIntoSight() throws {
@@ -29,26 +29,26 @@ final class SheetUITests: XCTestCase {
         try XCTSkipUnless((setting ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         open("app-many")
         let tab = window.buttons["4 app"], quit = window.buttons["quit"]
-        XCTAssertTrue(tab.waitForExistence(timeout: 3))
+        XCTAssertTrue(tab.appears(within: 3))
         XCTAssertGreaterThan(quit.frame.minY, tab.frame.maxY)
         // Three places, six macs, disconnect all, logs, updates, quit. Then the tabs.
         for _ in 0..<13 { app.typeKey(.tab, modifierFlags: []) }
         XCTAssertLessThan(quit.frame.maxY, tab.frame.minY, "the page follows the focus")
         shot(app, "tabs, focus")
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["pressed quit"].waitForExistence(timeout: 3), "rows come before the tabs")
+        XCTAssertTrue(app.staticTexts["pressed quit"].appears(within: 3), "rows come before the tabs")
     }
 
     func testAnotherPageStartsAtItsTop() {
         open("connect-card")
         let more = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'not on mac?'")).firstMatch
-        XCTAssertTrue(more.waitForExistence(timeout: 3))
+        XCTAssertTrue(more.appears(within: 3))
         let start = more.frame.minY
         window.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -400)
         XCTAssertLessThan(more.frame.minY, start, "this page scrolls")
         more.click()
         let back = window.buttons["back to page 1"]
-        XCTAssertTrue(back.waitForExistence(timeout: 3))
+        XCTAssertTrue(back.appears(within: 3))
         shot(app, "tabs, page 1.1")
         XCTAssertLessThan(back.frame.minY, window.frame.minY + 160)
     }
@@ -56,6 +56,6 @@ final class SheetUITests: XCTestCase {
     private func open(_ view: String) {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(window.waitForExistence(timeout: 10))
+        XCTAssertTrue(window.appears(within: 10))
     }
 }

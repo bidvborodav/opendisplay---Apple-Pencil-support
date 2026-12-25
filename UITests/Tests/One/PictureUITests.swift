@@ -42,7 +42,7 @@ final class PictureUITests: XCTestCase {
         let warning = app.staticTexts.matching(NSPredicate(format: "value == %@ OR label == %@",
                                                            "changes every screen. each one restarts.",
                                                            "changes every screen. each one restarts."))
-        XCTAssertTrue(warning.firstMatch.waitForExistence(timeout: 3))
+        XCTAssertTrue(warning.firstMatch.appears(within: 3))
         XCTAssertEqual(warning.count, 2)
     }
 
@@ -70,11 +70,11 @@ final class PictureUITests: XCTestCase {
     private func open(_ view: String) {
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
-        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
     }
 
     private func expect(_ text: String) {
-        XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")
+        XCTAssertTrue(app.staticTexts[text].appears(within: 3), "expected “\(text)”")
     }
 }
 

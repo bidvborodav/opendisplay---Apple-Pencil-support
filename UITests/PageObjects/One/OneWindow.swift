@@ -45,14 +45,14 @@ final class OneWindow: Screen {
     /// Connect the device of the `-host`/`-port` endpoint, and no other.
     func connectManual(_ endpoint: String) throws -> Self {
         // Without the permission the press would raise the alert from macOS, or open System Settings.
-        window.buttons["3 permissions"].click()
+        window.buttons["3 permissions"].clickCentre()
         require(window.staticTexts["permissions"])
         let key = window.buttons.matching(NSPredicate(format: "label CONTAINS 'recording'")).firstMatch
         try XCTSkipIf(key.exists, "allow screen recording for the UITest build: without it no session starts")
-        window.buttons["1 connect"].click()
+        window.buttons["1 connect"].clickCentre()
         let device = window.buttons["Manual (\(endpoint)), ready. connect"]
         require(device).click()
-        XCTAssertTrue(device.waitForNonExistence(timeout: 5), "it did not start to connect")
+        XCTAssertTrue(device.disappears(within: 5), "it did not start to connect")
         return self
     }
 
@@ -60,15 +60,15 @@ final class OneWindow: Screen {
     func openOtherDevicesAndReturn() -> Self {
         require(window.buttons["not on mac? get the app on another device"]).click()
         require(window.buttons["back to page 1"])
-        window.buttons["1 connect"].click()
-        XCTAssertTrue(window.buttons["back to page 1"].waitForNonExistence(timeout: 5), "the tab closes page 1.1")
+        window.buttons["1 connect"].clickCentre()
+        XCTAssertTrue(window.buttons["back to page 1"].disappears(within: 5), "the tab closes page 1.1")
         return self
     }
 
     /// Every page of the real app opens.
     func turnPages(_ pages: [(tab: String, shows: String)]) -> Self {
         for page in pages {
-            require(window.buttons[page.tab]).click()
+            require(window.buttons[page.tab]).clickCentre()
             require(window.staticTexts[page.shows])
         }
         return self
@@ -82,18 +82,18 @@ final class OneWindow: Screen {
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(window.exists, "the first Escape only folds the plate")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(window.waitForNonExistence(timeout: 5), "the second Escape closes the window")
+        XCTAssertTrue(window.disappears(within: 5), "the second Escape closes the window")
         return self
     }
 
     /// On page 0 the big keys choose, later the plate does.
     private func press(_ mode: String) {
-        let isFirstRun = !plate.waitForExistence(timeout: 2)
+        let isFirstRun = !plate.appears(within: 2)
         if isFirstRun {
             require(window.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", mode + ",")).firstMatch).click()
         } else {
             require(plate.buttons.firstMatch).click()
-            require(plate.buttons[mode]).click()
+            require(plate.buttons[mode]).clickWhenStill()
         }
     }
 
@@ -103,7 +103,7 @@ final class OneWindow: Screen {
         press(mode)
         // An iPhone or iPad on this Mac's usb connects by itself, and then the app asks first.
         let end = window.buttons["end and switch"]
-        if end.waitForExistence(timeout: 1) { end.click() }
+        if end.appears(within: 1) { end.click() }
         let relaunched = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             let now = Self.running.map(\.processIdentifier)
             return now.count == 1 && !old.contains(now[0])
@@ -119,7 +119,7 @@ final class OneWindow: Screen {
         press(mode)
         require(window.buttons["end and switch"])
         require(stayButton).click()
-        XCTAssertTrue(stayButton.waitForNonExistence(timeout: 5), "still asking after stay")
+        XCTAssertTrue(stayButton.disappears(within: 5), "still asking after stay")
         XCTAssertEqual(Self.running.map(\.processIdentifier), old, "stay relaunched the app")
         return self
     }
@@ -129,7 +129,7 @@ final class OneWindow: Screen {
         let first = Self.running
         XCTAssertEqual(first.count, 1)
         window.buttons[XCUIIdentifierCloseWindow].click()
-        XCTAssertTrue(window.waitForNonExistence(timeout: 5), "the window did not close")
+        XCTAssertTrue(window.disappears(within: 5), "the window did not close")
 
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
