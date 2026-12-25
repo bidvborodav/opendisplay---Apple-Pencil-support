@@ -907,7 +907,9 @@ otherwise), and gives a previously connected device a **10 s grace**
 before declaring the session over. It ends sooner when the evidence is
 unambiguous: after `closing`, after a few actively refused dials in a row
 (reachable device, nothing listening), or when the receiver's Bonjour
-service withdraws while the connection is down. `sleeping` also ends the
+service withdraws while the connection is down. An iPhone or iPad is the
+exception: its session and display stay for 12 s whatever the evidence, so an
+app that is quit and reopened gets the same display back. `sleeping` also ends the
 session, but the sender keeps waiting for the device to come back.
 
 ## 9. Session lifecycle

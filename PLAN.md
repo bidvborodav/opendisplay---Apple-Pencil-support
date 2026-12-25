@@ -50,3 +50,15 @@ Permissions and settings outlive a rebuild, on purpose, so a first launch can't 
 - Measured on 27.4: `tccutil` refuses `LocalNetwork`, so that prompt may not come back.
 - `tccutil` also refuses an app that isn't built, so the script registers a stand-in for a moment.
 - Not doing: a reset button in the app.
+
+# Keep the display for 12 s after an iPhone or iPad app quits
+
+Removing a virtual display can hang WindowServer until macOS kills it and logs the user out (macOS 27.4,
+3 of 44 removals in the logs). The deadlock is inside WindowServer, so the app can only remove displays less often.
+
+- An iPhone or iPad app that quits keeps its session and display for 12 s. `closing`, refused dials and a
+  withdrawn Bonjour service no longer end it sooner. Macs, Android and Windows are unchanged.
+- When its service is back, redial at once: a dial begun while it was away never notices.
+- After 12 s, shut down in order: stop the capture, wait for it (1 s at most), then remove the display.
+- Not doing: `sleeping`. A lock still removes the display at once, and can still hit the hang.
+- Verify: unit tests for the rule. Live: quit and relaunch within 12 s keeps the display id in the log.

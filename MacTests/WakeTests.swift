@@ -19,6 +19,14 @@ final class WakeTests: XCTestCase {
         XCTAssertFalse(awake("sleeping", "iPad", 60))
     }
 
+    func testOnlyAnIPhoneOrIPadKeepsItsDisplayAfterItsAppQuits() {
+        XCTAssertTrue(MacSender.outlivesQuit(device: "iPhone"))
+        XCTAssertTrue(MacSender.outlivesQuit(device: "iPad"))
+        for device in ["Mac", "Android", nil] {
+            XCTAssertFalse(MacSender.outlivesQuit(device: device))
+        }
+    }
+
     /// WindowServer's death reports the lost display as nil.
     func testTheDisplayGoneCallbackTakesNil() {
         let descriptor = CGVirtualDisplayDescriptor()

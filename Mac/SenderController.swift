@@ -235,8 +235,12 @@ final class SenderController: ObservableObject {
         browser.browseResultsChangedHandler = { [weak self] results, _ in
             DispatchQueue.main.async {
                 guard let self else { return }
+                let away = self.sessions.filter { !$0.onUSB && self.wifiService(for: $0) == nil }
                 self.discovered = Array(results)
                 self.logDiscoveredReceivers()
+                for session in away where self.wifiService(for: session) != nil {
+                    session.sender.peerServiceReturned()
+                }
                 self.endSessionsWhoseServiceVanished()
                 self.autoConnect()
                 self.connectNewlyCabled()

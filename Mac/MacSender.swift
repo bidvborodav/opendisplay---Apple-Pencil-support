@@ -185,8 +185,18 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // A redial over accessory mode resets the device, waits for it twice and
     // relaunches the app: 5-7 s on a Pixel, so it gets more room.
     private var disconnectGraceSeconds: TimeInterval {
-        if case .accessory = transport { 20 } else { 10 }
+        if case .accessory = transport { 20 } else if outlivesQuit { 12 } else { 10 }
     }
+
+    /// Removing a virtual display can hang WindowServer until macOS kills it
+    /// and logs the user out (seen on macOS 27.4). An iPhone or iPad app that
+    /// quits is often opened again right away, so its display waits out the
+    /// grace instead of going at the first proof that the app quit.
+    static func outlivesQuit(device: String?) -> Bool {
+        device == "iPhone" || device == "iPad"
+    }
+
+    private var outlivesQuit: Bool { Self.outlivesQuit(device: lastHello?.device) }
 
     private var lastHello: PhoneInfo?
     private var helloContinuation: CheckedContinuation<PhoneInfo, Error>?
@@ -1559,7 +1569,30 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         guard !goneReported, !stopped else { return }
         goneReported = true
         Log.info(reason)
-        Task { @MainActor in self.onDisconnected?() }
+        let captureFirst = outlivesQuit
+        Task { @MainActor in
+            if captureFirst { await self.stopCaptureBeforeRemoval() }
+            self.onDisconnected?()
+        }
+    }
+
+    /// Let the capture finish before the display it shows is removed. Bounded:
+    /// a capture that never answers must not keep the display.
+    @MainActor
+    private func stopCaptureBeforeRemoval() async {
+        guard let retired = stream else { return }
+        invalidateCapturePipeline(discardingLastFrame: true)
+        stream = nil
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            var answered = false
+            let answer = {
+                guard !answered else { return }
+                answered = true
+                done.resume()
+            }
+            retired.stopCapture { _ in DispatchQueue.main.async(execute: answer) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: answer)
+        }
     }
 
     /// A live connection just died (must be called on `queue`). On the
@@ -1603,7 +1636,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private func dialRefused() {
         guard everConnected, !stopped else { return }
         consecutiveRefusals += 1
-        if consecutiveRefusals >= refusalsBeforeGivingUp {
+        if consecutiveRefusals >= refusalsBeforeGivingUp, !outlivesQuit {
             reportGone("dial refused \(consecutiveRefusals)x — receiver app is gone, ending session")
         }
     }
@@ -1617,8 +1650,19 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     func peerServiceWithdrawn() {
         queue.async { [weak self] in
             guard let self, !self.stopped, self.everConnected,
-                  !self.connectionReady else { return }
+                  !self.connectionReady, !self.outlivesQuit else { return }
             self.reportGone("service withdrawn and connection down — receiver app is gone, ending session")
+        }
+    }
+
+    /// The receiver advertises again. A dial begun while it was away never
+    /// notices, so start a fresh one instead of waiting for its deadline.
+    func peerServiceReturned() {
+        queue.async { [weak self] in
+            guard let self, !self.stopped, self.everConnected, !self.connectionReady,
+                  case .preparing = self.connection?.state else { return }
+            Log.info("service is back — redialing")
+            self.scheduleReconnect()
         }
     }
 
@@ -2767,8 +2811,14 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         case WireMessage.closing:
             // The app on the device is quitting for real — end the session
             // without the silence grace and without waiting for a wake.
-            Log.info("receiver app closed — ending session")
-            Task { @MainActor in self.onPeerClosed?() }
+            // An iPhone or iPad gets the grace (see `outlivesQuit`).
+            if everConnected, outlivesQuit {
+                Log.info("receiver app closed — keeping the display for \(Int(disconnectGraceSeconds))s")
+                scheduleReconnect()
+            } else {
+                Log.info("receiver app closed — ending session")
+                Task { @MainActor in self.onPeerClosed?() }
+            }
         default:
             // Unknown types are a normal consequence of the additive wire
             // protocol: a newer peer can send messages this build predates.
