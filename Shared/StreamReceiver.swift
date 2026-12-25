@@ -76,6 +76,8 @@ final class StreamReceiver: ObservableObject {
     @Published var peerSignal: PeerUpdateSignal?
     /// Why the sender closes the session, until the next one.
     @Published private(set) var ending: SessionEnding?
+    /// The first picture of this session is here. `videoSize` keeps the last session's shape.
+    @Published private(set) var hasPicture = false
     /// Mac protocol version from the most recent `welcome` message.
     @Published private(set) var macProtocolVersion = WireProtocol.assumedWhenAbsent
     /// The listener failed and is being started again. False on sleep and stop.
@@ -753,7 +755,11 @@ final class StreamReceiver: ObservableObject {
             self.onCursor?(0.5, 0.5, false)
             // What the previous sender said about itself is over too.
             if self.peerSignal != nil { self.peerSignal = nil }
-            if self.ending != nil { self.ending = nil }
+            // The old connection can still be open. Without a reason the session only moved.
+            if self.ending != nil {
+                self.hasPicture = false
+                self.ending = nil
+            }
             if self.announcedFrameRate != nil { self.announcedFrameRate = nil }
         }
         let onReady: () -> Void = { [weak self] in
@@ -1362,6 +1368,7 @@ final class StreamReceiver: ObservableObject {
                         + "transfer=\(tag(kCMFormatDescriptionExtension_TransferFunction)) "
                         + "matrix=\(tag(kCMFormatDescriptionExtension_YCbCrMatrix))")
                     DispatchQueue.main.async {
+                        self.hasPicture = true
                         self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
                     }
                     setStatus("Receiving \(dims.width)×\(dims.height)")
@@ -1398,6 +1405,7 @@ final class StreamReceiver: ObservableObject {
             let dims = CMVideoFormatDescriptionGetDimensions(formatDesc)
             Log.info("HEVC format description built: \(dims.width)x\(dims.height)")
             DispatchQueue.main.async {
+                self.hasPicture = true
                 self.videoSize = CGSize(width: Int(dims.width), height: Int(dims.height))
             }
             setStatus("Receiving \(dims.width)×\(dims.height)")
@@ -1682,6 +1690,7 @@ final class StreamReceiver: ObservableObject {
         DispatchQueue.main.async {
             self.connected = value
             if !value {
+                self.hasPicture = false
                 self.macProtocolVersion = WireProtocol.assumedWhenAbsent
             }
         }

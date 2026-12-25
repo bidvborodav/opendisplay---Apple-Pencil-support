@@ -74,13 +74,14 @@ final class OneWindow: Screen {
         return self
     }
 
-    /// Finds the switch as the last launch left it, and turns it over.
-    func pressSounds(on page: String, from value: String) {
+    /// Finds the switch as the last launch left it, and turns it over. Returns the new value.
+    func turnSounds(on page: String, expecting old: Int? = nil) -> Int {
         require(window.buttons[page]).clickCentre()
-        let sounds = require(window.checkBoxes["sounds"])
-        XCTAssertEqual("\(sounds.value ?? "")", value == "on" ? "1" : "0")
+        let sounds = require(window.checkBoxes["sounds"]), value = sounds.value as? Int
+        if let old { XCTAssertEqual(value, old, "the choice was not kept") }
         sounds.click()
-        XCTAssertEqual("\(sounds.value ?? "")", value == "on" ? "0" : "1")
+        XCTAssertEqual(sounds.value as? Int, value == 1 ? 0 : 1)
+        return value == 1 ? 0 : 1
     }
 
     func turnPagesByKey(_ pages: [(key: String, held: XCUIElement.KeyModifierFlags, shows: String)]) -> Self {

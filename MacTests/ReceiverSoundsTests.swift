@@ -13,7 +13,7 @@ final class ReceiverSoundsTests: XCTestCase {
         return sounds.next(facts, now: now)
     }
 
-    private func picture(_ on: Bool) -> SoundCue? { step { ($0.connected, $0.streaming) = (on, on) } }
+    private func picture(_ on: Bool) -> SoundCue? { step { ($0.connected, $0.streaming, $0.hasPicture) = (on, on, on) } }
 
     func testThePictureArrivesOnce() {
         XCTAssertNil(step { $0.connected = true })
@@ -21,6 +21,12 @@ final class ReceiverSoundsTests: XCTestCase {
         XCTAssertNil(step { $0.pictureWidth = 100 })
         XCTAssertNil(step { $0.windowHidden = true })
         XCTAssertNil(step { $0.windowHidden = false })
+    }
+
+    /// The shape of the last picture is still known, so `streaming` is early.
+    func testAConnectionWithoutAPictureIsSilent() {
+        XCTAssertNil(step { ($0.connected, $0.streaming) = (true, true) })
+        XCTAssertEqual(step { $0.hasPicture = true }, .live)
     }
 
     func testTheOtherMacEndsTheSession() {

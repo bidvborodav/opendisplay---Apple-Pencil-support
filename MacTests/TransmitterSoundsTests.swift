@@ -126,6 +126,20 @@ final class TransmitterSoundsTests: XCTestCase {
         XCTAssertEqual(step(.extending), .live)
     }
 
+    func testARetryAfterASettingWentWrongIsHeard() {
+        connect()
+        _ = step(.starting, end: .restart)
+        _ = step(.failed)
+        XCTAssertEqual(step(.starting, end: .retried, pressed: true), .connect)
+        XCTAssertEqual(step(.extending), .live)
+    }
+
+    func testASecondSessionForOneDeviceIsDroppedInSilence() {
+        connect()
+        XCTAssertNil(step(.extending, end: .replaced))
+        XCTAssertEqual(step(.ready, end: .asked), .disconnect)
+    }
+
     func testAPictureThatIsBuiltAgainIsSilent() {
         connect()
         for state in [TransmitterState.starting, .extending, .recovering, .extending, .silent, .extending] {

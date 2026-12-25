@@ -65,8 +65,8 @@ final class ModeUITests: XCTestCase {
 
     func testTheSoundsSwitchKeepsItsChoice() {
         for (mode, page) in [("transmitter", "4 app"), ("receiver", "3 app")] {
-            launch(["-appMode", mode]).pressSounds(on: page, from: "on")
-            launch(["-appMode", mode]).pressSounds(on: page, from: "off")
+            let new = launch(["-appMode", mode]).turnSounds(on: page)
+            _ = launch(["-appMode", mode]).turnSounds(on: page, expecting: new)
         }
     }
 

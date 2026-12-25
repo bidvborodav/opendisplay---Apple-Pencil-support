@@ -52,8 +52,13 @@ struct TransmitterSounds {
         defer { known[id] = device }
         let was = device.state
         device.state = state
+        if isPressed { device.quietUntil = -.infinity }
         if state == .starting, isPressed { return .connect }
-        guard was != state else { return nil }
+        guard was != state else {
+            // Of two sessions for one device, one was dropped and the other has the picture.
+            if state.isLive { device.hadPicture = true }
+            return nil
+        }
         switch state {
         case .asleep: return device.hadPicture ? .asleep : nil
         case .lost: return .dropped

@@ -8,6 +8,8 @@ struct ReceiverFacts: Equatable {
     var onCable = false
     /// Connected, and the shape of the picture is known.
     var streaming = false
+    /// The first picture of this session has arrived. `streaming` can be earlier.
+    var hasPicture = false
     /// The user closed or minimized the video window.
     var windowHidden = false
     /// The other Mac's mouse and keyboard are working on this desktop.

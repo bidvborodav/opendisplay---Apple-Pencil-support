@@ -49,13 +49,10 @@ final class SessionEndingTests: XCTestCase {
     }
 
     @MainActor
-    func testAGoodbyeIsSentWithoutAnEnd() async throws {
+    func testAGoodbyeClosesTheConnectionByItself() async throws {
         let said = expectation(description: "said")
         let types = try await heard { sender in
-            sender.sayGoodbye {
-                said.fulfill()
-                DispatchQueue.main.async { sender.stop() }
-            }
+            sender.sayGoodbye { said.fulfill() }
         }
         await fulfillment(of: [said], timeout: 1)
         XCTAssertEqual(types.last, "ending ended")
@@ -105,6 +102,7 @@ final class SessionEndingTests: XCTestCase {
         await fulfillment(of: [closed], timeout: 5)
         listener.cancel()
         connection?.cancel()
+        sender.stop()
         await running.value
         return messages(in: bytes)
     }

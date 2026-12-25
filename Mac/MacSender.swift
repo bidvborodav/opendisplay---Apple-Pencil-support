@@ -3251,17 +3251,23 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 
     /// Closing right after a send would lose it, so the connection closes when the
     /// message is out. On a dying link that may never be: then after half a second.
-    private func close(_ connection: NWConnection?, saying ending: SessionEnding?) {
+    private func close(_ connection: NWConnection?, saying ending: SessionEnding?, then done: (() -> Void)? = nil) {
         guard let connection, let ending, connectionReady else { connection?.cancel(); return }
-        sendJSONFrame(ending.message, on: connection) { connection.cancel() }
+        sendJSONFrame(ending.message, on: connection) {
+            connection.cancel()
+            done?()
+        }
         queue.asyncAfter(deadline: .now() + 0.5) { connection.cancel() }
     }
 
-    /// Before the app quits. The process ends the session, so nothing is torn down here.
+    /// Before the app quits: ends the connection, so that the receiver answers now.
+    /// The display goes with the process.
     func sayGoodbye(then done: @escaping () -> Void) {
         queue.async { [self] in
+            stopped = true   // nothing dials again
             guard connectionReady, let connection else { return done() }
-            sendJSONFrame(SessionEnding.ended.message, on: connection, then: done)
+            close(connection, saying: .ended, then: done)
+            connectionReady = false
         }
     }
 

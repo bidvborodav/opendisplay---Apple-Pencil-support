@@ -54,9 +54,11 @@ The protocol version stays at 3. `PROTOCOL.md` calls new message types free.
 *Alternative A:* the receiver waits a moment to see whether the sender comes back. In s8 the receiver plays first, so a wait would break the phrase.
 *Alternative B:* no goodbye sound on the receiver. Simple, but the phrase of s8 would lose its first half.
 
+**The receiver's own news.** It keeps the shape of the last picture, so it counts as streaming as soon as a sender connects. `hasPicture` is new and means the first picture of this session. A session that moves to another connection keeps it, and stays silent.
+
 **6. Restart is remembered for 10 seconds on both Macs,** as long as the sender's own time to reconnect. A picture within that time is silent.
 
-**7. Quitting says goodbye too.** In transmitter mode `applicationShouldTerminate` now waits too, until the message is out or half a second has passed, so a dead connection never holds the app open. It also waits for the end of the last sound, at most one second in all. Every quit counts as `ended`, also a mode change and "reopen": the new copy of the app cannot know what the old one did, and s8 and then s3 tell what happens.
+**7. Quitting says goodbye too.** In transmitter mode `applicationShouldTerminate` now waits too, until the message is out and the connection is closed, or half a second has passed, so a dead connection never holds the app open. It also waits for the end of the last sound, at most one second in all. Every quit counts as `ended`, also a mode change and "reopen": the new copy of the app cannot know what the old one did, and s8 and then s3 tell what happens.
 
 **8. VoiceOver waits for the sound.** `Announcer` asks the player how long the current sound still runs and speaks after that, at most about one second later. With sounds off there is no wait.
 

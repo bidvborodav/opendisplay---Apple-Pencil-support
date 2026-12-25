@@ -17,6 +17,9 @@ extension ReceiverController {
             receiver.$listenerFailed
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] failed in self?.note { $0.listenerFailed = failed } },
+            receiver.$hasPicture
+                .receive(on: DispatchQueue.main)
+                .sink { [weak self] has in self?.note { $0.hasPicture = has } },
             receiver.$ending
                 .receive(on: DispatchQueue.main)
                 .sink { [weak self] ending in self?.note { $0.ending = ending } },

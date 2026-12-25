@@ -11,7 +11,7 @@ struct ReceiverSounds {
         var cues: [SoundCue] = []
         if facts.outdated != nil, old.outdated == nil { cues.append(.failed) }
         if facts.inputHere, !old.inputHere { cues.append(.cross) }
-        switch (old.streaming, facts.streaming) {
+        switch (old.hasPicture, facts.hasPicture) {
         case (false, true):
             if now > quietUntil { cues.append(.live) }
             quietUntil = -.infinity

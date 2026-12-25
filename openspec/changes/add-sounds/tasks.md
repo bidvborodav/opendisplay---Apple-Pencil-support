@@ -21,7 +21,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 ## 4. The message `ending`
 
-- [x] 4.1 Add the type to `WireMessage` and document it in `PROTOCOL.md` (6.2, the state of the wire, the history); verify that the page of the documentation site builds
+- [x] 4.1 Add the type to `WireMessage` and document it in `PROTOCOL.md` (6.2, the state of the wire, the history); verify that the documentation site, which links to it, builds
 - [x] 4.2 Read it in `StreamReceiver` and pass it to `ReceiverFacts`; verify with unit tests for `ended`, `restart`, an unknown value, a missing field and no message
 - [x] 4.3 Send it from `MacSender` before the connection closes; verify with a test over a local connection, without a display, that it arrives before the end, that a dead connection adds no wait, and that a redial, a move to another connection and a retry send nothing
 - [ ] 4.4 Say goodbye when OpenDisplay One quits, changes its mode or reopens as a transmitter, for at most half a second, and play s8 to its end; verify with unit tests for the limits and the sound
@@ -37,7 +37,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 ## 6. Both Macs
 
 - [ ] 6.1 Ask the person, then run all UI tests; verify that they pass
-- [ ] 6.2 Ask the person, who saves their work first, then check by ear on two Macs, by cable and on wifi: connect, disconnect, change the quality, pull the cable, sleep and wake, cross over and back, quit each app; verify that no sound is wrong or doubled, and note the final wait between the Macs in the score
+- [ ] 6.2 Ask the person, who saves their work first, then check by ear on two Macs, by cable and on wifi: connect, disconnect, change the quality, pull the cable, sleep and wake, cross over and back, quit each app with its key, from the menu bar sheet and with ⌘Q, change its mode, and change the quality with an iPhone or iPad and with the separate sender app; verify that each quit takes about a second at most, and verify that no sound is wrong or doubled, and note the final wait between the Macs in the score
 
 ## Workflow follow-up
 
