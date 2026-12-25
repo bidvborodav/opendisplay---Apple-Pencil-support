@@ -39,3 +39,13 @@ Change:
 
 MacPaw PermissionsKit has no Screen Recording or Accessibility support, so it is not a
 dependency. Only its idea (try the protected resource) is used; no code is copied.
+
+# Fresh start for testing
+
+Permissions and settings outlive a rebuild, on purpose, so a first launch can't be tested.
+
+- `./run.sh one fresh` and `./run.sh fresh`: quit the Debug app, `tccutil reset All <id>`,
+  `defaults delete <id>`, start. Both halves are needed: with the settings kept, the app
+  says "lost" instead of "missing".
+- Measured on 27.4: `tccutil` refuses `LocalNetwork`, so that prompt may not come back.
+- Not doing: a reset button in the app.

@@ -32,6 +32,9 @@ requirement; changing either creates stale or duplicate permission entries.
 - If the Debug sender's permission row is stale, quit it, run
   `tccutil reset ScreenCapture com.peetzweg.opensidecar.mac.debug`, launch the
   unchanged app, use its Grant button, and restart it once.
+- To test a first launch, run `./run.sh one fresh` (or `./run.sh fresh` for the
+  sender). It clears the Debug app's permissions and settings; the Local Network
+  answer stays, macOS has no reset for it.
 
 The Intel receiver test host is available as `ssh imac`. Deploy the x86_64
 Debug receiver to `~/Applications/OpenDisplay Receiver Dev.app`; do not replace

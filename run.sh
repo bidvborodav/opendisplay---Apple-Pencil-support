@@ -38,5 +38,14 @@ if codesign -dv "$APP" 2>&1 | grep -q 'Signature=adhoc' \
   codesign --verify --deep --strict "$APP"
 fi
 
+# `./run.sh one fresh` (or `./run.sh fresh`) starts like a first launch. A running
+# copy would write its settings back, so it quits first. macOS has no reset for
+# Local Network.
+if [[ "${@[-1]}" == fresh ]]; then
+  while pkill -f "/$NAME.app/Contents/MacOS/"; do sleep 0.2; done
+  tccutil reset All "$ID"
+  defaults delete "$ID" 2>/dev/null || true   # fails when there is nothing to delete
+fi
+
 open "$APP"
 echo "$NAME running — logs at ~/Library/Logs/$NAME/opendisplay.log."
