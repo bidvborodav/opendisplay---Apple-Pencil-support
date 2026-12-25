@@ -36,7 +36,10 @@ final class ConnectRulesTests: XCTestCase {
         XCTAssertEqual(ConnectHelp([]).text, "looking for receivers. open OpenDisplay on another mac and choose receiver.")
         XCTAssertEqual(text(item("A")), "A is near. press it to connect.")
         XCTAssertEqual(text(item("A", .failed)), "the connection did not start. press A to retry.")
-        XCTAssertEqual(text(item("A", .denied)), "macOS is stopping OpenDisplay. press A to open page 3.")
+        XCTAssertEqual(text(item("A", .denied)), "screen recording is off. press A to turn it on.")
+        XCTAssertEqual(text(item("A", .denied, trouble: .reopen)), "allowed. A connects after this.")
+        XCTAssertEqual(text(item("A", .denied, trouble: .notRecognised)),
+                       "macOS does not recognise this copy of OpenDisplay. press A to open page 3.")
         XCTAssertEqual(text(item("A", .extending)), "A is your second screen. drag a window across.")
         XCTAssertEqual(text(item("A", .extending), item("B", .extending)), "2 screens are yours. drag a window to any of them.")
         XCTAssertEqual(text(item("A", .mirroring), item("B", .mirroring)), "2 screens show the same picture as this mac.")

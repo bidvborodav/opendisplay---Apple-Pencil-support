@@ -44,11 +44,15 @@ final class OneWindow: Screen {
 
     /// Connect the device of the `-host`/`-port` endpoint, and no other.
     func connectManual(_ endpoint: String) throws -> Self {
+        // Without the permission the press would raise the alert from macOS, or open System Settings.
+        window.buttons["3 permissions"].click()
+        require(window.staticTexts["permissions"])
+        let key = window.buttons.matching(NSPredicate(format: "label CONTAINS 'recording'")).firstMatch
+        try XCTSkipIf(key.exists, "allow screen recording for the UITest build: without it no session starts")
+        window.buttons["1 connect"].click()
         let device = window.buttons["Manual (\(endpoint)), ready. connect"]
         require(device).click()
         XCTAssertTrue(device.waitForNonExistence(timeout: 5), "it did not start to connect")
-        let denied = window.buttons.matching(NSPredicate(format: "label CONTAINS 'needs permission'")).firstMatch
-        try XCTSkipIf(denied.waitForExistence(timeout: 2), "allow screen recording for the UITest build: without it no session starts")
         return self
     }
 

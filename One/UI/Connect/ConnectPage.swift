@@ -11,11 +11,10 @@ struct ConnectPage: View {
     /// both, so they survive a visit to another page.
     @Binding var selected: String?
     @Binding var dismissed: String?
-    /// Connects, and tries a failed device again.
+    /// Connects, tries a failed device again, and helps with a missing permission.
     let connect: (DeviceItem) -> Void
     let disconnect: (DeviceItem) -> Void
     let setSize: (DeviceItem, DisplaySize) -> Void
-    let openPermissions: () -> Void
     /// With the kind of the device that has no app yet.
     let openOtherDevices: (DeviceKind?) -> Void
     @Environment(\.odPalette) private var palette
@@ -31,14 +30,14 @@ struct ConnectPage: View {
                 if !inMenuBar, let count = ConnectHelp.count(near) { Text(count).od(.label).padding(.bottom, 5) }
             }
             DeviceMap(devices: near, selected: open?.id,
-                      hint: help.device.flatMap { $0.state.waitsForPress ? $0.id : nil }, onPress: press)
+                      hint: help.device.flatMap { $0.state.waitsForPress && $0.trouble != .reopen ? $0.id : nil }, onPress: press)
             if let open {
                 DeviceCard(device: open, canSize: extends && open.state.isLive, onSize: { setSize(open, $0) },
                            onDisconnect: { selected = nil; disconnect(open) }, onClose: { selected = nil })
                     .id(open.id)
                     .transition(.opacity)
             } else {
-                HelpLine(help: help, openOtherDevices: others) {
+                HelpLine(help: help, openOtherDevices: others, reopen: connect) {
                     dismissed = $0.id
                     disconnect($0)
                 }
@@ -53,8 +52,7 @@ struct ConnectPage: View {
 
     private func press(_ device: DeviceItem) {
         switch device.state {
-        case .denied: openPermissions()
-        case .ready, .failed:
+        case .ready, .failed, .denied:
             (selected, dismissed) = (nil, nil)
             connect(device)
         default: selected = selected == device.id ? nil : device.id
@@ -65,6 +63,7 @@ struct ConnectPage: View {
 private struct HelpLine: View {
     let help: ConnectHelp
     let openOtherDevices: () -> Void
+    let reopen: (DeviceItem) -> Void
     let dismiss: (DeviceItem) -> Void
     @Environment(\.odPalette) private var palette
 
@@ -78,6 +77,9 @@ private struct HelpLine: View {
                 Text(help.text).od(.body).foregroundStyle(palette.ink)
                     .accessibilityLabel(help.text.odSpoken)
                     .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : 44, alignment: .topLeading)
+                if let device, device.trouble == .reopen {
+                    ODKey("reopen", kind: .press) { reopen(device) }
+                }
                 if let device, device.state == .failed {
                     HStack(spacing: 8) {
                         if getsApp { ODKey("get the app", action: openOtherDevices) }

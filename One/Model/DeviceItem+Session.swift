@@ -39,6 +39,19 @@ struct DeviceIDs {
     }
 }
 
+/// The device a person pressed before the app had to open again. It gets one turn.
+struct PressedDevice {
+    /// Everything it was called then: its cable can change in between.
+    private(set) var names: Set<String>
+
+    /// True when `device` is the pressed one and has to connect now.
+    mutating func takes(_ device: [String], hasSession: Bool) -> Bool {
+        guard !names.isDisjoint(with: device) else { return false }
+        names = []
+        return !hasSession
+    }
+}
+
 extension TransmitterState {
     /// There is a picture, or one on its way. A change of mode ends it.
     var holdsASession: Bool { ![.idle, .ready, .failed, .denied].contains(self) }

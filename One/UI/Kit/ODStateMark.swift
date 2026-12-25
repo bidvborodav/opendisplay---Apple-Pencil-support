@@ -7,8 +7,8 @@ struct ODStateMark: View {
     @Environment(\.odPalette) private var palette
 
     /// `small` goes under a device on the map.
-    init(_ state: TransmitterState, small: Bool = false) {
-        (mark, word, receiver, self.small) = (state.mark, state.word, false, small)
+    init(_ state: TransmitterState, trouble: TroubleKind? = nil, small: Bool = false) {
+        (mark, word, receiver, self.small) = (state.mark, state.word(trouble), false, small)
     }
 
     init(_ state: ReceiverState) { (mark, word, receiver, small) = (state.mark, state.word, true, false) }
@@ -47,6 +47,17 @@ struct ODStateMark: View {
                 $0.move(to: CGPoint(x: 12, y: 2)); $0.addLine(to: CGPoint(x: 2, y: 12))
             }
             .stroke(tint, lineWidth: 2.2)
+        case .lock:
+            ZStack {
+                RoundedRectangle(cornerRadius: 1.25, style: .circular)
+                    .stroke(tint, lineWidth: 1.5).frame(width: 9.5, height: 7).position(x: 7, y: 9.5)
+                path {
+                    $0.move(to: CGPoint(x: 4.5, y: 6)); $0.addLine(to: CGPoint(x: 4.5, y: 4))
+                    $0.addArc(center: CGPoint(x: 7, y: 4), radius: 2.5, startAngle: .degrees(180), endAngle: .zero, clockwise: false)
+                    $0.addLine(to: CGPoint(x: 9.5, y: 6))
+                }
+                .stroke(tint, lineWidth: 1.5)
+            }
         case .check:
             ZStack {
                 RoundedRectangle(cornerRadius: 1.75, style: .circular)

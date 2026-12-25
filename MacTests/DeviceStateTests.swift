@@ -20,6 +20,14 @@ final class DeviceStateTests: XCTestCase {
         XCTAssertEqual(TransmitterState.allCases.filter { $0.mark == .check }, [.checkDevice])
     }
 
+    func testAMissingPermissionBelongsToThisMac() {
+        XCTAssertEqual(TransmitterState.allCases.filter { $0.mark == .lock }, [.denied])
+        XCTAssertEqual(TransmitterState.denied.word(.reopen), "reopen needed")
+        XCTAssertEqual(TransmitterState.denied.word(nil), "needs permission")
+        XCTAssertEqual(TransmitterState.denied.onDevice, .ready, "nothing is wrong with the device")
+        XCTAssertEqual(TransmitterState.failed.onDevice, .failed)
+    }
+
     func testTroubleSaysWhatToDo() {
         XCTAssertEqual(TransmitterState.checkDevice.say("Tablet", trouble: .locked),
             "Tablet is locked. unlock it, and OpenDisplay tries again by itself.")

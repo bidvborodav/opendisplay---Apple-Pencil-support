@@ -13,6 +13,8 @@ final class PermissionModel: ObservableObject {
     // A receiver never records its screen.
     private let monitor = PermissionMonitor(checksScreenRecording: AppMode.stored() != .receiver)
     private var asked: Set<OnePermission> = []
+    /// macOS was asked for screen recording in this run. It stays silent after that.
+    private var askedNow = false
     /// The person really went to macOS. The request itself can make the app active too.
     private var left = false
     private var watches: Set<AnyCancellable> = []
@@ -44,6 +46,7 @@ final class PermissionModel: ObservableObject {
                 return PermissionMonitor.openPrivacyPane(PermissionKind.screenRecording.anchor)
             }
             asked.insert(permission)
+            askedNow = true
             UserDefaults.standard.set(true, forKey: Self.askedKey)
             monitor.requestScreenRecording()
         case (.accessibility, .resetEntry): monitor.reset(.accessibility)
@@ -58,6 +61,15 @@ final class PermissionModel: ObservableObject {
             }
         }
     }
+
+    /// Reads macOS again first: right after launch the answer is not there yet.
+    func pressStep() async -> PressStep {
+        await monitor.refresh()?.value
+        if screenRecording == .missing, askedNow { tried.insert(.screenRecording) }
+        return pressAnswer
+    }
+
+    var pressAnswer: PressStep { PressStep(screenRecording, tried: tried.contains(.screenRecording)) }
 
     private func cameBack() {
         guard left else { return }

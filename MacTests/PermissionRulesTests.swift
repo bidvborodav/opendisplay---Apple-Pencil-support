@@ -59,6 +59,14 @@ final class PermissionRulesTests: XCTestCase {
         XCTAssertEqual(words.steps, [])
     }
 
+    func testAPressOnADeviceDoesWhatHelps() {
+        XCTAssertEqual(PressStep(.allowed, tried: false), .connect)
+        XCTAssertEqual(PressStep(.missing, tried: false), .ask)
+        XCTAssertEqual(PressStep(.off, tried: false), .openSettings, "macOS asks only once")
+        XCTAssertEqual(PressStep(.relaunch, tried: false), .reopen)
+        XCTAssertEqual(PressStep(.missing, tried: true), .reset, "the list can say on, so it would mislead")
+    }
+
     func testTheExtraResetIsOnlyForAccessibilityAfterAFailedTry() {
         for permission in OnePermission.allCases {
             for answer in [PermissionAnswer.allowed, .missing, .off, .unknown, .relaunch] {

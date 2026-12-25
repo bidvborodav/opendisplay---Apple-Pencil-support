@@ -23,6 +23,7 @@ struct DeviceMap: View {
         let shown = Array(devices.dropFirst(start).prefix(ConnectMap.fit))
         let places = MapPlace.places(for: shown)
         let one = devices.count == 1
+        let block = devices.first { $0.state == .denied }
         let home: (centre: CGPoint, width: CGFloat) = switch devices.count {
         case 0: (CGPoint(x: 204, y: 158), 150)
         case 1: (CGPoint(x: 104, y: 146), 150)
@@ -41,7 +42,7 @@ struct DeviceMap: View {
             }
             VStack(spacing: 0) {
                 ODDrawing(164, 108, origin: CGPoint(x: -14, y: -3)) { pen in
-                    pen.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: palette.tx, here: true) { pen in
+                    pen.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: block == nil ? palette.tx : nil, look: block == nil ? .empty : .hatched, here: true) { pen in
                         guard one, let device = shown.first, device.state.isLive else { return }
                         let mirrors = device.state == .mirroring
                         pen.window(x: mirrors ? 30 : 88, y: 24, w: mirrors ? 76 : 70, h: 42,
@@ -52,8 +53,14 @@ struct DeviceMap: View {
                 Text("this mac").od(.note).foregroundStyle(palette.ink)
             }
             .fixedSize()
+            // Below the name, so this mac stays where it is.
+            .overlay(alignment: .bottom) {
+                if let block {
+                    ODStateMark(.denied, trouble: block.trouble, small: true).frame(height: 0, alignment: .top).offset(y: -4)
+                }
+            }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("this mac")
+            .accessibilityLabel(block.map { "this mac, \($0.state.word($0.trouble))" } ?? "this mac")
             .accessibilityAddTraits(.isStaticText)
             .position(home.centre)
             ForEach(shown) { device in
@@ -142,13 +149,13 @@ private struct MapDevice: View {
                 Text(device.name).od(.note, medium: true)
                     .lineLimit(1).truncationMode(.middle)
                     .foregroundStyle(palette.ink)
-                ODStateMark(device.state, small: true)
+                ODStateMark(device.state.onDevice, small: true)
             }
         }
         .buttonStyle(Style(art: art.frame(width: width), width: width, isSelected: isSelected))
         .modifier(ODFocusable())
         .help(device.name)
-        .accessibilityLabel("\(device.name), \(device.state.word). \(action(for: device.state))")
+        .accessibilityLabel("\(device.name), \(device.state.onDevice.word). \(action(for: device.state))")
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 
@@ -156,7 +163,9 @@ private struct MapDevice: View {
         switch state {
         case .ready: "connect"
         case .failed: "retry"
-        case .denied: "allow"
+        case .denied where device.trouble == .reopen: "reopen OpenDisplay"
+        case .denied where device.trouble == .notRecognised: "open page 3"
+        case .denied: "turn on screen recording"
         default: "show its controls"
         }
     }

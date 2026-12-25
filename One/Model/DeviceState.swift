@@ -1,8 +1,8 @@
-/// What is wrong on an Android device, where the state alone says too little.
-enum TroubleKind { case locked, appNotOpened }
+/// Why, where the state alone says too little. The last two belong to `denied`.
+enum TroubleKind { case locked, appNotOpened, reopen, notRecognised }
 
-/// The seven marks drawn beside a state word.
-enum StateMarkKind { case none, ready, busy, live, asleep, failed, check }
+/// The eight marks drawn beside a state word.
+enum StateMarkKind { case none, ready, busy, live, asleep, failed, check, lock }
 
 /// Case order is the manual's code order. Add new cases at the end.
 enum TransmitterState: CaseIterable {
@@ -30,6 +30,11 @@ enum TransmitterState: CaseIterable {
         }
     }
 
+    func word(_ trouble: TroubleKind?) -> String { trouble == .reopen ? "reopen needed" : word }
+
+    /// What the device itself shows: a missing permission belongs to this mac.
+    var onDevice: TransmitterState { self == .denied ? .ready : self }
+
     var mark: StateMarkKind {
         switch self {
         case .idle: .none
@@ -37,7 +42,8 @@ enum TransmitterState: CaseIterable {
         case .starting, .lost, .recovering: .busy
         case .extending, .mirroring, .sharing: .live
         case .asleep, .silent: .asleep
-        case .failed, .denied: .failed
+        case .failed: .failed
+        case .denied: .lock
         case .checkDevice: .check
         }
     }
@@ -47,6 +53,8 @@ enum TransmitterState: CaseIterable {
         switch trouble {
         case .locked: return "\(name) is locked. unlock it, and OpenDisplay tries again by itself."
         case .appNotOpened: return "OpenDisplay did not open on \(name). install it there, or allow the usb accessory. then press \(name) to retry."
+        case .reopen: return "allowed. \(name) connects after this."
+        case .notRecognised: return "macOS does not recognise this copy of OpenDisplay. press \(name) to open page 3."
         case nil: break
         }
         return switch self {
@@ -60,7 +68,7 @@ enum TransmitterState: CaseIterable {
         case .sharing: "your mouse and keyboard are on \(name). press ⌃⌥⌘esc to take them back."
         case .lost: "the connection dropped. OpenDisplay tries again for \(grace) seconds."
         case .silent: "\(name) went quiet. bring its app to the front. your windows stay put."
-        case .denied: "macOS is stopping OpenDisplay. press allow to open page 3."
+        case .denied: "screen recording is off. press \(name) to turn it on."
         case .recovering: "the picture stopped. OpenDisplay is starting it again."
         case .checkDevice: "\(name) is plugged in. open OpenDisplay on it, and the picture starts by itself."
         }

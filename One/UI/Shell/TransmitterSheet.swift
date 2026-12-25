@@ -58,9 +58,9 @@ struct TransmitterSheet: View {
                         // What each size gives can change without word from the device.
                         if let id = $0 { model.session(for: id)?.refreshDisplaySize() }
                     },
-                    dismissed: $dismissed) { model.connect($0.id) } disconnect: { model.disconnect($0.id) } setSize: {
+                    dismissed: $dismissed) { model.connect($0.id) { page = 3 } } disconnect: { model.disconnect($0.id) } setSize: {
             model.session(for: $0.id)?.setDisplaySize($1)
-        } openPermissions: { page = 3 } openOtherDevices: { others = $0 ?? .ipad }
+        } openOtherDevices: { others = $0 ?? .ipad }
     }
 
     private func setMode(_ mode: CaptureMode) {

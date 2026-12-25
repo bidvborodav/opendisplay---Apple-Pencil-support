@@ -33,6 +33,7 @@ struct ConnectDemo: View {
 
     private var connectPage: some View {
         ConnectPage(devices: devices, selected: $selected, dismissed: $dismissed) { device in
+            if device.state == .denied { return opened = "pressed \(device.name)" }
             change(device.id) { $0.state = .starting }
             Task {
                 try await Task.sleep(for: .seconds(1.4))
@@ -43,7 +44,7 @@ struct ConnectDemo: View {
         } setSize: { device, size in
             let looks: [DisplaySize: String] = [.largerText: "1210 × 760", .moreSpace: "1890 × 1188", .native: "3024 × 1900"]
             change(device.id) { ($0.size, $0.looksLike) = (size, looks[size] ?? "1512 × 950") }
-        } openPermissions: { opened = "opened permissions" } openOtherDevices: { others = $0 ?? .ipad }
+        } openOtherDevices: { others = $0 ?? .ipad }
     }
 
     private func change(_ id: String, _ edit: (inout DeviceItem) -> Void) {
@@ -94,6 +95,9 @@ struct ConnectDemo: View {
         }
         for kind in ["ipad", "iphone", "android", "pc"] {
             all["connect-1-\(kind)"] = ConnectDemo(devices: sample(1, .extending, lead: kind))
+        }
+        for (name, trouble) in [("reopen", TroubleKind.reopen), ("not-recognised", .notRecognised)] {
+            for count in [1, 3] { all["connect-\(count)-\(name)"] = ConnectDemo(devices: sample(count, .denied, trouble: trouble)) }
         }
         for (name, kind) in [("ipad", DeviceKind.ipad), ("iphone", .iphone), ("android", .android), ("pc", .pc)] {
             all["others-\(name)"] = ConnectDemo(devices: sample(3), others: kind)

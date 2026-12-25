@@ -6,9 +6,7 @@ final class ConnectUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app.launchArguments = ["-appMode", "none", "-view", "connect"]
-        app.launch()
-        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+        open("connect")
     }
 
     override func tearDown() { app.terminate() }
@@ -67,6 +65,21 @@ final class ConnectUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].waitForExistence(timeout: 3), "the next stop is disconnect")
     }
 
+    func testAMissingPermissionStandsUnderThisMac() {
+        open("connect-3-denied")
+        expect("screen recording is off. press Spare Mac to turn it on.")
+        XCTAssertTrue(app.staticTexts["this mac, needs permission"].exists)
+        app.buttons["Spare Mac, ready. turn on screen recording"].click()
+        expect("pressed Spare Mac")
+
+        open("connect-1-reopen")
+        expect("allowed. Spare Mac connects after this.")
+        XCTAssertTrue(app.staticTexts["this mac, reopen needed"].exists)
+        XCTAssertTrue(app.buttons["Spare Mac, ready. reopen OpenDisplay"].exists)
+        app.buttons["reopen"].click()
+        expect("pressed Spare Mac")
+    }
+
     func testControlsOfAnotherDeviceOpenAndClose() {
         let ipad = app.buttons["controls, how to use this mac from the iPad."]
         app.buttons["Studio iPad, ready. connect"].click()
@@ -121,6 +134,12 @@ final class ConnectUITests: XCTestCase {
 
     /// A key that scrolled away lies under the strip, and a click would land there.
     private func toTop() { app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: 600) }
+
+    private func open(_ view: String) {
+        app.launchArguments = ["-appMode", "none", "-view", view]
+        app.launch()
+        XCTAssertTrue(app.windows["OpenDisplay"].waitForExistence(timeout: 10))
+    }
 
     private func expect(_ text: String) {
         XCTAssertTrue(app.staticTexts[text].waitForExistence(timeout: 3), "expected “\(text)”")

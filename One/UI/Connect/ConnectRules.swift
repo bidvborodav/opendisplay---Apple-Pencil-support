@@ -79,7 +79,6 @@ struct ConnectHelp: Equatable {
         text = switch device.state {
         case .ready: "\(name) is near. press it to connect."
         case .failed where device.trouble == nil: "the connection did not start. press \(name) to retry."
-        case .denied: "macOS is stopping OpenDisplay. press \(name) to open page 3."
         case .mirroring where live.count > 1 && live.allSatisfy { $0.state == .mirroring }:
             "\(live.count) screens show the same picture as this mac."
         case _ where live.count > 1 && urgent == nil: "\(live.count) screens are yours. drag a window to any of them."

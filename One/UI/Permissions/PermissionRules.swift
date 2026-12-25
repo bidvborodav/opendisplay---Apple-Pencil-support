@@ -45,6 +45,21 @@ extension PermissionAnswer {
     }
 }
 
+/// What a press on a device needs first. The answer is the one for screen recording.
+enum PressStep {
+    case connect, ask, openSettings, reopen, reset
+
+    /// `tried`: macOS asked in this run and still does not know the app.
+    init(_ answer: PermissionAnswer, tried: Bool) {
+        self = switch answer {
+        case .allowed, .unknown: .connect
+        case .missing: tried ? .reset : .ask
+        case .off: .openSettings
+        case .relaunch: .reopen
+        }
+    }
+}
+
 enum PermissionKey: String {
     case openSettings = "open settings…", reopen, resetEntry = "reset entry"
 }

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import CoreGraphics
 
 /// The engine's devices as the pages draw them. One for the window and the menu bar.
 /// Creating it starts the search, so receiver mode must never touch it.
@@ -19,8 +20,24 @@ final class TransmitterModel: ObservableObject {
     private var watches: Set<AnyCancellable> = []
     private var sessionWatches: [AnyCancellable] = []
     private var isWaiting = false
+    private var names: [DeviceItem.ID: [String]] = [:]
+
+    /// The device that was pressed while screen recording was missing.
+    private var blocked: DeviceItem.ID?
+    private var isPressing = false
+    private var permissionWatch: AnyCancellable?
+    private static let pressedKey = "pressedDevice"
+    /// Connects when it is in sight again, after the app had to reopen.
+    private var pressed = PressedDevice(names: [])
+    /// The app came back for a device, so its window has to show.
+    let resumes: Bool
 
     init() {
+        let mayRecord = CGPreflightScreenCaptureAccess()
+        if mayRecord { pressed = PressedDevice(names: Set(UserDefaults.standard.stringArray(forKey: Self.pressedKey) ?? [])) }
+        UserDefaults.standard.removeObject(forKey: Self.pressedKey)
+        resumes = !pressed.names.isEmpty
+        controller.mayStartByItself = { CGPreflightScreenCaptureAccess() }
         controller.objectWillChange.sink { [weak self] in self?.changed() }.store(in: &watches)
         // The list of sessions says only who is there. Each one says how it is.
         controller.$sessions.sink { [weak self] sessions in
@@ -39,8 +56,36 @@ final class TransmitterModel: ObservableObject {
         }
     }
 
-    /// Connects, and tries a failed device again.
-    func connect(_ id: DeviceItem.ID) {
+    /// Connects, or does what screen recording needs first.
+    func connect(_ id: DeviceItem.ID, openPermissions: @escaping () -> Void) {
+        guard !isPressing else { return }
+        isPressing = true
+        Task {
+            defer { isPressing = false }
+            let permissions = PermissionModel.shared, step = await permissions.pressStep()
+            guard step != .connect else {
+                blocked = nil
+                return start(id)
+            }
+            // The first press says that it takes a reopening, the next one does it.
+            let isKnown = blocked == id
+            blocked = id
+            UserDefaults.standard.set(names[id], forKey: Self.pressedKey)
+            permissionWatch = permissions.objectWillChange.sink { [weak self] in self?.changed() }
+            changed()
+            switch step {
+            case .reopen: if isKnown { permissions.act(.screenRecording, .reopen) }
+            case .reset: openPermissions()
+            default:
+                permissions.act(.screenRecording, .openSettings)
+                // A double click must not open System Settings over the alert.
+                try? await Task.sleep(for: .seconds(1))
+            }
+        }
+    }
+
+    /// Also tries a failed device again.
+    private func start(_ id: DeviceItem.ID) {
         if let session = session(for: id) {
             controller.retry(session)
         } else if let target = entries[id]?.preferredTarget {
@@ -65,6 +110,7 @@ final class TransmitterModel: ObservableObject {
 
     private func rebuild() {
         var found: [DeviceItem] = [], offers: Set<DeviceItem.ID> = []
+        var resumed: DeviceItem.ID?
         entries = [:]
         for entry in controller.deviceEntries {
             let session = controller.session(for: entry), installID = controller.installID(for: entry)
@@ -75,11 +121,15 @@ final class TransmitterModel: ObservableObject {
             entries[id] = entry
             if let word = session?.deviceKind { kinds[id] = word }
             if session?.powerActions.contains(.shutdown) == true { offers.insert(id) }
+            let wifi = entry.wifiTarget.map { [$0.sessionID] } ?? []
+            self.names[id] = names + wifi
+            if pressed.takes(names + wifi, hasSession: session != nil) { resumed = id }
             found.append(item(id, entry, session, installID: installID))
         }
         found.sort { ids.isOlder($0.id, than: $1.id) }
         if devices != found { devices = found }
         if canShutDown != offers { canShutDown = offers }
+        if let resumed { start(resumed) }
     }
 
     private func item(_ id: DeviceItem.ID, _ entry: SenderController.DeviceEntry, _ session: DeviceSession?,
@@ -92,6 +142,14 @@ final class TransmitterModel: ObservableObject {
                               state: TransmitterState(session?.phase, inputAway: session?.inputAway ?? false),
                               trouble: TroubleKind(session?.phase),
                               side: installID.flatMap(DisplayArrangement.savedSide))
+        if session == nil, id == blocked {
+            switch PermissionModel.shared.pressAnswer {
+            case .connect: break
+            case .reopen: (item.state, item.trouble) = (.denied, .reopen)
+            case .reset: (item.state, item.trouble) = (.denied, .notRecognised)
+            case .ask, .openSettings: item.state = .denied
+            }
+        }
         if let session {
             item.size = session.displaySize
             item.looksLike = session.displaySizeOutcomes.first { $0.choice == session.displaySize }

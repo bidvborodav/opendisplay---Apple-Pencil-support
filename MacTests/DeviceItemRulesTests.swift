@@ -27,6 +27,19 @@ final class DeviceItemRulesTests: XCTestCase {
         XCTAssertEqual(ids.id(for: ["usb:2"]), "usb:2")
     }
 
+    func testThePressedDeviceConnectsOnceAfterReopening() {
+        var pressed = PressedDevice(names: ["wifi:Studio", "install"])
+        XCTAssertFalse(pressed.takes(["usb:2"], hasSession: false), "another device")
+        XCTAssertTrue(pressed.takes(["usb:1", "install"], hasSession: false), "a cable came in between")
+        XCTAssertFalse(pressed.takes(["usb:1", "install"], hasSession: false), "only once")
+    }
+
+    func testThePressedDeviceLeavesARunningSessionAlone() {
+        var pressed = PressedDevice(names: ["install"])
+        XCTAssertFalse(pressed.takes(["install"], hasSession: true))
+        XCTAssertFalse(pressed.takes(["install"], hasSession: false), "it had its turn")
+    }
+
     func testTheOldestComesFirst() {
         var ids = DeviceIDs()
         for name in ["b", "a", "c"] { _ = ids.id(for: [name]) }

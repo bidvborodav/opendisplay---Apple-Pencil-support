@@ -67,7 +67,8 @@ final class OneAppDelegate: NSObject, NSApplicationDelegate {
         if let mode = AppMode.stored() { Announcer.start(mode) }
         let presentation = PresentationStore.shared.presentation
         NSApp.setActivationPolicy(presentation == .dock ? .regular : .accessory)
-        if presentation != .menuBar || showOnce { MainWindow.show() }
+        let resumes = AppMode.stored() == .transmitter && TransmitterModel.shared.resumes
+        if presentation != .menuBar || showOnce || resumes { MainWindow.show() }
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication,
