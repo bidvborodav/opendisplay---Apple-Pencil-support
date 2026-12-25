@@ -49,22 +49,22 @@ private struct ModeCard: ButtonStyle {
 
         var body: some View {
             HStack(spacing: ODSpace.s3) {
-                ODDrawing(180, 104) { pen in
+                ODDrawing(ODSize.scene.width, ODSize.scene.height) { pen in
                     pen.mac(CGRect(x: 16, y: 26, width: 56, height: 38), fill: mode == .transmitter ? pen.palette.tx : nil,
                             here: mode == .transmitter)
                     pen.mac(CGRect(x: 108, y: 26, width: 56, height: 38), fill: mode == .receiver ? pen.palette.rx : nil,
                             here: mode == .receiver)
                     pen.line("M78 45h22M94 39l6 6l-6 6")
                 }
-                .frame(width: Self.art.width, height: Self.art.height)
+                .frame(width: ODSize.scene.width, height: ODSize.scene.height)
                 .background(palette.panel)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(mode.rawValue).od(.lead)
                         .foregroundStyle(enabled ? palette.ink : palette.muted)
-                        .frame(height: Self.art.height / 2, alignment: .bottom)
+                        .frame(height: ODSize.scene.height / 2, alignment: .bottom)
                     Text(text).od(.plain)
                         .foregroundStyle(palette.muted)
-                        .frame(height: Self.art.height / 2, alignment: .top)
+                        .frame(height: ODSize.scene.height / 2, alignment: .top)
                 }
                 .padding(.trailing, ODSpace.s3)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -80,7 +80,6 @@ private struct ModeCard: ButtonStyle {
             .onHover { hovers = $0 }
         }
 
-        private static let art = CGSize(width: 180, height: 104)
         private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: ODRadius.key) }
     }
 }

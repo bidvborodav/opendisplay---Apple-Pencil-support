@@ -5,6 +5,7 @@ import SwiftUI
 struct ODStateMark: View {
     private let mark: StateMarkKind, word: String, receiver: Bool, small: Bool
     @Environment(\.odPalette) private var palette
+    private static let gap: CGFloat = 7, smallGap: CGFloat = 5
 
     /// `small` goes under a device on the map.
     init(_ state: TransmitterState, trouble: TroubleKind? = nil, small: Bool = false) {
@@ -15,9 +16,9 @@ struct ODStateMark: View {
 
     var body: some View {
         let tint = mark == .failed ? palette.fault : palette.ink
-        let side: CGFloat = small ? 11 : 14
-        HStack(spacing: small ? 5 : 7) {
-            glyph(tint).frame(width: 14, height: 14).scaleEffect(side / 14).frame(width: side, height: side)
+        let side = small ? ODSize.smallStateMark : ODSize.stateMark
+        HStack(spacing: small ? Self.smallGap : Self.gap) {
+            glyph(tint).frame(width: ODSize.stateMark, height: ODSize.stateMark).scaleEffect(side / ODSize.stateMark).frame(width: side, height: side)
             Text(word).od(small ? .plain : .label).foregroundStyle(tint)
         }
         .fixedSize()

@@ -54,6 +54,11 @@ enum ODSize {
     static let figure: CGFloat = 190
     static let map: CGFloat = 316
     static let tick: CGFloat = 18
+    /// The mark of a state, and the one under a device on the map.
+    static let stateMark: CGFloat = 14
+    static let smallStateMark: CGFloat = 11
+    /// The small drawing of two macs: one step, or one mode.
+    static let scene = CGSize(width: 180, height: 104)
     /// The map with a row below this mac.
     static let tallMap: CGFloat = 436
 }

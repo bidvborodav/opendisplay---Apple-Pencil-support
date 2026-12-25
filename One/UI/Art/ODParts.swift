@@ -5,9 +5,10 @@ struct ODPart: View {
     enum Kind: CaseIterable { case mac, macClosed, ipad, iphone, android, pc, cable, router, wifi, keyboard, pointer }
     let kind: Kind
     var isNew = false
+    private static let size = CGSize(width: 72, height: 56)
 
     var body: some View {
-        ODDrawing(72, 56, draw: draw).frame(width: 72, height: 56).accessibilityHidden(true)
+        ODDrawing(Self.size.width, Self.size.height, draw: draw).frame(width: Self.size.width, height: Self.size.height).accessibilityHidden(true)
     }
 
     private func draw(_ pen: ODPen) {
@@ -42,7 +43,7 @@ struct ODStepArt: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODDrawing(180, 104, draw: draw).background(palette.panel, in: RoundedRectangle(cornerRadius: 4)).accessibilityHidden(true)
+        ODDrawing(ODSize.scene.width, ODSize.scene.height, draw: draw).background(palette.panel, in: RoundedRectangle(cornerRadius: ODRadius.key)).accessibilityHidden(true)
     }
 
     private func draw(_ pen: ODPen) {
@@ -96,7 +97,7 @@ struct ODGesture: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: ODSpace.label) {
             Group {
                 if onPhone {
                     ODDrawing(114, 85, origin: CGPoint(x: 5, y: 3.5), draw: draw)

@@ -14,7 +14,8 @@ struct ODStage<Mark: View, Foot: View, Drawing: View>: View {
         drawing
             .offset(y: drawingTop)
             .frame(width: ODSize.pageWidth, height: ODSize.map, alignment: .top)
-            .overlay(alignment: .topLeading) { mark.padding(ODSpace.s3) }
+            // VoiceOver reads it before the drawing.
+            .overlay(alignment: .topLeading) { mark.padding(ODSpace.s3).accessibilitySortPriority(1) }
             .overlay(alignment: .bottom) {
                 foot.multilineTextAlignment(.center).padding(.horizontal, ODSpace.s3).padding(.bottom, ODSpace.s2)
             }

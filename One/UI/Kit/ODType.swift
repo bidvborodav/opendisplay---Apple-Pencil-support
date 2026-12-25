@@ -16,8 +16,14 @@ enum ODType {
     }
 }
 
+extension ODType {
+    /// For what is not a `Text`: a field, or words in a drawing.
+    var font: Font { .custom(spec.font, fixedSize: spec.size) }
+}
+
 /// The width of one line of Geist.
-func odTextWidth(_ text: String, size: CGFloat, medium: Bool) -> CGFloat {
+func odTextWidth(_ text: String, _ type: ODType, medium: Bool) -> CGFloat {
+    let size = type.spec.size
     let font = NSFont(name: medium ? "Geist-Medium" : "Geist-Regular", size: size) ?? .systemFont(ofSize: size)
     return (text as NSString).size(withAttributes: [.font: font]).width
 }

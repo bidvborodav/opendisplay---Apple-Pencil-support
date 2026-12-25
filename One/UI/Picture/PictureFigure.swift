@@ -27,7 +27,6 @@ struct PictureFigure: View {
                 callout(1, "mode").position(x: 204, y: 56)
                 callout(2, "quality").position(x: 204, y: 262)
             }
-            .accessibilityElement(children: .contain)
     }
 
     private func callout(_ number: Int, _ label: String) -> some View {

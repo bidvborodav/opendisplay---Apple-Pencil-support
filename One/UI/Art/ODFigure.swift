@@ -42,7 +42,7 @@ struct ODFigure: View {
         let runs = look.link == .busy && !reduceMotion && renderTheme == nil
         TimelineView(.animation(paused: !runs)) { time in
             let phase = ODFigureLook.dashPhase(at: time.date.timeIntervalSinceReferenceDate, runs: runs)
-            ODDrawing(408, 190) { draw($0, phase: phase) }
+            ODDrawing(ODSize.pageWidth, ODSize.figure) { draw($0, phase: phase) }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(left) on the left, \(right) on the right." + (word.map { " state: \($0)." } ?? ""))
@@ -52,11 +52,11 @@ struct ODFigure: View {
                 ForEach(callouts, id: \.number) { callout in
                     ODCallout(number: callout.number, active: active == callout.number, label: callout.label,
                               action: onCallout.map { press in { press(callout.number) } })
-                        .position(callout.place.centre.applying(.init(scaleX: space.size.width / 408, y: space.size.width / 408)))
+                        .position(callout.place.centre.applying(.init(scaleX: space.size.width / ODSize.pageWidth, y: space.size.width / ODSize.pageWidth)))
                 }
             }
         }
-        .background(palette.panel, in: RoundedRectangle(cornerRadius: 4))
+        .background(palette.panel, in: RoundedRectangle(cornerRadius: ODRadius.key))
     }
 
     private func draw(_ pen: ODPen, phase: CGFloat) {
@@ -134,7 +134,7 @@ struct ODFigure: View {
     /// One centred line. A long name loses its middle, so that two names never meet.
     private func text(_ pen: ODPen, _ words: String, x: CGFloat, baseline: CGFloat, width: CGFloat) {
         func resolve(_ words: String) -> GraphicsContext.ResolvedText {
-            pen.context.resolve(Text(words).font(.custom("Geist-Regular", fixedSize: 13)).foregroundColor(pen.ink))
+            pen.context.resolve(Text(words).font(ODType.note.font).foregroundColor(pen.ink))
         }
         let space = CGSize(width: CGFloat.infinity, height: .infinity)
         var line = resolve(words), kept = words.count

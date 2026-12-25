@@ -18,7 +18,7 @@ struct ODField: View {
             } else {
                 TextField(label, text: $text, prompt: Text(prompt).foregroundColor(palette.muted))
                     .textFieldStyle(.plain)
-                    .font(.custom("Geist-Regular", fixedSize: 14))
+                    .font(ODType.plain.font)
                     .focusEffectDisabled()
                     .focused($focused)
                     .accessibilityLabel(label)

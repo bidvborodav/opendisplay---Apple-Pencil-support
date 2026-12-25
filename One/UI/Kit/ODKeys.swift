@@ -144,7 +144,7 @@ struct ODKeyGroup<Value: Hashable>: View {
                         .lineLimit(1)
                         .foregroundStyle(on ? palette.paper : palette.ink)
                         .padding(.horizontal, equal ? 0 : padding)
-                        .frame(width: equal ? width.map { ($0 - 1 - CGFloat(options.count)) / CGFloat(options.count) } : nil, height: ODSize.keyFace)
+                        .frame(width: equal ? width.map { ($0 - CGFloat(options.count + 1) * ODStroke.hair) / CGFloat(options.count) } : nil, height: ODSize.keyFace)
                         .background(on ? palette.ink : palette.paper)
                         .contentShape(Rectangle())
                 }
@@ -169,9 +169,9 @@ struct ODKeyGroup<Value: Hashable>: View {
 
     private var padding: CGFloat {
         guard let width else { return Self.ownPadding }
-        let titles = options.reduce(0) { $0 + odTextWidth($1.title, size: 14, medium: $1.value == selection) }
-        // 2 for the border, and 1 for each line between two keys.
-        return (width - 2 - CGFloat(options.count - 1) - titles) / CGFloat(options.count) / 2
+        let titles = options.reduce(0) { $0 + odTextWidth($1.title, .plain, medium: $1.value == selection) }
+        // The border on both sides, and a line between two keys.
+        return (width - CGFloat(options.count + 1) * ODStroke.hair - titles) / CGFloat(options.count) / 2
     }
 
     private func move(_ way: MoveCommandDirection) {

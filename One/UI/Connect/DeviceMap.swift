@@ -207,6 +207,8 @@ private struct MapDevice: View {
     }
 
     private struct Plate<Art: View, Label: View>: View {
+        /// Room beside the drawing, for a long name.
+        private static var around: CGFloat { 22 }
         let art: Art
         let width: CGFloat
         let isSelected: Bool
@@ -216,7 +218,7 @@ private struct MapDevice: View {
 
         var body: some View {
             VStack(spacing: 0) { art; label }
-                .frame(width: width + 22)
+                .frame(width: width + Self.around)
                 .padding(.vertical, ODSpace.s1)
                 .padding(ODStroke.hair)
                 .fixedSize()

@@ -49,7 +49,7 @@ struct ODPageIndex: View {
     }
 
     private func textWidth(_ number: Int) -> CGFloat {
-        ["\(number)", pages[number - 1]].reduce(ODSpace.label) { $0 + odTextWidth($1, size: 13, medium: number == page) }
+        ["\(number)", pages[number - 1]].reduce(ODSpace.label) { $0 + odTextWidth($1, .note, medium: number == page) }
     }
 }
 
