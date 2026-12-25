@@ -44,6 +44,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     @MainActor var onInputBlocked: (() -> Void)?
     /// macOS refused a new picture. True ends the session: no retry can help.
     @MainActor var onCaptureRefused: (() async -> Bool)?
+    /// What macOS says about the screen. Tests play back recorded answers.
+    var mayRecord = { CGPreflightScreenCaptureAccess() }
+    var shareableContent = { try await SCShareableContent.current }
     private var checkedInput = false
     @MainActor var onStats: ((Int, Double) -> Void)?   // framesSent, mbps
     // Fired when a previously connected device stays gone past the grace
@@ -474,11 +477,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         // Screen Recording permission: poll until granted. No auto-prompt at
         // launch — the permission panel's Grant button triggers the system
         // dialog, so the request always has visible context.
-        if !CGPreflightScreenCaptureAccess() {
+        if !mayRecord() {
             note(.screenRecording(allowed: false))
             await status("Screen Recording permission needed — see Permissions")
             Log.info("Screen Recording permission missing — waiting for grant via the permission panel")
-            while !CGPreflightScreenCaptureAccess() {
+            while !mayRecord() {
                 try await Task.sleep(for: .seconds(2))
                 if stopped { return }
             }
@@ -492,7 +495,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             // before the first encoder is created. Legacy receivers omit the
             // new fields and retain the existing H.264 behavior.
             let info = try await waitForHello()
-            let content = try await SCShareableContent.current
+            let content = try await shareableContent()
             guard let display = content.displays.first else {
                 throw NSError(domain: "MacSender", code: 1,
                               userInfo: [NSLocalizedDescriptionKey: "no displays found"])
@@ -757,7 +760,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         noteInvalidPanel(info)
         // Fails at once when macOS refuses the picture. Otherwise the search for the new display fails, and that
         // looks like a display that never came online.
-        _ = try await SCShareableContent.current
+        _ = try await shareableContent()
 
         // The desktop comes from `DesktopPolicy` (2x HiDPI for Retina-like
         // panels, 1x otherwise). Large modes are applied only after a
@@ -1023,7 +1026,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             do {
                 switch mode {
                 case .mirror:
-                    let content = try await SCShareableContent.current
+                    let content = try await shareableContent()
                     guard let display = content.displays.first else {
                         throw NSError(domain: "MacSender", code: 1,
                                       userInfo: [NSLocalizedDescriptionKey: "no display found"])
@@ -1035,6 +1038,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                         sourcePixelsHigh: displayMode?.pixelHeight ?? display.height,
                         receiver: target)
                 case .extend:
+                    // Before the display changes: when macOS refuses the picture, it only has to go.
+                    _ = try await shareableContent()
                     if try await resizeExistingDisplay(for: target) {
                         // The display identity survived, so WindowServer has no
                         // reason to migrate this device's windows to a sibling.
@@ -1346,7 +1351,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         for _ in 0..<20 {
             try Task.checkCancellation()
             guard !stopped else { throw CancellationError() }
-            let content = try await SCShareableContent.current
+            let content = try await shareableContent()
             try Task.checkCancellation()
             guard !stopped else { throw CancellationError() }
             lastDisplayCount = content.displays.count
@@ -3407,6 +3412,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
 // `onQueueForTesting`, like the capture callback and the timers call them.
 @available(macOS 14.0, *)
 extension MacSender {
+    func reconfigureForTesting(_ info: PhoneInfo) async { await reconfigure(info) }
+
     func onQueueForTesting<T>(_ body: () throws -> T) rethrows -> T {
         try queue.sync(execute: body)
     }
