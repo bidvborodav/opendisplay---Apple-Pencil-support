@@ -2370,7 +2370,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private func checkInput() {
         guard !checkedInput else { return }
         checkedInput = true
-        if !AXIsProcessTrusted() { Task { @MainActor in self.onInputBlocked?() } }
+        // `AXIsProcessTrusted()` stays true after the permission was taken away.
+        if !PortalCapture.mayTap() { Task { @MainActor in self.onInputBlocked?() } }
     }
 
     private func scheduleWatchdog() {
