@@ -44,8 +44,9 @@ dependency. Only its idea (try the protected resource) is used; no code is copie
 
 Permissions and settings outlive a rebuild, on purpose, so a first launch can't be tested.
 
-- `./run.sh one fresh` and `./run.sh fresh`: quit the Debug app, `tccutil reset All <id>`,
-  `defaults delete <id>`, start. Both halves are needed: with the settings kept, the app
+- `./clean-up.sh one` and `./clean-up.sh`: quit the Debug app, `tccutil reset All <id>`,
+  `defaults delete <id>`. Separate from `run.sh`: it neither builds nor starts. Both halves are needed: with the settings kept, the app
   says "lost" instead of "missing".
 - Measured on 27.4: `tccutil` refuses `LocalNetwork`, so that prompt may not come back.
+- `tccutil` also refuses an app that isn't built, so the script registers a stand-in for a moment.
 - Not doing: a reset button in the app.
