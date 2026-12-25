@@ -43,7 +43,7 @@ In transmitter mode the app SHALL play the transmitter's half of the sound that 
 
 #### Scenario: The transmitter is quit
 - **WHEN** the person quits the app, changes its mode or reopens it while a device has a picture
-- **THEN** the transmitter's half of s8 "disconnect" plays to its end, although the app is gone
+- **THEN** the transmitter's half of s8 "disconnect" plays to its end before the app is gone, which takes at most one second
 
 #### Scenario: A session is lost
 - **WHEN** a session that had a picture ends because the app stopped trying, the cable was pulled or the capture cannot start again
@@ -177,6 +177,10 @@ The audio files SHALL be rendered from one score that is kept in the repository.
 #### Scenario: Length and level
 - **WHEN** the files are compared with the score
 - **THEN** every half of every sound has a file with the length and the peak level of the score
+
+#### Scenario: Left and right
+- **WHEN** a sound plays on stereo speakers
+- **THEN** the note d comes from the left, a and g sharp from the middle, and e from the right
 
 #### Scenario: The wait between two Macs
 - **WHEN** the wait between the two Macs has to change

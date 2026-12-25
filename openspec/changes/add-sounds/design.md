@@ -24,11 +24,13 @@
 
 ## Decisions
 
-**1. Files rendered ahead, not sounds made in the app.** `tools/sounds/score.mjs` is the manual's score, and `tools/sounds/render.mjs` writes mono WAV files at 48 kHz into `One/Sounds/`. The files are committed, so a build needs no Node. The wait of 300 ms is silence at the start of the receiver's half and stays one number, `HANDOVER`.
+**1. Files rendered ahead, not sounds made in the app.** `tools/sounds/score.mjs` is the manual's score, and `tools/sounds/render.mjs` writes stereo WAV files at 48 kHz into `One/Sounds/`. The files are committed, so a build needs no Node. The wait of 300 ms is silence at the start of the receiver's half and stays one number, `HANDOVER`.
+Each note has a fixed `side` in the score, which the manual's demo does only for a whole Mac: d is left, a in the middle, e right. The level is measured before the notes are placed.
 *Alternative:* port the renderer to Swift. More code in the app, and the score would exist twice.
 
-**2. `AudioServicesPlaySystemSound` plays them.** By default it follows "play user interface sound effects", and a sound can finish after the app quits (both documented in its header). Whether disposing a sound stops it, how loud −14 to −26 dB is, and how long it takes are not documented, so group 1 tests them first.
-*Fallback, if a sound cannot be stopped or comes too late:* `AVAudioPlayer`, reading the macOS setting ourselves. Only the output behind the player changes, not the specs.
+**2. `AVAudioPlayer` plays them, at the normal volume.** The person compared four versions by ear on 2026-12-26 and chose stereo by note at the normal volume. The first version used `AudioServicesPlaySystemSound`. It follows the alert volume, and there the sounds were almost silent.
+The player can stop a sound, so a new one can replace it. In return the app does two things itself: it reads the macOS setting for interface sounds (`com.apple.sound.uiaudio.enabled` in the global domain, on when missing), and it stays until its last sound has ended (decision 7).
+*Measured with the first version:* macOS reported the end of a sound 20 to 40 ms after its length. The strongest sounds are about as loud as Apple's alert sounds.
 
 **3. Pure rules, one player.** `SoundCue` names the sounds. `TransmitterSounds` takes the devices, the reasons of ended sessions, the pressed device and whether the sheet is open. `ReceiverSounds` takes the receiver's state and the reason. Both return one cue or none. `SoundPlayer` owns the rules of time (one at a time, errors stay, s7 every 2 seconds) and gets its clock and its output from outside, so tests are silent and need no waiting.
 
@@ -54,7 +56,7 @@ The protocol version stays at 3. `PROTOCOL.md` calls new message types free.
 
 **6. Restart is remembered for 10 seconds on both Macs,** as long as the sender's own time to reconnect. A picture within that time is silent.
 
-**7. Quitting says goodbye too.** In transmitter mode `applicationShouldTerminate` now waits too, until the message is out or half a second has passed, so a dead connection never holds the app open. Every quit counts as `ended`, also a mode change and "reopen": the new copy of the app cannot know what the old one did, and s8 and then s3 tell what happens. The last sound has to outlive the app, which group 1 tests.
+**7. Quitting says goodbye too.** In transmitter mode `applicationShouldTerminate` now waits too, until the message is out or half a second has passed, so a dead connection never holds the app open. It also waits for the end of the last sound, at most one second in all. Every quit counts as `ended`, also a mode change and "reopen": the new copy of the app cannot know what the old one did, and s8 and then s3 tell what happens.
 
 **8. VoiceOver waits for the sound.** `Announcer` asks the player how long the current sound still runs and speaks after that, at most about one second later. With sounds off there is no wait.
 
@@ -64,7 +66,8 @@ The protocol version stays at 3. `PROTOCOL.md` calls new message types free.
 
 - [A wrong sound is worse than none] → every reason that is not known gives silence, and each row of the manual's table is a unit test.
 - [`MacSender.swift` is a busy file] → one function that sends the message, called from the existing stop. No other change there.
-- [System sounds follow the alert volume and the output chosen for sound effects] → checked by ear in group 1. If they are too quiet, the levels change in the score, all by the same amount.
+- [At the normal volume a sound can be loud while music plays loudly] → the levels stay near Apple's alert sounds, and one switch turns them off.
+- [Left and right are fixed, and a receiver may stand on the left] → accepted by the person. Following the real arrangement would need its own change.
 - [The wait of 300 ms was chosen on a Mac and an iPhone] → checked again on two Macs by cable and on wifi. It is one number.
 - [The test on two Macs adds and removes virtual displays, which can freeze macOS] → the person agrees first and saves their work, and it happens once, at the end.
 - [Quitting the app on an iPhone or iPad sounds like a lost connection: s5, then s9] → accepted, because the sheet shows the same. The sound follows the state.

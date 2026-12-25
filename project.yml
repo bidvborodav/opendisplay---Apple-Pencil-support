@@ -255,6 +255,7 @@ targets:
       - Mac/PhoneInfo.swift
       - Mac/PermissionPolicy.swift
       - Mac/SessionPhase.swift
+      - Mac/SessionEnd.swift
       - Mac/DesktopPolicy.swift
       - Mac/CaptureSourceCheck.swift
       - Mac/AndroidUSBFunction.swift
@@ -290,6 +291,10 @@ targets:
       - One/UI/Connect/ConnectRules.swift
       - One/UI/Picture/PictureRules.swift
       - One/UI/Permissions/PermissionRules.swift
+      - One/Sound/SoundCue.swift
+      - One/Sound/SoundPlayer.swift
+      - One/Sound/ReceiverSounds.swift
+      - One/Sound/TransmitterSounds.swift
       # Pure types of the one app. Optional: git keeps no empty folder.
       - path: One/Model
         optional: true

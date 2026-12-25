@@ -6,13 +6,13 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 - [x] 1.1 Add `tools/sounds/score.mjs` (the manual's score) and `tools/sounds/render.mjs`; verify that it writes 12 WAV files to `One/Sounds/` and that a second run changes no byte
 - [ ] 1.2 Add `One/Sounds` to the app as a folder in `project.yml`; verify with a unit test that every half has a file with the length and peak of the score, within 1 ms and 0.1 dB
-- [ ] 1.3 Listening test with the person: a small command line tool plays the files with `AudioServicesPlaySystemSound`; verify and note in `design.md` whether disposing stops a sound, whether the macOS setting silences it, whether it ends properly after the app quits, how long it takes, and whether the levels are right
+- [x] 1.3 Listening test with the person: a small command line tool plays the files; verify that the person chose how they are played, and that `design.md` has the choice
 
 ## 2. Rules
 
-- [ ] 2.1 Add `SoundCue` and `ReceiverSounds`; verify with unit tests for each receiver scenario in `specs/sounds/spec.md`, the unknown reason, an end before the first picture, and the restart within and after 10 seconds
-- [ ] 2.2 Add `TransmitterSounds`; verify with unit tests for each transmitter scenario, the way back after sleep and reconnecting, quiet states, a restart for a setting, a retry, a device that turns, an iPhone app that is quit, new devices with the sheet open and closed, and several devices at once
-- [ ] 2.3 Add `SoundPlayer` with a clock and an output from outside; verify with unit tests that a new sound replaces the old one, that s6 and s9 play to the end, that s7 waits 2 seconds, and that off means silent
+- [x] 2.1 Add `SoundCue` and `ReceiverSounds`; verify with unit tests for each receiver scenario in `specs/sounds/spec.md`, the unknown reason, an end before the first picture, and the restart within and after 10 seconds
+- [x] 2.2 Add `TransmitterSounds`; verify with unit tests for each transmitter scenario, the way back after sleep and reconnecting, quiet states, a restart for a setting, a retry, a device that turns, an iPhone app that is quit, new devices with the sheet open and closed, and several devices at once
+- [x] 2.3 Add `SoundPlayer` with a clock and an output from outside; verify with unit tests that a new sound replaces the old one, that s6 and s9 play to the end, that s7 waits 2 seconds, and that off means silent
 
 ## 3. Why a session ended
 
@@ -24,12 +24,12 @@ Tests come first in each task. No task before 6.2 connects a device.
 - [ ] 4.1 Add the type to `WireMessage` and document it in `PROTOCOL.md` (6.2, the state of the wire, the history); verify that the page of the documentation site builds
 - [ ] 4.2 Read it in `StreamReceiver` and pass it to `ReceiverFacts`; verify with unit tests for `ended`, `restart`, an unknown value, a missing field and no message
 - [ ] 4.3 Send it from `MacSender` before the connection closes; verify with a test over a local connection, without a display, that it arrives before the end, that a dead connection adds no wait, and that a redial, a move to another connection and a retry send nothing
-- [ ] 4.4 Say goodbye when OpenDisplay One quits, changes its mode or reopens as a transmitter, for at most half a second, and play s8; verify with unit tests for the limit and the sound
+- [ ] 4.4 Say goodbye when OpenDisplay One quits, changes its mode or reopens as a transmitter, for at most half a second, and play s8 to its end; verify with unit tests for the limits and the sound
 - [ ] 4.5 Build the sender, the Mac receiver, OpenDisplay One and the iOS app; verify that all four compile and that the unit tests pass
 
 ## 5. In the app
 
-- [ ] 5.1 Connect rules and player at the start of the app, beside `Announcer`; verify by a unit test that one change gives one sound with the window and the menu bar sheet both open
+- [ ] 5.1 Connect rules and player at the start of the app, beside `Announcer`, with `AVAudioPlayer` as the output; verify that a new sound stops the old one and that the macOS setting for interface sounds silences it, and verify by a unit test that one change gives one sound with the window and the menu bar sheet both open
 - [ ] 5.2 Let `Announcer` speak after the sound; verify with a unit test for the wait, and for no wait with sounds off
 - [ ] 5.3 Add `-silent YES` and start every UI test with it; verify with a unit test that it gives a silent output, and by reading the arguments of all launch helpers
 - [ ] 5.4 Add the row "sounds", "short tones when a connection changes.", under "show app in" on both app pages, with sizes from the design tokens; verify with renders in three themes beside the manual and a UI test that the switch keeps its choice

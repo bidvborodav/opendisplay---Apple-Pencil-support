@@ -35,6 +35,7 @@ enum WireMessage {
     static let sleeping = "sleeping"                // phone -> Mac: device locked, reconnect on wake
     static let closing = "closing"                  // phone -> Mac: app quit, end the session for good
     static let streamConfig = "streamConfig"        // Mac -> receiver: selected video operating point
+    static let ending = "ending"                    // Mac -> receiver: why the session closes now
     static let power = "power"                      // Mac -> receiver: shut down (PROTOCOL.md 6.6)
 
     // Input portal (PROTOCOL.md 6.8): the sender's mouse and keyboard on
@@ -49,6 +50,11 @@ enum WireMessage {
     static let portalKey = "portalKey"              // Mac -> receiver: key or modifier
     static let portalGesture = "portalGesture"      // Mac -> receiver: trackpad gesture
     static let portalCancel = "portalCancel"        // Mac -> receiver: sender took its input back
+}
+
+/// Why the sender closes a session on purpose (PROTOCOL.md 6.2). Without it the reason is unknown.
+enum SessionEnding: String {
+    case ended, restart
 }
 
 /// What a `power` message asks the receiver to do (PROTOCOL.md 6.6). The

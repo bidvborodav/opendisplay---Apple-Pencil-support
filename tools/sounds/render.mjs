@@ -9,14 +9,16 @@ const RATE = 48000;
 const HEADER = 44; // bytes before the samples in a plain WAV file
 const folder = new URL("../../One/Sounds/", import.meta.url);
 
-/** Mono, 16 bit. */
-function wav(samples) {
-  const size = samples.length * 2, b = Buffer.alloc(HEADER + size);
+const CHANNELS = 2;
+const FRAME = CHANNELS * 2; // bytes: 16 bit for each channel
+
+function wav(channels) {
+  const size = channels[0].length * FRAME, b = Buffer.alloc(HEADER + size);
   b.write("RIFF", 0); b.writeUInt32LE(HEADER - 8 + size, 4); b.write("WAVEfmt ", 8);
-  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * 2, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34);
+  b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(CHANNELS, 22);
+  b.writeUInt32LE(RATE, 24); b.writeUInt32LE(RATE * FRAME, 28); b.writeUInt16LE(FRAME, 32); b.writeUInt16LE(16, 34);
   b.write("data", 36); b.writeUInt32LE(size, 40);
-  samples.forEach((y, i) => b.writeInt16LE(Math.round(y * 32767), HEADER + i * 2));
+  channels.forEach((c, k) => c.forEach((y, i) => b.writeInt16LE(Math.round(y * 32767), HEADER + i * FRAME + k * 2)));
   return b;
 }
 
@@ -28,7 +30,7 @@ for (const [id, sound] of Object.entries({ ...SOUNDS, "cross-back": CROSS_BACK }
     if (!notes.length) continue;
     // The wait before a half stays in the file. The silence after it does not.
     const end = Math.max(...notes.map((n) => n.at + n.len));
-    files.set(`${id}-${half}.wav`, wav(part[half].subarray(0, Math.round((end / 1000) * RATE))));
+    files.set(`${id}-${half}.wav`, wav(part[half].map((c) => c.subarray(0, Math.round((end / 1000) * RATE)))));
   }
 }
 

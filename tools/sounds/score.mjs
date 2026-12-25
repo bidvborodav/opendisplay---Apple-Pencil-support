@@ -1,13 +1,15 @@
 // The score of OpenDisplay's sounds: every sound is a list of notes, and renderSound
-// turns the list into samples. It is the operating manual's `sounds.js`.
+// turns the list into samples. It is the operating manual's `sounds.js`, and here each note
+// also has a place between left and right.
 // After a change, run `node tools/sounds/render.mjs`.
 // Codes are permanent, like the state codes: add new ones at the end, never renumber.
 
+// side = its place from -1 (left) to 1 (right). A phrase to the receiver moves to the right.
 export const NOTES = {
-  D: { hz: 587.33, name: "d", means: "transmitter" },
-  A: { hz: 880, name: "a", means: "the link" },
-  E: { hz: 1318.51, name: "e", means: "receiver" },
-  X: { hz: 415.3, name: "g sharp", means: "fault" }, // outside the scale, for s6 and s9 only
+  D: { hz: 587.33, name: "d", side: -0.8, means: "transmitter" },
+  A: { hz: 880, name: "a", side: 0, means: "the link" },
+  E: { hz: 1318.51, name: "e", side: 0.8, means: "receiver" },
+  X: { hz: 415.3, name: "g sharp", side: 0, means: "fault" }, // outside the scale, for s6 and s9 only
 };
 export const STEP = 90; // ms between two notes on one device
 export const HANDOVER = 300; // ms at least before the other device answers. less sounds like one device, not two.
@@ -55,13 +57,18 @@ function addNote(out, x, rate) {
     out[i0 + i] += x.gain * y * Math.min(1, t / 0.002) * Math.min(1, left / 0.008);
   }
 }
-/* Returns { tx, rx }: one block of samples per mac, at the same level balance. */
+/* Returns { tx, rx }: left and right for each mac, at the same level balance. The level is the
+   peak of all notes in one channel, so the place of a note does not change how strong it is. */
 export function renderSound(sound, rate = 48000) {
-  const size = Math.ceil((lengthOf(sound) / 1000) * rate) + 1, part = { tx: new Float32Array(size), rx: new Float32Array(size) };
-  for (const x of sound.notes) addNote(part[x.on], x, rate);
-  let top = 0;
-  for (let i = 0; i < size; i++) top = Math.max(top, Math.abs(part.tx[i] + part.rx[i]));
+  const size = Math.ceil((lengthOf(sound) / 1000) * rate) + 1, block = () => new Float32Array(size);
+  const part = { tx: [block(), block()], rx: [block(), block()] }, all = block();
+  for (const x of sound.notes) {
+    const alone = block(), turn = ((NOTES[x.note].side + 1) * Math.PI) / 4, [left, right] = part[x.on];
+    addNote(alone, x, rate);
+    for (let i = 0; i < size; i++) { all[i] += alone[i]; left[i] += alone[i] * Math.cos(turn); right[i] += alone[i] * Math.sin(turn); }
+  }
+  const top = all.reduce((most, y) => Math.max(most, Math.abs(y)), 0);
   const g = Math.pow(10, sound.level / 20) / (top || 1);
-  for (let i = 0; i < size; i++) { part.tx[i] *= g; part.rx[i] *= g; }
+  for (const channel of [...part.tx, ...part.rx]) for (let i = 0; i < size; i++) channel[i] *= g;
   return part;
 }

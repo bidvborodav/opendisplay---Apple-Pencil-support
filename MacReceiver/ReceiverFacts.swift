@@ -16,6 +16,8 @@ struct ReceiverFacts: Equatable {
     var listenerFailed = false
     /// Lasts until the next session, so the reason stays readable after a drop.
     var outdated: Outdated?
+    /// Why the sender closed the session. Nil when it did not say, and from the next session on.
+    var ending: SessionEnding?
     /// Encoded pixels.
     var pictureWidth = 0
     var pictureHeight = 0
