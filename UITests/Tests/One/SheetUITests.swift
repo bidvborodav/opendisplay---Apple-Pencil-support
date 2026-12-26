@@ -31,8 +31,8 @@ final class SheetUITests: XCTestCase {
         let tab = window.buttons["4 app"], quit = window.buttons["quit"]
         XCTAssertTrue(tab.appears(within: 3))
         XCTAssertGreaterThan(quit.frame.minY, tab.frame.maxY)
-        // Three places, six macs, disconnect all, logs, updates, quit. Then the tabs.
-        for _ in 0..<13 { app.typeKey(.tab, modifierFlags: []) }
+        // Three places, the sounds switch, six macs, disconnect all, logs, updates, quit. Then the tabs.
+        for _ in 0..<14 { app.typeKey(.tab, modifierFlags: []) }
         XCTAssertLessThan(quit.frame.maxY, tab.frame.minY, "the page follows the focus")
         shot(app, "tabs, focus")
         app.typeKey(.space, modifierFlags: [])
