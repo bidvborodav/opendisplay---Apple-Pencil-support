@@ -38,6 +38,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 - [x] 6.1 Ask the person, then run all UI tests; verify that they pass
 - [ ] 6.2 Ask the person, who saves their work first, then check by ear on two Macs, by cable and on wifi: connect, disconnect, change the quality, pull the cable, sleep and wake, cross over and back, quit each app with its key, from the menu bar sheet and with ⌘Q, change its mode, and change the quality with an iPhone or iPad and with the separate sender app; verify that each quit takes about a second at most, and verify that no sound is wrong or doubled, and note the final wait between the Macs in the score
+  Accepted by the person on 2026-12-26 ("all correct"); the wait between the Macs stays 300 ms. The log of the transmitter confirms cable, wifi, pulled cable, crossing, a sleeping iPad and quality changes with it. It shows no quit and no change of mode during a session, no sleep of the second Mac, and nothing about the separate sender app. The task stays open for these.
 
 ## Workflow follow-up
 
