@@ -770,6 +770,10 @@ final class SenderController: ObservableObject {
             }
             self.end(session, .closed)
         }
+        sender.onDialTimedOut = { [weak self, weak session] in
+            guard let self, let session else { return }
+            self.recheckService(of: session)
+        }
         sender.onAppNotOpened = { [weak self, weak session] in
             // Keep the row, so that it can say what to do there. Nothing
             // dials it again until it is retried or replugged.
@@ -839,6 +843,13 @@ final class SenderController: ObservableObject {
         session.sender.stop(saying: why.ending)
         sessions.removeAll { $0.id == session.id }
         onEnded?(session, why)
+        guard why == .closed || why == .gone else { return }
+        // Not at once: a computer that shuts down still answers for a moment.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.recheckService(of: session) }
+    }
+
+    private func recheckService(of session: DeviceSession) {
+        if let service = wifiService(for: session) { StaleService.recheck(service) }
     }
 
     /// Tells every receiver that the app quits.

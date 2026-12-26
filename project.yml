@@ -256,6 +256,7 @@ targets:
       - Mac/PermissionPolicy.swift
       - Mac/SessionPhase.swift
       - Mac/SessionEnd.swift
+      - Mac/StaleService.swift
       - Mac/DesktopPolicy.swift
       - Mac/CaptureSourceCheck.swift
       - Mac/AndroidUSBFunction.swift

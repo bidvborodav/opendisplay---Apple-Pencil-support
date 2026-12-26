@@ -61,6 +61,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     // Fired when the receiver announces the app is quitting: deliberate,
     // so the controller ends the session without arming a reconnect.
     @MainActor var onPeerClosed: (() -> Void)?
+    // Fired when a dial got no answer at all within its deadline.
+    @MainActor var onDialTimedOut: (() -> Void)?
     // Fired when an Android device never opened the receiver app: it needs
     // a hand there, so the sender stops dialing.
     @MainActor var onAppNotOpened: (() -> Void)?
@@ -1670,10 +1672,11 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// keeps it). Only meaningful once the connection is already down —
     /// a live connection outranks a flapping mDNS cache. Together they
     /// prove a WiFi receiver quit, where dials just stall instead of
-    /// being refused.
+    /// being refused. A first dial has nowhere to go without it either, unless
+    /// the device sleeps: then this session waits for it.
     func peerServiceWithdrawn() {
         queue.async { [weak self] in
-            guard let self, !self.stopped, self.everConnected,
+            guard let self, !self.stopped, self.everConnected || !self.awaitingWake,
                   !self.connectionReady, !self.outlivesQuit else { return }
             self.reportGone("service withdrawn and connection down — receiver app is gone, ending session")
         }
@@ -2174,6 +2177,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             guard let self, generation == self.dialGeneration, !self.stopped,
                   self.connection === conn, conn.state != .ready else { return }
             Log.info("dial timed out in \(conn.state) — redialing")
+            Task { @MainActor in self.onDialTimedOut?() }
             self.scheduleReconnect()
         }
         conn.stateUpdateHandler = { [weak self] state in
