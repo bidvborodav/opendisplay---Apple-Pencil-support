@@ -18,8 +18,6 @@ APP="$OUT/signed/OpenDisplay One.app"
 ZIP="$OUT/signed/OpenDisplay One.zip"
 WAIT_MINUTES=30
 CHECK_EVERY=20 # seconds
-# Answers that waiting won't change: never uploaded, upload refused, app rejected.
-FINAL_ANSWER="hasn't been uploaded|does not exist|agreement|[Ii]nvalid|[Rr]ejected"
 
 usage() { sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' "$SCRIPT"; }
 die() { echo "error: $*" >&2; exit 1; }
@@ -59,11 +57,11 @@ collect() {
   local log="$OUT/collect.log" end=$(( SECONDS + WAIT_MINUTES * 60 ))
   rm -rf "$OUT/collected"
   until xcodebuild -exportNotarizedApp -archivePath "$ARCHIVE" -exportPath "$OUT/collected" > "$log" 2>&1; do
-    if grep 'error:' "$log" | grep -qE "$FINAL_ANSWER"; then
-      grep 'error:' "$log" >&2
+    if ! grep -q 'is processing' "$log"; then
+      grep 'error:' "$log" >&2 || true
       die "Nothing to collect. Run ./sign.sh --notarize again."
     fi
-    (( SECONDS < end )) || { grep 'error:' "$log" >&2 || true; die "No app from Apple yet. Try ./sign.sh --resume later."; }
+    (( SECONDS < end )) || die "Apple is still checking. Try ./sign.sh --resume later."
     sleep $CHECK_EVERY
   done
   rm -rf "$OUT/signed"
