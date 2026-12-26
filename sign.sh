@@ -57,8 +57,8 @@ distribute() {
 collect() {
   [[ -d "$ARCHIVE" ]] || die "Nothing to collect. Run ./sign.sh --notarize first."
   local log="$OUT/collect.log" end=$(( SECONDS + WAIT_MINUTES * 60 ))
-  rm -rf "$OUT/signed"
-  until xcodebuild -exportNotarizedApp -archivePath "$ARCHIVE" -exportPath "$OUT/signed" > "$log" 2>&1; do
+  rm -rf "$OUT/collected"
+  until xcodebuild -exportNotarizedApp -archivePath "$ARCHIVE" -exportPath "$OUT/collected" > "$log" 2>&1; do
     if grep 'error:' "$log" | grep -qE "$FINAL_ANSWER"; then
       grep 'error:' "$log" >&2
       die "Nothing to collect. Run ./sign.sh --notarize again."
@@ -66,6 +66,8 @@ collect() {
     (( SECONDS < end )) || { grep 'error:' "$log" >&2 || true; die "No app from Apple yet. Try ./sign.sh --resume later."; }
     sleep $CHECK_EVERY
   done
+  rm -rf "$OUT/signed"
+  mv "$OUT/collected" "$OUT/signed"
   ditto -c -k --keepParent "$APP" "$ZIP"
 }
 
