@@ -296,6 +296,10 @@ targets:
       - One/Sound/SoundPlayer.swift
       - One/Sound/ReceiverSounds.swift
       - One/Sound/TransmitterSounds.swift
+      # In the bundle: the test runner may not read the repository.
+      - path: One/Sounds
+        type: folder
+        buildPhase: resources
       # Pure types of the one app. Optional: git keeps no empty folder.
       - path: One/Model
         optional: true

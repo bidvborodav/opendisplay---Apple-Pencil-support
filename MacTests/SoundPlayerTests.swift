@@ -74,13 +74,12 @@ final class SoundPlayerTests: XCTestCase {
 
     /// What each mac can play has a file.
     func testEverySoundHasItsFile() {
-        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("One/Sounds")
+        let bundle = Bundle(for: SoundPlayerTests.self)
         let transmitter = SoundCue.allCases.filter { $0 != .cross }.map { $0.file(for: .transmitter) }
         let receiver = [SoundCue.live, .disconnect, .cross, .failed].map { $0.file(for: .receiver) }
         XCTAssertEqual(receiver, ["live-rx", "disconnect-rx", "cross-rx", "failed-tx"])
         for file in transmitter + receiver {
-            XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent(file + ".wav").path), file)
+            XCTAssertNotNil(bundle.url(forResource: file, withExtension: "wav", subdirectory: "Sounds"), file)
         }
     }
 }

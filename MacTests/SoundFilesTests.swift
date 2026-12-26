@@ -27,8 +27,7 @@ final class SoundFilesTests: XCTestCase {
         Half(file: "disconnect-tx", length: 910, level: -16, from: .left, to: .left),
         Half(file: "lost-tx", length: 600, level: -14, from: .middle, to: .middle),
     ]
-    private let folder = URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("One/Sounds")
+    private let folder = Bundle(for: SoundFilesTests.self).resourceURL!.appendingPathComponent("Sounds")
 
     func testEveryHalfHasItsLengthLevelAndPlaces() throws {
         for half in score {
