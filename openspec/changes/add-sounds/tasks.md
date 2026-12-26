@@ -36,7 +36,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 ## 6. Both Macs
 
-- [ ] 6.1 Ask the person, then run all UI tests; verify that they pass
+- [x] 6.1 Ask the person, then run all UI tests; verify that they pass
 - [ ] 6.2 Ask the person, who saves their work first, then check by ear on two Macs, by cable and on wifi: connect, disconnect, change the quality, pull the cable, sleep and wake, cross over and back, quit each app with its key, from the menu bar sheet and with ⌘Q, change its mode, and change the quality with an iPhone or iPad and with the separate sender app; verify that each quit takes about a second at most, and verify that no sound is wrong or doubled, and note the final wait between the Macs in the score
 
 ## Workflow follow-up
