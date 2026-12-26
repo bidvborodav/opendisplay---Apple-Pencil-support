@@ -8,12 +8,12 @@ No task before 3.2 creates a touch screen. A failed gate ends the spike with a r
 - [x] 1.2 Add the report descriptor and the packing of contacts; verify with `--selftest`, which needs no device: report sizes, ids in empty slots, a lift that keeps its position, limits of x and y
 - [x] 1.3 Add the virtual display, the test window with a button and gesture recognizers, and the log file; verify with `--control`, which makes no touch screen: the window is on the virtual display, checks 2 and 3 report fail, and the display is gone after the end
 - [x] 1.4 Add the touch screen with the order, the UUID check, the teardown and the watchdog from `design.md`; verify that it builds and that `--selftest` refuses a malformed UUID
-- [ ] 1.5 Describe the options and the risk in `tools/touch-spike/README.md`; verify that each command runs as written
+- [x] 1.5 Describe the options and the risk in `tools/touch-spike/README.md`; verify that each command runs as written
 
 ## 2. Gate: signature
 
-- [ ] 2.1 Create the App ID, the capability and the profile; verify that `codesign -d --entitlements -` and the embedded profile both show `com.apple.developer.hid.virtual.device`, and that the app opens
-- [ ] 2.2 Commit and push
+- [x] 2.1 Create the App ID, the capability and the profile; verify that `codesign -d --entitlements -` and the embedded profile both show `com.apple.developer.hid.virtual.device`, and that the app opens
+- [x] 2.2 Commit and push
 
 ## 3. Runs, with the person
 

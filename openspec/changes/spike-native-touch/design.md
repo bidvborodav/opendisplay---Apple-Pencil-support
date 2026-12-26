@@ -17,6 +17,8 @@
 
 **1. A signed app with its own small XcodeGen project.** A restricted entitlement needs an embedded profile, so a command line tool built with `swiftc`, as in `tools/transport`, would not start. A target in the root `project.yml` would make every build of the project need the paid team. The team ID is passed at build time and never committed.
 
+Measured on 2026-12-26: Xcode 27.0 (27A5209h) downloads a profile with the entitlement and then refuses to build with it, because it looks for the capability that Apple approves. `build.sh` therefore lets Xcode fetch the profile only, and signs with `codesign`, as Vibepollo does. macOS 27.4 opens the result.
+
 **2. The app makes its own display,** with the private `CGVirtualDisplay` header from `Mac/`, and its own product ID and serial, so that macOS does not mix it up with a saved OpenDisplay arrangement. `--display <id>` points the same test at an existing display, to look at check 4 in a real OpenDisplay stream.
 
 **3. `displayUUID` is checked before use.** It comes from `CGDisplayCreateUUIDFromDisplayID`, must parse as a UUID, and is passed as a string. A wrong type crashes WindowServer.

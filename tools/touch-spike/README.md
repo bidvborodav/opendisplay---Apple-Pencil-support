@@ -11,7 +11,7 @@ tools/touch-spike/build.sh --unsigned   # enough for --selftest and --control
 tools/touch-spike/build.sh              # signed, for everything else
 ```
 
-The signed build needs a paid team in Xcode. It creates an App ID and a development profile in that account and adds this Mac to its devices. If the profile lacks the capability, turn on "HID Virtual Device (development)" for the App ID under Certificates, Identifiers & Profiles, then build again. The last line printed is the path of the app.
+The signed build needs a paid team in Xcode. It creates an App ID and a development profile in that account and adds this Mac to its devices. If the profile lacks the capability, turn on "HID Virtual Device (development)" for the App ID under Certificates, Identifiers & Profiles, then build again. Xcode only fetches the profile; the script signs with `codesign`, because Xcode 27.0 refuses the development capability. The last line printed is the path of the app.
 
 ## Run
 
