@@ -29,7 +29,7 @@ Tests come first in each task. No task before 6.2 connects a device.
 
 ## 5. In the app
 
-- [ ] 5.1 Connect rules and player at the start of the app, beside `Announcer`, with `AVAudioPlayer` as the output; verify that a new sound stops the old one and that the macOS setting for interface sounds silences it, and verify by a unit test that one change gives one sound with the window and the menu bar sheet both open
+- [x] 5.1 Connect rules and player at the start of the app, beside `Announcer`, with `AVAudioPlayer` as the output; verify that a new sound stops the old one and that the macOS setting for interface sounds silences it, and verify by a unit test that one change gives one sound with the window and the menu bar sheet both open
 - [x] 5.2 Let `Announcer` speak after the sound; verify with a unit test for the wait, and for no wait with sounds off
 - [x] 5.3 Make the UI test build silent by its bundle ID; verify with unit tests for the bundle IDs and for the silent output
 - [x] 5.4 Add the row "sounds", "short tones when a connection changes.", under "show app in" on both app pages, with sizes from the design tokens; verify with renders in three themes beside the manual and a UI test that the switch keeps its choice

@@ -30,6 +30,7 @@ Each note has a fixed `side` in the score, which the manual's demo does only for
 
 **2. `AVAudioPlayer` plays them, at the normal volume.** The person compared four versions by ear on 2026-12-26 and chose stereo by note at the normal volume. The first version used `AudioServicesPlaySystemSound`. It follows the alert volume, and there the sounds were almost silent.
 The player can stop a sound, so a new one can replace it. In return the app does two things itself: it reads the macOS setting for interface sounds (`com.apple.sound.uiaudio.enabled` in the global domain, on when missing), and it stays until its last sound has ended (decision 7).
+macOS writes that key only once the switch has been changed. *Checked on 2026-12-26:* with the switch off a connection was silent, and with it on again the running app played "disconnect".
 *Measured with the first version:* macOS reported the end of a sound 20 to 40 ms after its length. The strongest sounds are about as loud as Apple's alert sounds.
 
 **3. Pure rules, one player.** `SoundCue` names the sounds. `TransmitterSounds` takes the devices, the reasons of ended sessions, the pressed device and whether the sheet is open. `ReceiverSounds` takes the receiver's state and the reason. Both return one cue or none. `SoundPlayer` owns the rules of time (one at a time, errors stay, s7 every 2 seconds) and gets its clock and its output from outside, so tests are silent and need no waiting.
