@@ -46,6 +46,9 @@ requirement; changing either creates stale or duplicate permission entries.
 - To test a first launch, run `./clean-up.sh one` (or `./clean-up.sh` for the
   sender), then start the app. It clears the Debug app's permissions and settings,
   built or not; the Local Network answer stays, macOS has no reset for it.
+- For a copy of OpenDisplay One that opens on another Mac, run
+  `./sign.sh --notarize` (`--help` lists the options). It signs a Release build
+  with the paid team in Xcode and leaves the Debug app alone.
 
 The Intel receiver test host is available as `ssh imac`. Deploy the x86_64
 Debug receiver to `~/Applications/OpenDisplay Receiver Dev.app`; do not replace
