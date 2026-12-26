@@ -4,10 +4,10 @@ No task before 3.2 creates a touch screen. A failed gate ends the spike with a r
 
 ## 1. Test app
 
-- [ ] 1.1 Add `tools/touch-spike/project.yml`, `Info.plist` settings, entitlements and `build.sh`, which finds the paid team as `sign.sh` does; verify that no team ID is in `git grep`, and that the root project is unchanged
-- [ ] 1.2 Add the report descriptor and the packing of contacts; verify with `--selftest`, which needs no device: report sizes, ids in empty slots, a lift that keeps its position, limits of x and y
-- [ ] 1.3 Add the virtual display, the test window with a button and gesture recognizers, and the log file; verify with `--control`, which makes no touch screen: the window is on the virtual display, checks 2 and 3 report fail, and the display is gone after the end
-- [ ] 1.4 Add the touch screen with the order, the UUID check, the teardown and the watchdog from `design.md`; verify that it builds and that `--selftest` refuses a malformed UUID
+- [x] 1.1 Add `tools/touch-spike/project.yml`, `Info.plist` settings, entitlements and `build.sh`, which finds the paid team as `sign.sh` does; verify that no team ID is in `git grep`, and that the root project is unchanged
+- [x] 1.2 Add the report descriptor and the packing of contacts; verify with `--selftest`, which needs no device: report sizes, ids in empty slots, a lift that keeps its position, limits of x and y
+- [x] 1.3 Add the virtual display, the test window with a button and gesture recognizers, and the log file; verify with `--control`, which makes no touch screen: the window is on the virtual display, checks 2 and 3 report fail, and the display is gone after the end
+- [x] 1.4 Add the touch screen with the order, the UUID check, the teardown and the watchdog from `design.md`; verify that it builds and that `--selftest` refuses a malformed UUID
 - [ ] 1.5 Describe the options and the risk in `tools/touch-spike/README.md`; verify that each command runs as written
 
 ## 2. Gate: signature
