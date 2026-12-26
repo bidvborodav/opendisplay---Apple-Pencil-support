@@ -1,0 +1,30 @@
+  0.000  --run, macOS Version 27.4 (Build 26D5036g)
+  0.006  permission: true
+  1.659  display 42, (-1280.0, 182.0, 1280.0, 800.0), UUID 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD
+  2.257  window on the display: true
+  4.340  creating the touch screen
+  4.413  macOS: 2026-12-26 13:46:25.405 Df WindowServer[23670:52a74b] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006A701) service:<BKIOHIDService: 0x76314f8000; senderID: 0x10006A701; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD; serviceStatus: matched>
+  4.421  check 1: PASS
+  4.427  macOS: 2026-12-26 13:46:25.412 Df WindowServer[23670:52a74b] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006A701) service:<BKIOHIDService: 0x76314fa120; senderID: 0x10006A701; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD; serviceStatus: matched>
+  5.507  recognizer: touch began, direct, event type 37, at (370.0, 280.0)
+  5.566  recognizer: touch ended, direct, event type 37, at (370.0, 280.0)
+  6.279  check 2: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 0)
+  6.373  button pressed, current event type 37
+  7.083  check 3: PASS (direct touches 0, other touches 0, mouse downs 0, button presses 1, pinch changes 0; pointer (855.796875, 845.703125) → (855.796875, 845.703125))
+  7.109  recognizer: touch began, direct, event type 37, at (330.0, 280.0)
+  7.109  recognizer: touch began, direct, event type 37, at (410.0, 280.0)
+  7.133  pinch: state 1, magnification 0.09090909090909083
+  7.654  pinch: state 3, magnification 2.6363636363636362
+  8.178  pinch: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 30)
+  8.179  close button before: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+  8.293  hold: test window
+  8.505  event type 29 at (0.0, 680.0)
+ 11.478  close button held: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 12.659  close button after: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 14.404  TextEdit close button before: (-1072.0, 158.0, 16.0, 16.0)
+ 14.404  hold: TextEdit
+ 17.441  TextEdit close button held: (-1072.0, 158.0, 16.0, 16.0)
+ 18.624  touch screen closed
+ 18.630  macOS: 2026-12-26 13:46:39.618 Df WindowServer[23670:5b470a] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006A701) builtIn:0
+ 18.637  macOS: 2026-12-26 13:46:39.618 Df WindowServer[23670:5b3f96] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006A701) builtIn:0
+ 20.657  finished

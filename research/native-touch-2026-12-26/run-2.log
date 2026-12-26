@@ -1,0 +1,116 @@
+  0.000  --run, macOS Version 27.4 (Build 26D5036g)
+  0.008  permission: true, Screen Recording: true
+  1.651  display 43, (-1280.0, 182.0, 1280.0, 800.0), UUID 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD
+  2.233  window on the display: true
+  4.250  creating the touch screen
+  4.318  macOS: 2026-12-26 13:47:34.198 Df WindowServer[23670:52a74b] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006A792) service:<BKIOHIDService: 0x76314fbd40; senderID: 0x10006A792; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD; serviceStatus: matched>
+  4.324  macOS: 2026-12-26 13:47:34.207 Df WindowServer[23670:52a74b] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006A792) service:<BKIOHIDService: 0x76314f83c0; senderID: 0x10006A792; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD; serviceStatus: matched>
+  4.331  check 1: PASS
+  5.366  recognizer: touch began, direct, event type 37, at (370.0, 280.0)
+  5.436  recognizer: touch ended, direct, event type 37, at (370.0, 280.0)
+  6.150  check 2: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 0)
+  6.244  button pressed, current event type 37
+  6.949  check 3: PASS (direct touches 0, other touches 0, mouse downs 0, button presses 1, pinch changes 0; pointer (859.5390625, 792.3671875) → (859.5390625, 792.3671875))
+  6.961  recognizer: touch began, direct, event type 37, at (410.0, 280.0)
+  6.961  recognizer: touch began, direct, event type 37, at (330.0, 280.0)
+  6.999  pinch: state 1, magnification 0.09090909090909083
+  7.532  pinch: state 3, magnification 2.6363636363636362
+  8.032  pinch: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 30)
+  8.032  close button before: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+  8.035  before: window 6390 of OpenDisplay Touch Spike, level 0, (193.0, 60.0, 1087.0, 680.0)
+  8.037  before: own window 6390 NSWindow (-1087.0, 242.0, 1087.0, 680.0)
+  8.037  before: view NSButton, in window (60.0, 310.0, 200.0, 60.0), hidden false, alpha 1.0
+  8.037  before: view NSTitlebarContainerView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  8.037  before: view NSTitlebarBackgroundView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  8.038  before: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+  8.038  before: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+  8.038  before: view NSTitlebarView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  8.038  before: view _NSThemeCloseWidget, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.038  before: view _NSCoreHostingView<ThemeWidgetView>, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.038  before: view _NSThemeZoomWidget, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.038  before: view _NSCoreHostingView<ThemeWidgetView>, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.039  before: view _NSThemeWidget, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.039  before: view _NSCoreHostingView<ThemeWidgetView>, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  8.039  before: view _NSTitlebarDecorationView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  8.146  hold: test window
+  8.357  event type 29 at (0.0, 680.0)
+  9.739  held: window 6392 of OpenDisplay Touch Spike, level 0, (91.0, -20.0, 282.0, 192.0)
+  9.739  held: window 6390 of OpenDisplay Touch Spike, level 0, (193.0, 60.0, 1087.0, 680.0)
+  9.740  held: own window 6390 NSWindow (-1087.0, 242.0, 1087.0, 680.0)
+  9.740  held: view NSButton, in window (60.0, 310.0, 200.0, 60.0), hidden false, alpha 1.0
+  9.740  held: view NSTitlebarContainerView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  9.740  held: view NSTitlebarBackgroundView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  9.741  held: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+  9.741  held: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+  9.741  held: view NSTitlebarView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  9.741  held: view _NSThemeCloseWidget, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.741  held: view _NSCoreHostingView<ThemeWidgetView>, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.741  held: view _NSThemeZoomWidget, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.741  held: view _NSCoreHostingView<ThemeWidgetView>, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.741  held: view _NSThemeWidget, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.741  held: view _NSCoreHostingView<ThemeWidgetView>, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+  9.742  held: view _NSTitlebarDecorationView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+  9.845  held: own window 6392 NSStopLightControlWindow (-1189.0, 810.0, 282.0, 192.0)
+  9.845  held: view _NSThemeCloseWidget, in window (105.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+  9.845  held: view _NSCoreHostingView<ThemeWidgetView>, in window (105.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+  9.845  held: view _NSThemeWidget, in window (139.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+  9.846  held: view _NSCoreHostingView<ThemeWidgetView>, in window (139.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+  9.846  held: view _NSThemeZoomWidget, in window (173.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+  9.846  held: view _NSCoreHostingView<ThemeWidgetView>, in window (173.0, 83.0, 26.0, 26.0), hidden false, alpha 1.0
+ 11.389  close button held: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 12.470  close button after: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 12.473  after: window 6390 of OpenDisplay Touch Spike, level 0, (193.0, 60.0, 1087.0, 680.0)
+ 12.475  after: own window 6390 NSWindow (-1087.0, 242.0, 1087.0, 680.0)
+ 12.475  after: view NSButton, in window (60.0, 310.0, 200.0, 60.0), hidden false, alpha 1.0
+ 12.475  after: view NSTitlebarContainerView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 12.475  after: view NSTitlebarBackgroundView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 12.475  after: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 12.475  after: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 12.475  after: view NSTitlebarView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 12.476  after: view _NSThemeCloseWidget, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSCoreHostingView<ThemeWidgetView>, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSThemeZoomWidget, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSCoreHostingView<ThemeWidgetView>, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSThemeWidget, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSCoreHostingView<ThemeWidgetView>, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 12.476  after: view _NSTitlebarDecorationView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 13.859  TextEdit close button before: (-1072.0, 158.0, 16.0, 16.0)
+ 13.864  TextEdit before: window 6403 of TextEdit, level 0, (200.0, 150.0, 656.0, 422.0)
+ 13.864  TextEdit before: window 6390 of OpenDisplay Touch Spike, level 0, (15.0, 343.0, 109.0, 114.0)
+ 13.866  TextEdit before: own window 6390 NSWindow (-1087.0, 242.0, 1087.0, 680.0)
+ 13.867  TextEdit before: view NSButton, in window (60.0, 310.0, 200.0, 60.0), hidden false, alpha 1.0
+ 13.867  TextEdit before: view NSTitlebarContainerView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 13.867  TextEdit before: view NSTitlebarBackgroundView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 13.867  TextEdit before: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 13.868  TextEdit before: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 13.868  TextEdit before: view NSTitlebarView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 13.868  TextEdit before: view _NSThemeCloseWidget, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.868  TextEdit before: view _NSCoreHostingView<ThemeWidgetView>, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.868  TextEdit before: view _NSThemeZoomWidget, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.869  TextEdit before: view _NSCoreHostingView<ThemeWidgetView>, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.869  TextEdit before: view _NSThemeWidget, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.869  TextEdit before: view _NSCoreHostingView<ThemeWidgetView>, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 13.869  TextEdit before: view _NSTitlebarDecorationView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 13.974  hold: TextEdit
+ 15.493  TextEdit held: window 6406 of TextEdit, level 0, (98.0, 70.0, 282.0, 192.0)
+ 15.494  TextEdit held: window 6403 of TextEdit, level 0, (200.0, 150.0, 656.0, 422.0)
+ 15.495  TextEdit held: window 6390 of OpenDisplay Touch Spike, level 0, (15.0, 343.0, 109.0, 114.0)
+ 15.496  TextEdit held: own window 6390 NSWindow (-1087.0, 242.0, 1087.0, 680.0)
+ 15.497  TextEdit held: view NSButton, in window (60.0, 310.0, 200.0, 60.0), hidden false, alpha 1.0
+ 15.497  TextEdit held: view NSTitlebarContainerView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 15.497  TextEdit held: view NSTitlebarBackgroundView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 15.498  TextEdit held: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 15.499  TextEdit held: view PortalView, in window (0.0, 648.0, 0.0, 0.0), hidden false, alpha 1.0
+ 15.499  TextEdit held: view NSTitlebarView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 15.499  TextEdit held: view _NSThemeCloseWidget, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.499  TextEdit held: view _NSCoreHostingView<ThemeWidgetView>, in window (9.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.499  TextEdit held: view _NSThemeZoomWidget, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.500  TextEdit held: view _NSCoreHostingView<ThemeWidgetView>, in window (55.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.500  TextEdit held: view _NSThemeWidget, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.500  TextEdit held: view _NSCoreHostingView<ThemeWidgetView>, in window (32.0, 657.0, 14.0, 14.0), hidden false, alpha 1.0
+ 15.500  TextEdit held: view _NSTitlebarDecorationView, in window (0.0, 648.0, 1087.0, 32.0), hidden false, alpha 1.0
+ 17.170  TextEdit close button held: (-1072.0, 158.0, 16.0, 16.0)
+ 18.375  touch screen closed
+ 18.376  macOS: 2026-12-26 13:47:48.243 Df WindowServer[23670:5b56db] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006A792) builtIn:0
+ 18.380  macOS: 2026-12-26 13:47:48.243 Df WindowServer[23670:5b56d9] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006A792) builtIn:0
+ 20.408  finished

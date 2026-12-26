@@ -96,17 +96,74 @@ final class TestWindow: NSObject {
     var padCenter: NSPoint { center(pad) }
     var closeCenter: NSPoint { center(window.standardWindowButton(.closeButton)!) }
 
+    var closeSize: CGSize { window.standardWindowButton(.closeButton)!.frame.size }
+
     func logCloseButton(_ moment: String) {
         guard let close = window.standardWindowButton(.closeButton) else { return }
         SpikeLog.write("close button \(moment): frame \(close.frame), "
             + "drawn \(close.layer?.presentation()?.frame.debugDescription ?? "no layer")")
     }
+}
 
-    func picture(_ name: String) {
-        guard let frame = window.contentView?.superview,
-              let bitmap = frame.bitmapImageRepForCachingDisplay(in: frame.bounds) else { return }
-        frame.cacheDisplay(in: frame.bounds, to: bitmap)
-        try? bitmap.representation(using: .png, properties: [:])?
-            .write(to: SpikeLog.folder.appendingPathComponent("\(name).png"))
+/// What is on the display besides the views we made: macOS may draw enlarged
+/// controls in a window or a layer of its own.
+@MainActor
+enum Survey {
+    static func log(_ moment: String, display: CGDirectDisplayID) {
+        let bounds = CGDisplayBounds(display)
+        let list = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        for info in list {
+            guard let dictionary = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: dictionary), rect.intersects(bounds) else { continue }
+            SpikeLog.write("\(moment): window \(info[kCGWindowNumber as String] ?? 0) of "
+                + "\(info[kCGWindowOwnerName as String] ?? "?"), level \(info[kCGWindowLayer as String] ?? 0), "
+                + "\(rect.offsetBy(dx: -bounds.minX, dy: -bounds.minY))")
+        }
+        for window in NSApp.windows where window.isVisible {
+            guard let root = window.contentView?.superview else { continue }
+            SpikeLog.write("\(moment): own window \(window.windowNumber) \(type(of: window)) \(window.frame)")
+            views(root, moment)
+            if let layer = root.layer { layers(layer, moment) }
+            picture(root, "\(moment)-\(window.windowNumber)")
+        }
+    }
+
+    private static func url(_ name: String) -> URL {
+        SpikeLog.folder.appendingPathComponent("\(SpikeLog.stamp)-\(name.replacingOccurrences(of: " ", with: "-")).png")
+    }
+
+    /// The close button that macOS draws in its own window under a held finger.
+    static var enlargedCloseButton: CGSize? {
+        func find(_ view: NSView) -> NSView? {
+            String(describing: type(of: view)) == "_NSThemeCloseWidget" ? view
+                : view.subviews.lazy.compactMap(find).first
+        }
+        return NSApp.windows.first { String(describing: type(of: $0)) == "NSStopLightControlWindow" && $0.isVisible }?
+            .contentView?.superview.flatMap(find)?.frame.size
+    }
+
+    private static func views(_ view: NSView, _ moment: String) {
+        let name = String(describing: type(of: view))
+        if view is NSButton || ["Widget", "Touch", "Portal", "Titlebar"].contains(where: name.contains) {
+            SpikeLog.write("\(moment): view \(name), in window \(view.convert(view.bounds, to: nil)), "
+                + "hidden \(view.isHidden), alpha \(view.alphaValue)")
+        }
+        view.subviews.forEach { views($0, moment) }
+    }
+
+    private static func layers(_ layer: CALayer, _ moment: String) {
+        let shown = layer.presentation() ?? layer
+        let name = String(describing: type(of: layer))
+        if name.contains("Portal") || !CATransform3DIsIdentity(shown.transform) || shown.opacity < 1 {
+            SpikeLog.write("\(moment): layer \(name) \(layer.name ?? ""), \(shown.frame), "
+                + "scale \(shown.transform.m11), opacity \(shown.opacity)")
+        }
+        layer.sublayers?.forEach { layers($0, moment) }
+    }
+
+    private static func picture(_ view: NSView, _ name: String) {
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        try? bitmap.representation(using: .png, properties: [:])?.write(to: url(name))
     }
 }

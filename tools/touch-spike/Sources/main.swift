@@ -88,14 +88,19 @@ struct Spike {
         SpikeLog.write("pinch: \(Seen.pinches > 0 ? "PASS" : "FAIL") (\(Seen.summary))")
 
         test.logCloseButton("before")
-        test.picture("before")
+        Survey.log("before", display: display.id)
         SpikeLog.write("hold: test window")
         touch.send([contact(0, test.closeCenter)])
-        await pause(3)
+        await pause(1.5)
+        Survey.log("held", display: display.id)
+        let enlarged = Survey.enlargedCloseButton
+        SpikeLog.write("check 4: \((enlarged?.width ?? 0) > test.closeSize.width ? "PASS" : "FAIL") "
+            + "(close button \(test.closeSize), under the finger \(enlarged.map { "\($0)" } ?? "not enlarged"))")
+        await pause(1.5)
         test.logCloseButton("held")
-        test.picture("held")
         await liftAway(from: test.closeCenter, touch)
         test.logCloseButton("after")
+        Survey.log("after", display: display.id)
         await holdTextEdit(touch)
     }
 
@@ -146,9 +151,12 @@ struct Spike {
         guard bounds.contains(before) else { return SpikeLog.write("the TextEdit window is not on the display") }
         // Accessibility counts from the top of the main display, AppKit from its bottom.
         let point = NSPoint(x: before.midX, y: NSScreen.screens[0].frame.maxY - before.midY)
+        Survey.log("TextEdit before", display: display.id)
         SpikeLog.write("hold: TextEdit")
         touch.send([contact(0, point)])
-        await pause(3)
+        await pause(1.5)
+        Survey.log("TextEdit held", display: display.id)
+        await pause(1.5)
         SpikeLog.write("TextEdit close button held: \(closeFrame())")
         await liftAway(from: point, touch)
         if wasRunning, let close = value(window, kAXCloseButtonAttribute) {

@@ -6,7 +6,7 @@ enum SpikeLog {
         .appendingPathComponent("Library/Logs/OpenDisplay Touch Spike")
     private static let lock = NSLock()
     private static let start = Date()
-    private static let stamp: String = {
+    static let stamp: String = {
         let format = DateFormatter()
         format.dateFormat = "yyyy-MM-dd-HHmmss"
         return format.string(from: start)
