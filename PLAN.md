@@ -96,4 +96,8 @@ Not doing: other changes in this version of the manual, and `MacSender`'s own pe
 - A display that is gone reads as (0,0) with no size. `VirtualDisplay.position(in:)` turns that into nil, so it
   is never enforced or saved as the person's placement.
 - The freeze itself is inside macOS 27.4 (same stack: lwouis/alt-tab-macos#6219). Not fixed here.
-- Open: hold the display on a lock, wait for a rotation to settle.
+- Every end of a session (lock, Disconnect, app quit) lets the capture stop before the display goes, at most 1 s:
+  `MacSender.keep(_:until:atMost:)`. Good order, not proven to prevent the freeze.
+- `DisplayArrangement.nearestFit` works out where macOS would put a display, so a place that is taken costs one
+  display change at most, and none when the display is there already.
+- Not covered: OpenDisplay itself quitting or crashing. macOS then removes its displays at once.

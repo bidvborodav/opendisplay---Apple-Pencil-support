@@ -95,7 +95,18 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private var connection: NWConnection? {
         didSet { portal.setLink(connection, ready: connectionReady) }
     }
-    private var virtualDisplay: VirtualDisplay?
+    // Set by setup, reconfigure and stop() on different threads and read on
+    // `queue` and the main thread.
+    private let displayLock = NSLock()
+    private var lockedDisplay: VirtualDisplay?
+    private var virtualDisplay: VirtualDisplay? {
+        get { displayLock.withLock { lockedDisplay } }
+        set {
+            var other = newValue
+            // The old display is released after the lock, not under it.
+            displayLock.withLock { swap(&lockedDisplay, &other) }
+        }
+    }
     private let queue = DispatchQueue(label: "sender.video")
 
     // The dial target. Written on `queue` only (after init): the controller
@@ -1524,8 +1535,12 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         stopCursorPositionEcho()
         cursorImageTimer?.cancel()
         cursorImageTimer = nil
-        stream?.stopCapture { _ in }
+        // Releasing the display removes it, so the capture ends first.
+        if let stream {
+            Self.keep(virtualDisplay, until: { ended in stream.stopCapture { _ in ended() } })
+        }
         stream = nil
+        virtualDisplay = nil
         close(connection, saying: ending)
         connection = nil
         // Cursor-channel state is confined to `queue` (the 120Hz poll and the
@@ -1541,7 +1556,6 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             self?.pendingReconfigure = nil
         }
         invalidateEncoder()
-        virtualDisplay = nil   // releasing it removes the display
         cancelDropReplayTimer()
         #if DEBUG
         queue.async { [weak self] in self?.cancelSettleRefinement() }
@@ -1594,31 +1608,20 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         guard !goneReported, !stopped else { return }
         goneReported = true
         Log.info(reason)
-        let captureFirst = outlivesQuit
         Task { @MainActor in
-            if captureFirst { await self.stopCaptureBeforeRemoval() }
             guard !self.stopped else { return }   // disconnected by hand meanwhile
             self.onDisconnected?()
         }
     }
 
-    /// Let the capture finish before the display it shows is removed. Bounded:
-    /// a capture that never answers must not keep the display.
-    @MainActor
-    private func stopCaptureBeforeRemoval() async {
-        guard let retired = stream else { return }
-        invalidateCapturePipeline(discardingLastFrame: true)
-        stream = nil
-        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
-            var answered = false
-            let answer = {
-                guard !answered else { return }
-                answered = true
-                done.resume()
-            }
-            retired.stopCapture { _ in DispatchQueue.main.async(execute: answer) }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 1, execute: answer)
-        }
+    /// Hold `display` until the capture that shows it has ended. Bounded: a
+    /// capture that never answers must not keep the display.
+    static func keep(_ display: AnyObject?, until captureEnds: (@escaping () -> Void) -> Void,
+                     atMost seconds: TimeInterval = 1) {
+        var held = display   // only touched on the main queue from here
+        let release = { if held != nil { held = nil } }
+        captureEnds { DispatchQueue.main.async(execute: release) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: release)
     }
 
     /// A live connection just died (must be called on `queue`). On the
