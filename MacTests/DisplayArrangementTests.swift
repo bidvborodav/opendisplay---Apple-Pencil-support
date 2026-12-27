@@ -201,4 +201,27 @@ final class DisplayArrangementTests: XCTestCase {
 
         XCTAssertEqual(target, CGPoint(x: -933, y: 345))
     }
+
+    /// Asked for a place that does not fit, macOS picks the nearest one that
+    /// does. The cases are from logs of 24 and 25 December 2026.
+    func testTheNearestPlaceThatFits() {
+        let mac = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        let iPad = CGRect(x: 1512, y: 0, width: 834, height: 1194)
+        let phone = CGSize(width: 602, height: 1310)
+
+        // The neighbour it was saved beside is gone.
+        XCTAssertEqual(DisplayArrangement.nearestFit(to: CGRect(origin: CGPoint(x: -1796, y: 834), size: phone), among: [mac]),
+                       CGPoint(x: -602, y: 834))
+        // Another device sits there now.
+        XCTAssertEqual(DisplayArrangement.nearestFit(to: CGRect(x: 1512, y: 0, width: 2864, height: 1800), among: [mac, iPad]),
+                       CGPoint(x: 2346, y: 0))
+        // On top of the Mac's own display.
+        XCTAssertEqual(DisplayArrangement.nearestFit(to: CGRect(origin: .zero, size: phone), among: [mac]),
+                       CGPoint(x: -602, y: 0))
+        // It fits: exactly as asked.
+        XCTAssertEqual(DisplayArrangement.nearestFit(to: CGRect(origin: CGPoint(x: -602, y: 538), size: phone), among: [mac, iPad]),
+                       CGPoint(x: -602, y: 538))
+        XCTAssertEqual(DisplayArrangement.nearestFit(to: CGRect(origin: CGPoint(x: 5, y: 5), size: phone), among: []),
+                       CGPoint(x: 5, y: 5))
+    }
 }

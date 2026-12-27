@@ -94,6 +94,23 @@ enum DisplayArrangement {
         return touches
     }
 
+    /// Where WindowServer would put `rect`: as asked when it fits, otherwise
+    /// at the nearest place that does.
+    static func nearestFit(to rect: CGRect, among displays: [CGRect]) -> CGPoint {
+        if fits(rect, among: displays) { return rect.origin }
+        let xs = [rect.minX] + displays.flatMap { [$0.minX - rect.width, $0.maxX] }
+        let ys = [rect.minY] + displays.flatMap { [$0.minY - rect.height, $0.maxY] }
+        func distance(_ point: CGPoint) -> CGFloat { hypot(point.x - rect.minX, point.y - rect.minY) }
+        return xs.flatMap { x in ys.map { CGPoint(x: x, y: $0) } }
+            .filter { fits(CGRect(origin: $0, size: rect.size), among: displays) }
+            .min { distance($0) < distance($1) } ?? rect.origin
+    }
+
+    static func nearestFit(to origin: CGPoint, size: CGSize, moving displayID: CGDirectDisplayID) -> CGPoint {
+        nearestFit(to: CGRect(origin: origin, size: size),
+                   among: activeDisplayBounds().filter { $0.id != displayID }.map(\.bounds))
+    }
+
     /// The user-visible slot a virtual display occupies relative to the main
     /// desktop. This survives the virtual display being destroyed and rebuilt
     /// on every device rotation.

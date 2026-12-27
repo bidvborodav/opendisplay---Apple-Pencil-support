@@ -260,7 +260,7 @@ final class VirtualDisplay {
             return true
         }
         var config: CGDisplayConfigRef?
-        CGBeginDisplayConfiguration(&config)
+        guard CGBeginDisplayConfiguration(&config) == .success else { return false }
         CGConfigureDisplayWithDisplayMode(config, display.displayID, hidpi, nil)
         let err = CGCompleteDisplayConfiguration(config, .permanently)
         if err == .success {
@@ -304,7 +304,16 @@ final class VirtualDisplay {
         switch originRestore.tick(origin: origin) {
         case .none:
             break
-        case .apply(let target):
+        case .apply(let wanted):
+            // A saved place can be taken or cut off today. Ask only for one
+            // macOS will take, and not at all when the display is there:
+            // every reconfiguration risks the WindowServer hang (macOS 27.4).
+            let target = DisplayArrangement.nearestFit(
+                to: wanted, size: CGSize(width: pointsWide, height: pointsHigh), moving: id)
+            guard target != origin else {
+                originRestore.settled(at: origin)
+                return
+            }
             var config: CGDisplayConfigRef?
             guard CGBeginDisplayConfiguration(&config) == .success else { return }
             CGConfigureDisplayOrigin(config, id, Int32(target.x), Int32(target.y))
