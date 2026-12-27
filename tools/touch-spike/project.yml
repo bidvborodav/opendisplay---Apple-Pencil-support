@@ -1,0 +1,20 @@
+# Generated and built by build.sh, apart from the root project: signing needs a
+# paid team, and no other target should.
+name: TouchSpike
+targets:
+  TouchSpike:
+    type: application
+    platform: macOS
+    deploymentTarget: "27.0"
+    sources:
+      - path: Sources
+    settings:
+      base:
+        PRODUCT_NAME: OpenDisplay Touch Spike
+        PRODUCT_BUNDLE_IDENTIFIER: $(SPIKE_BUNDLE_ID)
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.9"
+        CODE_SIGN_STYLE: Automatic
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: $(SPIKE_DIR)/TouchSpike.entitlements
+        SWIFT_OBJC_BRIDGING_HEADER: $(SPIKE_DIR)/../../Mac/CGVirtualDisplayPrivate.h

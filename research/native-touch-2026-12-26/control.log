@@ -1,0 +1,13 @@
+  0.000  --control, macOS Version 27.4 (Build 26D5036g)
+  0.018  permission: false
+  1.715  display 40, (-1280.0, 182.0, 1280.0, 800.0), UUID 58FF5ED3-01EA-4A1E-9A9D-94A49ED21BFD
+  2.335  window on the display: true
+  2.337  event type 1 at (690.0, 340.0)
+  2.337  recognizer: mouse down
+  2.338  event type 2 at (690.0, 340.0)
+  3.052  check 2: FAIL (direct touches 0, other touches 0, mouse downs 1, button presses 0, pinch changes 0)
+  3.053  event type 1 at (160.0, 340.0)
+  3.056  event type 2 at (160.0, 340.0)
+  3.056  button pressed, current event type 2
+  3.793  check 3: FAIL (direct touches 0, other touches 0, mouse downs 1, button presses 1, pinch changes 0; pointer (769.421875, 714.0625) → (769.421875, 714.0625))
+  4.877  finished
