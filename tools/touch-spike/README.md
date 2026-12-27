@@ -2,7 +2,7 @@
 
 Tests whether macOS 27 treats a virtual touch screen on a virtual display as real touch. Plan: `openspec/changes/spike-native-touch/`. Not part of any app.
 
-> **Save your work first.** `--attach` and `--run` feed data straight to WindowServer. Bad data there can end the login session and close every app. Quit other OpenDisplay copies, and keep your hands off the mouse during a run.
+> **Save your work first.** `--attach`, `--run`, `--hold` and `--cycle` feed data straight to WindowServer. Bad data there can end the login session and close every app. Quit other OpenDisplay copies, and keep your hands off the mouse during a run.
 
 ## Build
 
@@ -26,9 +26,12 @@ open -W "$HOME/Library/Developer/OD-touch-spike/signed/Build/Products/Debug/Open
 | `--selftest` | checks the report format, without a window | no |
 | `--control` | sends the taps as mouse clicks; checks 2 and 3 must say FAIL | no |
 | `--permission` | says whether macOS lets the app make a device | no |
+| `--displays` | lists the displays with their IDs | no |
 | `--attach` | makes the touch screen, sends no finger, removes it (check 1) | yes |
 | `--run` | all checks: tap, press, pinch, and a held finger on a close button, also in TextEdit | yes |
-| `--display <id>` | with the last two: use an existing display | |
+| `--hold` | keeps the touch screen for 30 seconds; rotate the device meanwhile, it taps after each change | yes |
+| `--cycle` | makes and removes the touch screen five times on one display | yes |
+| `--display <id>` | with the last four: use an existing display | |
 
 On macOS 27.3 and later, add the app by hand under System Settings > Privacy & Security > System & App Protection Override and choose "Override System Protections". Then open it again.
 

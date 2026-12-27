@@ -53,6 +53,8 @@ final class DigitizerLog {
         lock.withLock { lines.contains { $0.contains("digitizer attached") && $0.contains(uuid) } }
     }
 
+    func reset() { lock.withLock { lines = [] } }
+
     func stop() {
         pipe.fileHandleForReading.readabilityHandler = nil
         process.terminate()

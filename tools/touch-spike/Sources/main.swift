@@ -2,12 +2,19 @@ import AppKit
 import ApplicationServices
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-let modes = ["--selftest", "--control", "--permission", "--attach", "--run"]
+let modes = ["--selftest", "--control", "--permission", "--displays", "--attach", "--run", "--hold", "--cycle"]
 guard let mode = arguments.first(where: modes.contains) else {
     print("Usage: \(modes.joined(separator: " | ")) [--display <id>]. See README.md.")
     exit(64)
 }
 if mode == "--selftest" { exit(TouchReport.selftest() ? 0 : 1) }
+if mode == "--displays" {
+    for screen in NSScreen.screens {
+        let id = screen.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] ?? "?"
+        print("\(id)  \(screen.localizedName)  \(screen.frame)  touch: \(screen.touchCapabilities.contains(.multiTouch))")
+    }
+    exit(0)
+}
 
 /// Ends the app even if the main thread is stuck; the kernel then removes the device.
 let watchdog = DispatchSource.makeTimerSource(queue: .global())
@@ -167,6 +174,46 @@ struct Spike {
     }
 }
 
+/// Keeps the device for 30 seconds and taps again after each change of the display.
+@MainActor
+func hold(_ first: Spike, uuid: String) async {
+    let display = first.display
+    var spike = first
+    var frame = first.screen.frame
+    SpikeLog.write("rotate the device now; 30 seconds")
+    let end = Date().addingTimeInterval(30)
+    while Date() < end {
+        await pause(0.25)
+        guard let changed = display.screen?.frame, changed != frame else { continue }
+        await pause(1.5) // let the arrangement settle
+        guard let screen = display.screen else { continue }
+        frame = screen.frame
+        SpikeLog.write("display changed: \(frame), UUID \(display.uuid == uuid ? "the same" : display.uuid ?? "none"), "
+            + "touch: \(display.touchText)")
+        spike.test.window.close()
+        spike = Spike(display: display, screen: screen, test: TestWindow(on: screen), touch: first.touch)
+        await pause(0.5)
+        Seen.reset()
+        await spike.tap(spike.test.buttonCenter)
+        SpikeLog.write("tap after the change: \(Seen.presses == 1 && Seen.mouseDowns == 0 ? "PASS" : "FAIL") (\(Seen.summary))")
+    }
+    spike.test.window.close()
+}
+
+/// Makes and removes the device five times on a display that stays.
+@MainActor
+func cycle(_ display: SpikeDisplay, uuid: String, _ log: DigitizerLog) async {
+    for round in 1...5 {
+        log.reset()
+        guard let touch = TouchScreen(displayUUID: uuid) else { return SpikeLog.write("round \(round): FAIL, no device") }
+        let attached = await waitUntil(5) { log.attached(to: uuid) }
+        await pause(1)
+        SpikeLog.write("round \(round): \(attached ? "PASS" : "FAIL"), touch: \(display.touchText)")
+        touch.close()
+        await pause(1)
+    }
+}
+
 @MainActor
 func start() async {
     SpikeLog.write("\(mode), macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
@@ -198,6 +245,16 @@ func start() async {
     if needsTouch {
         guard let log = try? DigitizerLog() else { exit(4) }
         await pause(2) // the stream has to be listening before the device exists
+        SpikeLog.write("touch before the device: \(display.touchText)")
+        if mode == "--cycle" {
+            await cycle(display, uuid: uuid, log)
+            log.stop()
+            spike.test.window.close()
+            display.release()
+            await pause(1)
+            SpikeLog.write("finished")
+            exit(0)
+        }
         SpikeLog.write("creating the touch screen")
         guard let touch = TouchScreen(displayUUID: uuid) else {
             SpikeLog.write("stopped: macOS made no device")
@@ -208,9 +265,12 @@ func start() async {
         let attached = await waitUntil(5) { log.attached(to: uuid) }
         SpikeLog.write("check 1: \(attached ? "PASS" : "FAIL")")
         await pause(1) // macOS ignores the first moments of a new device
+        SpikeLog.write("touch with the device: \(display.touchText)")
+        if mode == "--hold" { await hold(spike, uuid: uuid) }
         if mode == "--run" { await spike.checks() }
         touch.close()
         await pause(1)
+        SpikeLog.write("touch after the device: \(display.touchText)")
         log.stop()
     } else {
         await spike.checks()

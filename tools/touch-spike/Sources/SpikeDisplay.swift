@@ -42,5 +42,8 @@ final class SpikeDisplay {
         return CFUUIDCreateString(nil, uuid) as String?
     }
 
+    /// Whether macOS itself calls this display a touch screen.
+    var touchText: String { screen.map { "\($0.touchCapabilities.contains(.multiTouch))" } ?? "no screen" }
+
     func release() { virtual = nil }
 }
