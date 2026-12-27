@@ -182,7 +182,7 @@ final class VirtualDisplay {
             do { try await Task.sleep(for: .milliseconds(10)) } catch { break }
         }
         guard !Task.isCancelled, stillCurrent() else { return true }
-        var settled = CGDisplayBounds(display.displayID).origin
+        guard var settled = Self.position(in: CGDisplayBounds(display.displayID)) else { return true }
         var outcome = "already there"
         if settled != origin {
             var config: CGDisplayConfigRef?
@@ -190,7 +190,8 @@ final class VirtualDisplay {
             CGConfigureDisplayOrigin(config, display.displayID, Int32(origin.x), Int32(origin.y))
             let err = CGCompleteDisplayConfiguration(config, .permanently)
             outcome = "moved from (\(Int(settled.x)),\(Int(settled.y))) (result \(err.rawValue))"
-            settled = CGDisplayBounds(display.displayID).origin
+            guard let moved = Self.position(in: CGDisplayBounds(display.displayID)) else { return true }
+            settled = moved
         }
         // A mode change is a display reconfiguration, so macOS may restore
         // ITS arrangement for this identity a moment later, exactly as it
@@ -299,7 +300,7 @@ final class VirtualDisplay {
     /// for this identity, then report user drags. Policy in `OriginRestore`.
     private func manageOrigin() {
         let id = display.displayID
-        let origin = CGDisplayBounds(id).origin
+        guard let origin = Self.position(in: CGDisplayBounds(id)) else { return }
         switch originRestore.tick(origin: origin) {
         case .none:
             break
@@ -308,7 +309,7 @@ final class VirtualDisplay {
             guard CGBeginDisplayConfiguration(&config) == .success else { return }
             CGConfigureDisplayOrigin(config, id, Int32(target.x), Int32(target.y))
             let err = CGCompleteDisplayConfiguration(config, .permanently)
-            let settled = CGDisplayBounds(id).origin
+            guard let settled = Self.position(in: CGDisplayBounds(id)) else { return }
             originRestore.settled(at: settled)
             Log.info("display \(id) origin (\(Int(origin.x)),\(Int(origin.y))) → restored "
                 + "(\(Int(target.x)),\(Int(target.y))), settled "
@@ -316,6 +317,11 @@ final class VirtualDisplay {
         case .report(let moved):
             onOriginChange?(moved, CGSize(width: pointsWide, height: pointsHigh))
         }
+    }
+
+    /// Nil for a display that is gone: macOS reports it at (0,0) with no size.
+    static func position(in bounds: CGRect) -> CGPoint? {
+        bounds.isEmpty ? nil : bounds.origin
     }
 
     /// An extend-mode virtual display must never sit in a system mirror set.

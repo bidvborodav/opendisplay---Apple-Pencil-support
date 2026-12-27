@@ -94,4 +94,13 @@ final class OriginRestoreTests: XCTestCase {
         restore.settled(at: resized)
         XCTAssertEqual(restore.tick(origin: resized, now: t0 + 40), .none)
     }
+
+    /// macOS puts a display that is gone at (0,0) with no size. Taken for a
+    /// drag, that would overwrite the place the person chose.
+    func testADisplayThatIsGoneHasNoPosition() {
+        XCTAssertNil(VirtualDisplay.position(in: .zero))
+        XCTAssertEqual(VirtualDisplay.position(in: CGRect(x: -602, y: 0, width: 602, height: 1310)),
+                       CGPoint(x: -602, y: 0))
+        XCTAssertEqual(VirtualDisplay.position(in: CGRect(x: 0, y: 0, width: 602, height: 1310)), .zero)
+    }
 }

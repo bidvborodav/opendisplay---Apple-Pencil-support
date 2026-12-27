@@ -89,3 +89,11 @@ Change (approved 2026-12-25):
    for Accessibility.
 
 Not doing: other changes in this version of the manual, and `MacSender`'s own permission wait, which the old sender uses.
+
+# WindowServer's death and displays that are gone
+
+- `terminationHandler` takes no arguments: macOS 27.4 passes one, Swift retained a second that was garbage.
+- A display that is gone reads as (0,0) with no size. `VirtualDisplay.position(in:)` turns that into nil, so it
+  is never enforced or saved as the person's placement.
+- The freeze itself is inside macOS 27.4 (same stack: lwouis/alt-tab-macos#6219). Not fixed here.
+- Open: hold the display on a lock, wait for a rotation to settle.
