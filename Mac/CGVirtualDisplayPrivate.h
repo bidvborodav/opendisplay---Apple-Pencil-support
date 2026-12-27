@@ -63,8 +63,9 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic) unsigned int serialNum;
 @property(nonatomic) unsigned int productID;
 @property(nonatomic) unsigned int vendorID;
-// Both are nil when WindowServer itself died; non-null, Swift crashes on them.
-@property(copy, nonatomic) void (^terminationHandler)(id _Nullable, CGVirtualDisplay * _Nullable);
+// Declared without arguments on purpose. When WindowServer dies, macOS 27.4 passes
+// only one; Swift retains every declared one, and a second is garbage: a crash.
+@property(copy, nonatomic) void (^terminationHandler)(void);
 
 - (instancetype)init;
 - (nullable dispatch_queue_t)dispatchQueue;

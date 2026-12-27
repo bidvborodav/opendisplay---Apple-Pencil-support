@@ -27,12 +27,15 @@ final class WakeTests: XCTestCase {
         }
     }
 
-    /// WindowServer's death reports the lost display as nil.
-    func testTheDisplayGoneCallbackTakesNil() {
+    /// When WindowServer dies, macOS 27.4 calls the handler with one argument and
+    /// leaves garbage where a second would be: 6 in the crash of 2026-12-26.
+    func testTheDisplayGoneHandlerIgnoresWhatMacOSPasses() throws {
+        typealias RawHandler = @convention(block) (UInt, UInt) -> Void
         let descriptor = CGVirtualDisplayDescriptor()
         var called = false
-        descriptor.terminationHandler = { _, _ in called = true }
-        descriptor.terminationHandler(nil, nil)
+        VirtualDisplay.onTermination(of: descriptor) { called = true }
+        let handler = try XCTUnwrap(descriptor.value(forKey: "terminationHandler"))
+        unsafeBitCast(handler as AnyObject, to: RawHandler.self)(0, 6)
         XCTAssertTrue(called)
     }
 

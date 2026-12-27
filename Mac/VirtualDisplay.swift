@@ -70,7 +70,7 @@ final class VirtualDisplay {
                                            // abandoned (see MacSender)
         descriptor.vendorID = 0x5043       // "PC"
         descriptor.serialNum = serialNum
-        descriptor.terminationHandler = { _, _ in
+        Self.onTermination(of: descriptor) {
             Log.info("virtual display terminated by the system")
         }
 
@@ -111,6 +111,11 @@ final class VirtualDisplay {
                 try? await Task.sleep(for: .milliseconds(settled ? 2000 : 200))
             }
         }
+    }
+
+    /// The one place that installs the handler, so its test covers what ships.
+    static func onTermination(of descriptor: CGVirtualDisplayDescriptor, _ report: @escaping () -> Void) {
+        descriptor.terminationHandler = report
     }
 
     /// Change orientation without changing the virtual monitor's identity.
