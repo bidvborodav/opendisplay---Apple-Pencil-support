@@ -4,6 +4,8 @@
 
 Fingers on an iPad or iPhone reach the Mac as a simulated mouse: the pointer jumps to the finger, a drag or a long press starts up to 0.12 seconds late, and pinch does nothing. The spike showed that macOS 27.4 takes scripted fingers from a virtual touch screen as real touch ([result](../../../research/native-touch-2026-12-26/README.md), [#554](https://github.com/peetzweg/opendisplay/issues/554)). Real fingers on a live stream are the next proof.
 
+Apple's Sidecar already has this from macOS 27 with iPadOS 27, but [only for an iPad signed in to the same Apple Account as the Mac, with two-factor authentication](https://support.apple.com/en-us/102597). Native touch in OpenDisplay is for everyone else: an iPhone, an iPad with another account such as a work or family one, an iPad before iPadOS 27, and later Android.
+
 ## What Changes
 
 - On a Mac that can do it, a session in extend mode with a receiver that announces the feature gets a virtual touch screen for its display. Fingers from an iPhone or iPad then arrive as real touch.
