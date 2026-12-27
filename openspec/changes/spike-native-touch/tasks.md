@@ -29,7 +29,7 @@ No task before 3.2 creates a touch screen. A failed gate ends the spike with a r
 ## 4. Result
 
 - [x] 4.1 Write `research/native-touch-2026-12-26/README.md` with the build number, a pass or fail with evidence per check, what was not tested, and a recommendation; verify that each claim points to a line of a saved log or a picture
-- [ ] 4.2 Remove what the spike left: the app and its permission entry; verify that no virtual touch screen is listed by `ioreg`
+- [ ] 4.2 (after group 2 of `native-touch`, which still uses the app) Remove what the spike left: the app and its permission entry; verify that no virtual touch screen is listed by `ioreg`
 
 ## Workflow follow-up
 
