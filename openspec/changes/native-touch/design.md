@@ -18,7 +18,9 @@
 
 **1. The entitlement lives in a helper, never in the app.** If the profile is missing or expired, only the helper fails to start and the app falls back. `TouchHelper/` starts from the spike's `TouchReport` and `TouchScreen`. It is a small app bundle, because only a bundle can hold a profile. *Alternative:* the entitlement on the app itself. One bad profile would stop OpenDisplay from opening.
 
-**2. The app starts the helper as a child and talks through its standard input.** One process per display. The helper gets the display's UUID as an argument, then one line per set of fingers. When the input closes, for any reason, it lifts all fingers and exits, and macOS removes the device with it. *Alternative:* an XPC service. It needs more parts for the same result. A child may also use the app's permission instead of needing its own entry; `--preflight-screen` already relies on this for Screen Recording. Task 2.2 tests it for this permission.
+**2. The app starts the helper as a child and talks through pipes.** One process per display. The helper gets the display's UUID as an argument, then one line per set of fingers. It answers with `ready` or `failed`. When its input closes, for any reason, it lifts all fingers and exits, and macOS removes the device with it. *Alternative:* an XPC service. It needs more parts for the same result. A child may also use the app's permission instead of needing its own entry; `--preflight-screen` already relies on this for Screen Recording. Task 2.2 tests it for this permission.
+
+The helper must never harm the app. Writing to a dead helper raises SIGPIPE, which would end OpenDisplay, so the pipe has it switched off, and a failed write means "helper gone". Writes never wait: when the pipe is full, a newer set of fingers replaces the one that waits, unless that one lands or lifts a finger. A helper that has read nothing for one second is ended.
 
 **3. The messages follow #494.**
 
@@ -29,15 +31,15 @@
 
 `contacts` lists the fingers that are down; one that is missing has lifted. `cancelled` (optional, true) goes with an empty list when the system ended the gesture. `id` is any whole number; the sender maps it to one of the ten places in the HID report. `t` is optional and works as in `touch`. A full list repairs itself if one is dropped. *Alternative:* the fields of #545. They add a phase that the list already implies.
 
-**4. A message switches it on, not `pv`.** `welcome` goes out before the display exists, and the touch screen can fail later. `touchConfig` can be sent again at any time. The receiver switches only when no finger is down, so a gesture never mixes both ways.
+**4. `hello` says that the receiver can, a message says when.** `hello.touches` is a plain optional field, like `cursorPort`. Without it the sender would make a touch screen for every device, also for those that never use one. `pv` stays, because `welcome` goes out before the display exists, and the touch screen can fail later. `touchConfig` can be sent again at any time. The receiver switches only when no finger is down, so a gesture never mixes both ways.
 
-**5. "Ready" needs a sign from macOS.** A touch screen that exists but is not bound to the display would leave the person with dead fingers. `NSScreen.touchCapabilities` is public since macOS 27; task 1.2 checks whether it turns to `multiTouch` for our display. If it does not, the change stops for a decision, because the log line from the spike is not something an app should depend on. After the sign the helper waits one second, as in the spike.
+**5. "Ready" needs a sign from macOS.** A touch screen that exists but is not bound to the display would leave the person with dead fingers. `NSScreen.touchCapabilities` is public since macOS 27; task 1.2 checks whether it turns to `multiTouch` for our display. The helper reads it, waits up to 3 seconds, and reports `failed` otherwise. If it does not, the change stops for a decision, because the log line from the spike is not something an app should depend on. After the sign the helper waits one second, as in the spike, and reports `ready`.
 
 **6. `TouchSink` owns the touch screen of one display.** It follows the display, not the connection: fewer devices come and go, which matters for the risk below.
-- Start: after the display is up and capture runs, on macOS 27.4 or later, in extend mode.
+- Start: after the display is up and capture runs, on macOS 27.4 or later, in extend mode, when `hello` announced `touches`.
 - Resize or rotation: lift the fingers first. Keep the device if the display's UUID is the same, or else replace it.
 - Connection lost or replaced: lift the fingers, keep the device, send `touchConfig` again after the next `hello`.
-- End, sleep, renumbering: lift, close the input, wait up to 2 seconds for the helper to exit, then release the display.
+- End, sleep, renumbering: lift, close the input, and release the display once the helper has exited; after 2 seconds it is ended by force. `stop()` must not wait for this. It already keeps the display until the capture has stopped (`keep(_:until:)`), and the helper's exit joins that.
 - Helper gone: send `enable` false. No second attempt in the same session.
 
 **7. On the iPad, native touch goes around today's gesture code.** While it is on, the two-finger pan recognizer is disabled, since it could cancel the touches. No hold, no slop, no predicted positions. `.indirectPointer` and Apple Pencil keep their paths.
@@ -46,8 +48,8 @@
 
 ## Risks / Trade-offs
 
-- [WindowServer crashes when an input device comes or goes, as it may have on 27 December] → one device per display instead of one per connection; every run with a touch screen is agreed with the person first; any WindowServer death during the trial stops it and is added to the crash record.
-- [Taking the device away just before the display makes the known freeze more likely] → the capture stops first, as today, then the device goes, then the display. Task 1.4 repeats this order ten times before any app code exists.
+- [WindowServer crashes when an input device comes or goes, as it may have on 27 December] → only for receivers that use it, and one device per display instead of one per connection; every run with a touch screen is agreed with the person first; after any WindowServer death the trial pauses, and the report is compared with the crash record. A crash in device or touch code fails the gate.
+- [Taking the device away just before the display makes the known freeze more likely] → the capture stops first, as today, then the device goes, then the display. A freeze of the known kind says nothing about touch by itself. The person then decides whether to go on.
 - [A malformed UUID crashes WindowServer] → the check from the spike stays in the helper.
 - [Apps that do not know touch behave differently] → AppKit turns taps and pans into clicks and scrolls for them, says Apple's TN3212. Apps with their own event handling, such as grandMA3 (#310), are tried in the trial, not promised.
 - [Apple refuses the entitlement for distribution] → the feature stays for developers. Nothing in the app depends on it.

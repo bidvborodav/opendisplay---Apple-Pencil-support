@@ -17,6 +17,13 @@ While native touch is on for a session, the sender SHALL deliver every finger fr
 - **WHEN** an eleventh finger lands
 - **THEN** it is ignored, and the first ten keep working
 
+### Requirement: Only a receiver that asks gets a touch screen
+A receiver that can send every finger SHALL say so with `touches` true in `hello`. The sender SHALL NOT create a touch screen for any other receiver.
+
+#### Scenario: A receiver without the feature
+- **WHEN** a Mac, an Android device or an older iPad app connects
+- **THEN** no touch screen is created, and no `touchConfig` is sent
+
 ### Requirement: The sender says when to send fingers
 The sender SHALL send `touchConfig` with `enable` true only after macOS has accepted the touch screen for the display, and with `enable` false as soon as it can no longer deliver real touch. A receiver SHALL treat native touch as off at the start of every connection.
 
@@ -62,8 +69,8 @@ The sender SHALL lift every finger when the connection is lost or replaced, when
 When native touch is not on, both sides SHALL behave as they did before this change.
 
 #### Scenario: An older receiver
-- **WHEN** a receiver without this feature gets `touchConfig`
-- **THEN** it ignores the message, and its `touch` and `scroll` work as before
+- **WHEN** a receiver without this feature connects
+- **THEN** its `touch` and `scroll` work as before
 
 #### Scenario: An older sender
 - **WHEN** the sender never sends `touchConfig`
@@ -72,6 +79,10 @@ When native touch is not on, both sides SHALL behave as they did before this cha
 #### Scenario: The Mac cannot do it
 - **WHEN** the macOS version, the permission or the helper is missing
 - **THEN** no touch screen is created, the reason is in the log, and the session starts as before
+
+#### Scenario: The helper dies or hangs during a touch
+- **WHEN** the helper ends or stops answering while a finger is down
+- **THEN** OpenDisplay and the stream keep running, and the next touch works through the mouse simulation
 
 ### Requirement: Apple Pencil and trackpads are unchanged
 Native touch SHALL apply only to fingers on the glass.

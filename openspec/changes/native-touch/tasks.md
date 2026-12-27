@@ -1,40 +1,40 @@
 # Tasks
 
-**Every task marked (touch screen) needs the person's go-ahead right before it: work saved, OpenDisplay ready, hands off the mouse.** A WindowServer death stops the change. So does a failed gate: write down the result and ask how to go on.
+**Every task marked (touch screen) needs the person's go-ahead right before it: work saved, OpenDisplay ready, hands off the mouse.** After a WindowServer death, pause and compare the report with `docs/crashes/windowserver.md` (only on this Mac, not in git). A crash in device or touch code (kind C) fails the gate. The known freeze (kind A) does not; the person decides. After a failed gate, write down the result and ask how to go on.
 
 ## 1. Gate: a display that OpenDisplay streams
 
-Uses the spike's test app, still installed. No app code yet.
+Uses the spike's test app and its permission, both still needed. No app code yet.
 
 - [ ] 1.1 (touch screen) Run the spike with `--run --display <id>` on the display of a connected iPad; verify by its log that checks 1 to 3 pass there too, and by picture that the window buttons grow
 - [ ] 1.2 (touch screen) Add the display's `touchCapabilities` to the spike's log, before, during and after the device; verify that it changes to `multiTouch` and back
-- [ ] 1.3 (touch screen) Rotate the iPad while the device exists; verify whether the display's UUID stays the same and touch still lands under the finger
-- [ ] 1.4 (touch screen) Repeat ten times on the spike's own display: display up, device up, device gone, display gone; verify that WindowServer keeps its process ID
+- [ ] 1.3 (touch screen) Add an option that keeps the device for 30 seconds, then rotate the iPad while the device exists; verify whether the display's UUID stays the same and touch still lands under the finger
+- [ ] 1.4 (touch screen) Add an option that makes and removes the device five times on one display, which stays up and goes once at the end; verify that WindowServer keeps its process ID
 - [ ] 1.5 Add the results to `research/native-touch-2026-12-26/README.md`; verify that each claim points to a saved log or picture
 
 ## 2. Gate: the helper
 
-- [ ] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, and a UUID that is refused
-- [ ] 2.2 Sign it with its profile, put it in OpenDisplay One Debug through `run.sh one`, and start it from there as a child; verify that `CGPreflightPostEventAccess` is true in the helper, with an entry for OpenDisplay One only. If it needs its own entry, ask the person before going on
+- [ ] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, and a UUID that is refused, and the answers `ready` and `failed`
+- [ ] 2.2 Sign it with its profile, put it in OpenDisplay One Debug through `run.sh one`, sign the app after it with the same requirement as before, and start the helper as a child; verify that OpenDisplay One keeps its permissions, and that `CGPreflightPostEventAccess` is true in the helper, with an entry for OpenDisplay One only. If it needs its own entry, ask the person before going on
 - [ ] 2.3 Verify that the app opens and streams without the helper, and with a helper whose profile is missing
 - [ ] 2.4 (touch screen) End the app with `kill -9` while the device exists; verify with `ioreg` that the device is gone
 
 ## 3. The messages
 
-- [ ] 3.1 Describe `touchConfig` and `touches` in `PROTOCOL.md`; verify that the fields match #494
-- [ ] 3.2 Receiver: send every finger while native touch is on, as in decisions 4 and 7; verify with unit tests for ids, the last lift, a mode change with a finger down, the pen, a trackpad, and leaving the foreground
+- [ ] 3.1 Describe `hello.touches`, `touchConfig` and `touches` in `PROTOCOL.md`; verify that the fields match #494
+- [ ] 3.2 iPhone and iPad: announce `touches` in `hello` and send every finger while native touch is on, as in decisions 4 and 7; verify with unit tests for ids, the last lift, a mode change with a finger down, the pen, a trackpad, and leaving the foreground
 - [ ] 3.3 Verify that the iPad app and both Mac receivers build, and that touch and scroll are unchanged against a sender without `touchConfig`
 
 ## 4. The sender
 
-- [ ] 4.1 Add `Mac/TouchSink.swift` with the life cycle from decision 6 behind `-nativeTouch YES`; verify with unit tests and a stand-in for the helper: ready, resize, connection lost, end, helper gone
+- [ ] 4.1 Add `Mac/TouchSink.swift` with the life cycle from decision 6 behind `-nativeTouch YES`; verify with unit tests and a stand-in for the helper: ready, failed, resize, connection lost, end, a helper that dies during a write, one that stops reading, and a receiver without `touches`
 - [ ] 4.2 Connect it in `MacSender`, with the additions from decision 8; verify that all unit tests pass and that both Mac apps build
-- [ ] 4.3 Verify against a fake receiver that without the option no helper starts and no `touchConfig` is sent
+- [ ] 4.3 Verify against a fake receiver that no helper starts and no `touchConfig` is sent without the option, and with it when `hello` has no `touches`
 
 ## 5. Trial with real fingers
 
 - [ ] 5.1 (touch screen) On the iPad over the cable: tap, drag, scroll, pinch, rotate, hold a window button, and two hands, in Finder, Safari, Preview and Maps; verify each against the spec and note what differs from Sidecar
-- [ ] 5.2 (touch screen) Measure the delay from `inp50` and `inp95` with and without native touch, over cable and Wi-Fi, and from a 240 fps video of a tap; note that the video includes the 0.12 seconds that native touch removes
+- [ ] 5.2 (touch screen) Film the start of a drag, a long press and a tap at 240 fps, with and without native touch, over cable and Wi-Fi, and log the helper's own time from line to report. `inp50` and `inp95` cannot decide this: they start after the iPad's hold and end before the helper. Verify with ten takes of each
 - [ ] 5.3 (touch screen) Lock the iPad, pull the cable during a drag, rotate during a hold, and quit the app; verify that no finger stays down and that WindowServer keeps running
 - [ ] 5.4 Write the result with a recommendation: continue, change or stop; verify that each number points to a log
 

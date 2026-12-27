@@ -2,11 +2,12 @@
 
 ## Why
 
-Fingers on an iPad or iPhone reach the Mac as a simulated mouse: the pointer jumps to the finger, a press waits 0.12 seconds, and pinch does nothing. The spike showed that macOS 27.4 takes scripted fingers from a virtual touch screen as real touch ([result](../../../research/native-touch-2026-12-26/README.md), [#554](https://github.com/peetzweg/opendisplay/issues/554)). Real fingers on a live stream are the next proof.
+Fingers on an iPad or iPhone reach the Mac as a simulated mouse: the pointer jumps to the finger, a drag or a long press starts up to 0.12 seconds late, and pinch does nothing. The spike showed that macOS 27.4 takes scripted fingers from a virtual touch screen as real touch ([result](../../../research/native-touch-2026-12-26/README.md), [#554](https://github.com/peetzweg/opendisplay/issues/554)). Real fingers on a live stream are the next proof.
 
 ## What Changes
 
-- On a Mac that can do it, a session in extend mode gets a virtual touch screen for its display. Fingers from an iPhone or iPad then arrive as real touch.
+- On a Mac that can do it, a session in extend mode with a receiver that announces the feature gets a virtual touch screen for its display. Fingers from an iPhone or iPad then arrive as real touch.
+- New optional field `touches` in `hello`: this receiver can send every finger.
 - New message `touchConfig` (sender to receiver): send every finger, or go back to today's messages.
 - New message `touches` (receiver to sender): every finger on the glass.
 - New small helper program inside the Mac app. It alone carries the restricted entitlement.
@@ -38,6 +39,6 @@ None.
 - `Mac/MacSender.swift`: small hooks where the display starts, changes and ends, and one more message.
 - `iOS/OpenSidecarPhoneApp.swift` and `Shared/StreamReceiver.swift`: the second way to send fingers.
 - New: `Mac/TouchSink.swift`, the helper in `TouchHelper/`, and its signing in `run.sh one`.
-- `PROTOCOL.md`: two additive messages, `pv` stays 3.
+- `PROTOCOL.md`: one optional field and two additive messages, `pv` stays 3.
 - The separate sender app shares the engine but has no helper, so nothing changes there.
 - The helper needs a development profile, so it runs only on Macs in the developer account.
