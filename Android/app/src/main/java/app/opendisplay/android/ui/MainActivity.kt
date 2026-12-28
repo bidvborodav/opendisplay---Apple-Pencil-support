@@ -40,7 +40,9 @@ import app.opendisplay.android.protocol.AnnexB
 import app.opendisplay.android.protocol.Codec
 import app.opendisplay.android.protocol.Messages
 import app.opendisplay.android.protocol.Panel
+import app.opendisplay.android.protocol.FingerTracker
 import app.opendisplay.android.protocol.PenInput
+import app.opendisplay.android.protocol.TouchFinger
 import app.opendisplay.android.protocol.TouchGestures
 import app.opendisplay.android.protocol.VideoCap
 import app.opendisplay.android.protocol.WireProtocol
@@ -76,6 +78,7 @@ class MainActivity : AppCompatActivity(), ReceiverServer.Listener, VideoDecoder.
     private lateinit var decoder: VideoDecoder
     private lateinit var gestures: TouchGestures
     private lateinit var pen: PenInput
+    private val fingers = FingerTracker()
     private val stats = StreamStats()
     private val rateHold = PanelRateHold()
     private val rateRequest = PanelRateRequest(Build.VERSION.SDK_INT)
@@ -174,6 +177,7 @@ class MainActivity : AppCompatActivity(), ReceiverServer.Listener, VideoDecoder.
 
     override fun onPause() {
         super.onPause()
+        liftFingers()
         shake.stop()
     }
 
@@ -403,7 +407,10 @@ class MainActivity : AppCompatActivity(), ReceiverServer.Listener, VideoDecoder.
         cursorView.visibility = if (streaming) View.VISIBLE else View.INVISIBLE
         // Input is gated on streaming: a gesture cut off here must still
         // release the button (and drop a pending hold) on the sender.
-        if (!streaming) gestures.cancel()
+        if (!streaming) {
+            gestures.cancel()
+            liftFingers()
+        }
         val keepOn = connected && !senderAsleep
         if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -623,11 +630,13 @@ class MainActivity : AppCompatActivity(), ReceiverServer.Listener, VideoDecoder.
     private fun onTouch(event: MotionEvent): Boolean {
         if (!connected || !hasPicture || senderAsleep || blockingMessage != null) return true
         val action = event.actionMasked
+        val native = trackFingers(event)
         // The pen owns the gesture it starts; fingers wait while it is down
         // (palm rejection, as on iOS).
         if (isStylus(event) || pen.penDown) {
             return if (isStylus(event)) onPen(event) else true
         }
+        if (native) return true
         val primary = point(event.getX(0), event.getY(0))
         when (action) {
             MotionEvent.ACTION_DOWN -> gestures.down(primary)
@@ -648,6 +657,39 @@ class MainActivity : AppCompatActivity(), ReceiverServer.Listener, VideoDecoder.
             MotionEvent.ACTION_CANCEL -> gestures.cancel()
         }
         return true
+    }
+
+    /**
+     * Real touch on the Mac: every finger goes out at once and the Mac decides
+     * what it means. True when this gesture must not reach [gestures].
+     */
+    private fun trackFingers(event: MotionEvent): Boolean {
+        val action = event.actionMasked
+        // Nothing else is down now, even if a lift went by while no picture was shown.
+        if (action == MotionEvent.ACTION_DOWN) sendFingers(emptyList(), penDown = false, cancelled = false)
+        val ended = action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
+        val lifting = if (action == MotionEvent.ACTION_POINTER_UP) event.actionIndex else -1
+        val still = (0 until event.pointerCount).filter { !ended && it != lifting }
+        val down = still.filter { event.getToolType(it) == MotionEvent.TOOL_TYPE_FINGER }.map {
+            val p = point(event.getX(it), event.getY(it))
+            TouchFinger(event.getPointerId(it), p.nx, p.ny)
+        }
+        sendFingers(down, pen.penDown || still.any { isStylus(event, it) },
+            cancelled = action == MotionEvent.ACTION_CANCEL)
+        val native = fingers.isNative && event.getToolType(0) == MotionEvent.TOOL_TYPE_FINGER
+        // Otherwise Android holds each move back until the next frame.
+        if (native && action == MotionEvent.ACTION_DOWN) root.requestUnbufferedDispatch(event)
+        return native
+    }
+
+    private fun sendFingers(down: List<TouchFinger>, penDown: Boolean, cancelled: Boolean) {
+        fingers.update(down, penDown, server.touchOffer)?.let {
+            server.sendTouches(it, cancelled = cancelled && it.isEmpty())
+        }
+    }
+
+    private fun liftFingers() {
+        if (fingers.liftAll()) server.sendTouches(emptyList(), cancelled = true)
     }
 
     /** Root coordinates to normalized video coordinates (7: top-left origin). */

@@ -175,6 +175,7 @@ class HelloTest {
         assertEquals(9001, json.getInt("cursorPort"))
         assertFalse(json.has("power"))
         assertFalse(json.has("addrs"))
+        assertTrue(json.getBoolean("touches"))
     }
 
     @Test

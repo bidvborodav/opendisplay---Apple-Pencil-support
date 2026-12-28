@@ -68,6 +68,7 @@ object Messages {
         // Wi-Fi address would only invite a false cable upgrade (6.4). No
         // `power`: Android cannot power off without root (6.6).
         cursorPort?.let { put("cursorPort", it) }
+        put("touches", true) // can send every finger (6.9)
     }
 
     fun ping(t: Double): JSONObject = JSONObject().put("type", "ping").put("t", t)
@@ -99,6 +100,16 @@ object Messages {
 
     fun scroll(dx: Double, dy: Double): JSONObject =
         JSONObject().put("type", "scroll").put("dx", dx).put("dy", dy)
+
+    /** Every finger that is down (6.9). An empty list lifts all. */
+    fun touches(fingers: List<TouchFinger>, cancelled: Boolean, t: Double?): JSONObject = JSONObject().apply {
+        put("type", "touches")
+        put("contacts", JSONArray().apply {
+            fingers.forEach { put(JSONObject().put("id", it.id).put("x", it.x).put("y", it.y)) }
+        })
+        if (cancelled) put("cancelled", true)
+        t?.let { put("t", it) }
+    }
 
     fun simple(type: String): JSONObject = JSONObject().put("type", type)
 

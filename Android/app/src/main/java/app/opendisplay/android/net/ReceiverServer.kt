@@ -10,6 +10,7 @@ import app.opendisplay.android.protocol.Demux
 import app.opendisplay.android.protocol.Framing
 import app.opendisplay.android.protocol.Messages
 import app.opendisplay.android.protocol.PenInput
+import app.opendisplay.android.protocol.TouchFinger
 import app.opendisplay.android.protocol.WireProtocol
 import org.json.JSONObject
 import java.io.BufferedInputStream
@@ -70,6 +71,11 @@ class ReceiverServer(
 
     @Volatile var senderPv: Int = WireProtocol.ASSUMED_WHEN_ABSENT
         private set
+
+    /** Null while the sender takes no `touches`, else a number that is new each time it starts to. */
+    @Volatile var touchOffer: Int? = null
+        private set
+    private var touchOffers = 0
 
     private val loggedUnknownTypes = HashSet<String>()
 
@@ -224,6 +230,7 @@ class ReceiverServer(
             cursorSeq.reset()
             clock.reset()
             senderPv = WireProtocol.ASSUMED_WHEN_ABSENT
+            touchOffer = null
         }
         old?.close()
         listener.onSessionStarted(link.transport)
@@ -246,6 +253,9 @@ class ReceiverServer(
     fun sendTouch(phase: String, x: Double, y: Double) {
         send(Messages.touch(phase, x.coerceIn(0.0, 1.0), y.coerceIn(0.0, 1.0), senderNow()))
     }
+
+    fun sendTouches(fingers: List<TouchFinger>, cancelled: Boolean) =
+        send(Messages.touches(fingers, cancelled, senderNow()))
 
     fun sendScroll(dx: Double, dy: Double) = send(Messages.scroll(dx, dy))
 
@@ -332,6 +342,11 @@ class ReceiverServer(
                 val token = obj.optString("codec", "h264").lowercase()
                 listener.onStreamConfig(Codec.fromWire(token), token,
                     obj.optInt("width"), obj.optInt("height"), obj.optInt("framesPerSecond"))
+            }
+            "touchConfig" -> {
+                val enable = obj.optBoolean("enable")
+                Log.i(TAG, "native touch ${if (enable) "on" else "off"}")
+                touchOffer = if (enable) ++touchOffers else null
             }
             "sleeping" -> listener.onSenderSleeping()
             "updateRequired" -> listener.onUpdateRequired(
