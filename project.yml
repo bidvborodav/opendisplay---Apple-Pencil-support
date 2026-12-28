@@ -267,6 +267,8 @@ targets:
       - Mac/MacSender.swift
       - Mac/VirtualDisplay.swift
       - Mac/InputInjector.swift
+      - TouchHelper/Sources/TouchReport.swift
+      - TouchHelper/Sources/TouchPlaces.swift
       - Mac/Usbmux.swift
       - Mac/TestPatternWindow.swift
       - Mac/PortalWire.swift

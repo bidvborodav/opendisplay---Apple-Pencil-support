@@ -13,6 +13,18 @@ if [[ "${1:-}" == one ]]; then
   ./generate.sh
   xcodebuild -quiet -project OpenSidecar.xcodeproj -scheme $SCHEME -configuration Debug \
     -destination platform=macOS -derivedDataPath "${APP%%/Build/Products/*}" build
+  # Real touch needs a helper with a restricted entitlement, and only a paid team can sign it.
+  # The app works without it. An app with a real signature is left alone: a new file would break it.
+  rm -rf "$APP/Contents/Helpers"
+  if ! codesign -dv "$APP" 2>&1 | grep -q 'Signature=adhoc'; then
+    echo "No touch helper: this app has a real signature."
+  elif HELPER="$(TouchHelper/build.sh)"; then
+    mkdir "$APP/Contents/Helpers"
+    ditto "$HELPER" "$APP/Contents/Helpers/${HELPER:t}"
+    RESIGN=1
+  else
+    echo "No touch helper: fingers stay a simulated mouse."
+  fi
 else
   APP="build/Build/Products/Debug/OpenDisplay Dev.app"
   ID=com.peetzweg.opensidecar.mac.debug SCHEME=OpenSidecarMac NAME="OpenDisplay Dev"
@@ -30,7 +42,7 @@ fi
 # A real development signature is left untouched.
 STABLE_REQUIREMENT='designated => identifier "'$ID'"'
 if codesign -dv "$APP" 2>&1 | grep -q 'Signature=adhoc' \
-    && ! codesign -d -r- "$APP" 2>&1 | grep -Fq "$STABLE_REQUIREMENT"; then
+    && { [[ -n "${RESIGN:-}" ]] || ! codesign -d -r- "$APP" 2>&1 | grep -Fq "$STABLE_REQUIREMENT"; }; then
   codesign --force --sign - \
     --requirements "=$STABLE_REQUIREMENT" \
     --entitlements "$ENTITLEMENTS" \

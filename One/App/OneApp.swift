@@ -10,6 +10,7 @@ enum OneEntry {
         }
         #if DEBUG
         if RenderCommand.runIfAsked() { exit(0) }
+        TouchHelperCommand.runIfAsked()
         #endif
         if SingleCopy.handOver() { exit(0) }
         // The menu bar is the first choice of the mac that sends. A screen starts in the Dock.

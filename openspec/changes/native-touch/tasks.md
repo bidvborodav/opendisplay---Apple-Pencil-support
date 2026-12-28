@@ -15,8 +15,9 @@ Uses the spike's test app and its permission, both still needed. No app code yet
 
 ## 2. Gate: the helper
 
-- [ ] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, a UUID that is refused, the answers `ready` and `failed`, and `--check`
+- [x] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, a UUID that is refused, the answers `ready` and `failed`, and `--check`
 - [ ] 2.2 Sign it with its profile, put it in OpenDisplay One Debug through `run.sh one`, sign the app after it with the same requirement as before, and start the helper as a child; verify that OpenDisplay One keeps its permissions, and that `CGPreflightPostEventAccess` is true in the helper, with an entry for OpenDisplay One only. If it needs its own entry, ask the person before going on
+  Waits for the capability "HID Virtual Device (development)" on the App ID of the helper, which only the account holder can turn on.
 - [ ] 2.3 Verify that the app opens and streams without the helper, and with a helper whose profile is missing
 - [ ] 2.4 (touch screen) End the app with `kill -9` while the device exists; verify with `ioreg` that the device is gone
 
