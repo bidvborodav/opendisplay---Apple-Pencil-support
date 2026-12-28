@@ -102,7 +102,8 @@ struct ReceiverScreen: View {
         }
         .ignoresSafeArea(edges: isStreaming ? .all : [])
         .statusBarHidden(isStreaming)
-        .systemOverlaysHidden(isStreaming)
+        // iOS ignores the request for the edges while the home indicator is hidden.
+        .systemOverlaysHidden(isStreaming && model.receiver.touchOffer == nil)
         .edgeSwipesReachMac(isStreaming && model.receiver.touchOffer != nil)
         .sheet(isPresented: $showSettings) {
             SettingsView(receiver: model.receiver)
