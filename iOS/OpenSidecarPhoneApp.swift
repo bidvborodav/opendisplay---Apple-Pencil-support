@@ -103,6 +103,7 @@ struct ReceiverScreen: View {
         .ignoresSafeArea(edges: isStreaming ? .all : [])
         .statusBarHidden(isStreaming)
         .systemOverlaysHidden(isStreaming)
+        .edgeSwipesReachMac(isStreaming && model.receiver.touchOffer != nil)
         .sheet(isPresented: $showSettings) {
             SettingsView(receiver: model.receiver)
         }
@@ -514,6 +515,17 @@ extension View {
     func systemOverlaysHidden(_ hidden: Bool) -> some View {
         if #available(iOS 16, *) {
             persistentSystemOverlays(hidden ? .hidden : .automatic)
+        } else {
+            self
+        }
+    }
+
+    /// With real touch, macOS has its own swipes from the edges. The first swipe goes to the Mac,
+    /// a second one to the iPad or iPhone.
+    @ViewBuilder
+    func edgeSwipesReachMac(_ enabled: Bool) -> some View {
+        if #available(iOS 16, *) {
+            defersSystemGestures(on: enabled ? .all : [])
         } else {
             self
         }

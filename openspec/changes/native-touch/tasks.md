@@ -42,10 +42,15 @@ Uses the spike's test app and its permission, both still needed. No app code yet
 - [ ] 5.1 (touch screen) On the iPad and on an iPhone over the cable: tap, drag, scroll, pinch, rotate, hold a window button, and two hands, in Finder, Safari, Preview and Maps; verify each against the spec and note what differs from Sidecar on the same iPad
   Begun 2026-12-28, iPad Pro 11-inch over Wi-Fi: the person tried it with real fingers and reported "worked", without
   a result for each gesture. Log: native touch on 13:07:02 to 13:12:40 at least; three rotations, each off and on
-  again with the same helper; `inp50` 4 to 6 ms in the last 25 samples; WindowServer kept its process. Open: the cable, an iPhone, two hands, the
+  again with the same helper; `inp50` 4 to 6 ms in the last 25 samples; WindowServer kept its process. Open: an iPhone, two hands, the
   comparison with Sidecar.
+  Then, reported: scroll, pinch and drag work. Gestures with several fingers (Spotlight) are hard, and in full screen the
+  hidden menu bar and header almost never come back. Likely cause, not measured: iPadOS takes the edge swipes and the
+  gestures with four and five fingers. The app now defers the edge swipes (decision 9); to be tried on the iPad.
 - [ ] 5.2 (touch screen) Film the start of a drag, a long press and a tap at 240 fps, with and without native touch, over cable and Wi-Fi, and log the helper's own time from line to report. `inp50` and `inp95` cannot decide this: they start after the iPad's hold and end before the helper. Verify with ten takes of each
 - [ ] 5.3 (touch screen) Lock the iPad, pull the cable during a drag, rotate during a hold, and quit the app; verify that no finger stays down and that WindowServer keeps running
+  Begun 2026-12-28: cable to Wi-Fi and back, native touch came back within 0.1 seconds each time, and WindowServer kept its process.
+  The person reported that connecting and disconnecting worked. Whether a finger was down at the time is not known.
 - [ ] 5.4 Write the result with a recommendation: continue, change or stop; verify that each number points to a log
 
 ## Workflow follow-up

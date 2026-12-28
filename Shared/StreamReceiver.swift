@@ -90,7 +90,7 @@ final class StreamReceiver: ObservableObject {
     /// Set by a receiver whose fingers can go out as `touches` (PROTOCOL.md 6.9).
     var offersTouches = false
     /// Main thread: nil while the sender takes no `touches`, else a number that is new each time it starts to.
-    private(set) var touchOffer: Int?
+    @Published private(set) var touchOffer: Int?
     private var touchOffers = 0
 
     /// True when the connected Mac understands pencil/proximity wire messages.
