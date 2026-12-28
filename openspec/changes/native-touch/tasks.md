@@ -51,9 +51,13 @@ Uses the spike's test app and its permission, both still needed. No app code yet
   fingers turned off. With the home indicator hidden, Notification Center and Control Center still won at the top edge.
   With it visible they stay away, and the header in full screen appears and can be used.
 - [ ] 5.2 (touch screen) Film the start of a drag, a long press and a tap at 240 fps, with and without native touch, over cable and Wi-Fi, and log the helper's own time from line to report. `inp50` and `inp95` cannot decide this: they start after the iPad's hold and end before the helper. Verify with ten takes of each
-- [ ] 5.3 (touch screen) Lock the iPad, pull the cable during a drag, rotate during a hold, and quit the app; verify that no finger stays down and that WindowServer keeps running
+- [x] 5.3 (touch screen) Lock the iPad, pull the cable during a drag, rotate during a hold, and quit the app; verify that no finger stays down and that WindowServer keeps running
   Begun 2026-12-28: cable to Wi-Fi and back, native touch came back within 0.1 seconds each time, and WindowServer kept its process.
-  The person reported that connecting and disconnecting worked. Whether a finger was down at the time is not known.
+  The person reported that connecting and disconnecting worked.
+  Then on the iPad, asked to do each with a finger down: two unplugs (13:54:09 and 13:54:22), a lock (13:54:27, awake 13:54:35) and
+  two rotations (13:54:42 and 13:54:47). The person reported that it works. The log can't show the finger. Native touch came back
+  after each, and WindowServer kept its process. Quitting: the force quit of the Mac app is task 2.4; the app on the iPad was closed
+  at 13:42, and the session and the helper ended.
 - [ ] 5.4 Write the result with a recommendation: continue, change or stop; verify that each number points to a log
 
 ## Workflow follow-up
