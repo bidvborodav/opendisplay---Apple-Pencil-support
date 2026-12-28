@@ -46,7 +46,10 @@ Uses the spike's test app and its permission, both still needed. No app code yet
   comparison with Sidecar.
   Then, reported: scroll, pinch and drag work. Gestures with several fingers (Spotlight) are hard, and in full screen the
   hidden menu bar and header almost never come back. Likely cause, not measured: iPadOS takes the edge swipes and the
-  gestures with four and five fingers. The app now defers the edge swipes (decision 9); to be tried on the iPad.
+  gestures with four and five fingers. The app now defers the edge swipes (decision 9).
+  Tried on the iPad, by the person's report: Spotlight and Mission Control work with the iPad's gestures for four and five
+  fingers turned off. With the home indicator hidden, Notification Center and Control Center still won at the top edge.
+  With it visible they stay away, and the header in full screen appears and can be used.
 - [ ] 5.2 (touch screen) Film the start of a drag, a long press and a tap at 240 fps, with and without native touch, over cable and Wi-Fi, and log the helper's own time from line to report. `inp50` and `inp95` cannot decide this: they start after the iPad's hold and end before the helper. Verify with ten takes of each
 - [ ] 5.3 (touch screen) Lock the iPad, pull the cable during a drag, rotate during a hold, and quit the app; verify that no finger stays down and that WindowServer keeps running
   Begun 2026-12-28: cable to Wi-Fi and back, native touch came back within 0.1 seconds each time, and WindowServer kept its process.

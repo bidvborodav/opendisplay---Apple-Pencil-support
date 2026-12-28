@@ -46,7 +46,7 @@ The helper must never harm the app. Writing to a dead helper raises SIGPIPE, whi
 
 **8. Small additions in `MacSender`.** `touches` counts as proof that a device is awake, runs `checkInput()`, and feeds the existing delay measurement.
 
-**9. Swipes from the edges go to the Mac first.** macOS has touch gestures from the edges, and iPadOS would take them. While native touch is on, the app asks iPadOS to defer its own (`defersSystemGestures`, iOS 16): the first swipe goes to the Mac, a second one to the iPad. Gestures with four and five fingers can't be deferred by an app; the person can turn them off in the iPad's settings. Sidecar has the same conflict and offers a choice ("Use System Gestures with"), and a button for the menu bar in full screen.
+**9. Swipes from the edges go to the Mac first.** macOS has touch gestures from the edges, and iPadOS would take them. While native touch is on, the app asks iPadOS to defer its own (`defersSystemGestures`, iOS 16): the first swipe goes to the Mac, a second one to the iPad. The home indicator stays visible meanwhile: with it hidden, the iPad still took the swipes (tried on the iPad). Gestures with four and five fingers can't be deferred by an app; the person can turn them off in the iPad's settings. Sidecar has the same conflict and offers a choice ("Use System Gestures with"), and a button for the menu bar in full screen.
 
 ## Risks / Trade-offs
 
