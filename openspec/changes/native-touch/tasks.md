@@ -20,7 +20,8 @@ Uses the spike's test app and its permission, both still needed. No app code yet
   It needs no entry of its own. The capability "HID Virtual Device (development)" has to be turned on once for its App ID, by the account holder.
 - [ ] 2.3 Verify that the app opens and streams without the helper, and with a helper whose profile is missing
   Opening is verified: without a profile macOS ends the helper with signal 9, and the app goes on. Streaming is still open.
-- [ ] 2.4 (touch screen) End the app with `kill -9` while the device exists; verify with `ioreg` that the device is gone
+- [x] 2.4 (touch screen) End the app with `kill -9` while the device exists; verify with `ioreg` that the device is gone
+  On the iPad's display, 28 December: `ready` after 1.4 seconds, `--check` said yes, and helper and device were gone within 0.6 seconds.
 
 ## 3. The messages
 
