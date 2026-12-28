@@ -1,0 +1,33 @@
+  0.000  --cycle, macOS Version 27.4 (Build 26D5036g)
+  0.006  permission: true
+  1.019  display 19, (1512.0, -279.0, 834.0, 1194.0), UUID 512F9D74-9FC8-4A12-AA94-623DAA118A7D
+  1.625  window on the display: true
+  1.640  macOS: Filtering the log data using "subsystem == "com.apple.BackBoard" AND composedMessage CONTAINS[c] "digitizer""
+  3.717  touch before the device: false
+  3.766  macOS: Timestamp               Ty Process[PID:TID]
+  3.766  macOS: 2026-12-28 12:31:39.048 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006AD33) service:<BKIOHIDService: 0x7642e7d680; senderID: 0x10006AD33; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+  4.795  round 1: PASS, touch: false
+  4.798  touch screen closed
+  4.810  macOS: 2026-12-28 12:31:40.085 Df WindowServer[463:e7962] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006AD33) builtIn:0
+  4.810  macOS: 2026-12-28 12:31:40.085 Df WindowServer[463:e7962] [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x76404a9a00; touchScreen; accessory; builtIn: NO; displayIntegrated: YES; authenticated: NO; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; senderID: 0x10006AD33; contacts: contacts: []; destinations: []; latentSystemGestureDestinations: ()>
+  5.878  macOS: 2026-12-28 12:31:41.159 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006AD3D) service:<BKIOHIDService: 0x7642e7da40; senderID: 0x10006AD3D; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+  6.944  round 2: PASS, touch: false
+  6.947  touch screen closed
+  6.958  macOS: 2026-12-28 12:31:42.234 Df WindowServer[463:e78d7] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006AD3D) builtIn:0
+  6.958  macOS: 2026-12-28 12:31:42.234 Df WindowServer[463:e78d7] [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x76404e0300; touchScreen; accessory; builtIn: NO; displayIntegrated: YES; authenticated: NO; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; senderID: 0x10006AD3D; contacts: contacts: []; destinations: []; latentSystemGestureDestinations: ()>
+  7.989  macOS: 2026-12-28 12:31:43.276 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006ADB1) service:<BKIOHIDService: 0x7642e7d860; senderID: 0x10006ADB1; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+  9.014  round 3: PASS, touch: false
+  9.017  touch screen closed
+  9.018  macOS: 2026-12-28 12:31:44.304 Df WindowServer[463:e6f81] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006ADB1) builtIn:0
+  9.019  macOS: 2026-12-28 12:31:44.304 Df WindowServer[463:e6f81] [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x7643bc9f00; touchScreen; accessory; builtIn: NO; displayIntegrated: YES; authenticated: NO; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; senderID: 0x10006ADB1; contacts: contacts: []; destinations: []; latentSystemGestureDestinations: ()>
+ 10.072  macOS: 2026-12-28 12:31:45.358 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006ADBB) service:<BKIOHIDService: 0x7642e7f160; senderID: 0x10006ADBB; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+ 11.096  round 4: PASS, touch: false
+ 11.098  touch screen closed
+ 11.115  macOS: 2026-12-28 12:31:46.385 Df WindowServer[463:e6f7a] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006ADBB) builtIn:0
+ 11.115  macOS: 2026-12-28 12:31:46.385 Df WindowServer[463:e6f7a] [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x76404e0000; touchScreen; accessory; builtIn: NO; displayIntegrated: YES; authenticated: NO; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; senderID: 0x10006ADBB; contacts: contacts: []; destinations: []; latentSystemGestureDestinations: ()>
+ 12.169  macOS: 2026-12-28 12:31:47.442 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006ADCB) service:<BKIOHIDService: 0x7642e7d680; senderID: 0x10006ADCB; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+ 13.178  round 5: PASS, touch: false
+ 13.181  touch screen closed
+ 13.184  macOS: 2026-12-28 12:31:48.468 Df WindowServer[463:e7963] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006ADCB) builtIn:0
+ 13.184  macOS: 2026-12-28 12:31:48.468 Df WindowServer[463:e7963] [com.apple.BackBoard:TouchEvents] cancel -- digitizer did disappear:<BKDirectTouchState: 0x76404a9100; touchScreen; accessory; builtIn: NO; displayIntegrated: YES; authenticated: NO; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; senderID: 0x10006ADCB; contacts: contacts: []; destinations: []; latentSystemGestureDestinations: ()>
+ 15.256  finished

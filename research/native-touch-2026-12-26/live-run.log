@@ -1,0 +1,252 @@
+  0.000  --run, macOS Version 27.4 (Build 26D5036g)
+  0.005  permission: true
+  1.025  display 19, (1512.0, -279.0, 834.0, 1194.0), UUID 512F9D74-9FC8-4A12-AA94-623DAA118A7D
+  1.688  window on the display: true
+  1.706  macOS: Filtering the log data using "subsystem == "com.apple.BackBoard" AND composedMessage CONTAINS[c] "digitizer""
+  3.708  touch before the device: false
+  3.709  creating the touch screen
+  3.785  macOS: Timestamp               Ty Process[PID:TID]
+  3.785  macOS: 2026-12-28 12:30:57.601 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006A9AD) service:<BKIOHIDService: 0x7642e7d680; senderID: 0x10006A9AD; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+  3.801  check 1: PASS
+  4.810  touch with the device: false
+  4.828  recognizer: touch began, direct, event type 37, at (147.0, 477.0)
+  4.899  recognizer: touch ended, direct, event type 37, at (147.0, 477.0)
+  5.624  check 2: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 0)
+  5.712  button pressed, current event type 37
+  6.425  check 3: PASS (direct touches 0, other touches 0, mouse downs 0, button presses 1, pinch changes 0; pointer (692.30078125, 245.55859375) → (692.30078125, 245.55859375))
+  6.431  recognizer: touch began, direct, event type 37, at (107.0, 477.0)
+  6.432  recognizer: touch began, direct, event type 37, at (187.0, 477.0)
+  6.435  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.435  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.436  macOS: ]
+  6.436  macOS:     path: 0; {427, 537}; down; move; touchID: 0x28; {427, 537},
+  6.436  macOS:     path: 1; {507, 537}; down; move; touchID: 0x29; {507, 537}
+  6.436  macOS: ]
+  6.450  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.450  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.450  macOS: ]
+  6.450  macOS:     path: 0; {423, 537}; move; touchID: 0x28; {423, 537},
+  6.450  macOS:     path: 1; {511, 537}; move; touchID: 0x29; {511, 537}
+  6.450  macOS: ]
+  6.466  pinch: state 1, magnification 0.09090909090909083
+  6.469  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.470  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.470  macOS: ]
+  6.470  macOS:     path: 0; {419, 537}; move; touchID: 0x28; {419, 537},
+  6.470  macOS:     path: 1; {515, 537}; move; touchID: 0x29; {515, 537}
+  6.470  macOS: ]
+  6.487  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.487  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.487  macOS: ]
+  6.487  macOS:     path: 0; {415, 537}; move; touchID: 0x28; {415, 537},
+  6.487  macOS:     path: 1; {519, 537}; move; touchID: 0x29; {519, 537}
+  6.487  macOS: ]
+  6.491  pinch: state 2, magnification 0.18181818181818188
+  6.504  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.504  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.504  macOS: ]
+  6.505  macOS:     path: 0; {411, 537}; move; touchID: 0x28; {411, 537},
+  6.505  macOS:     path: 1; {523, 537}; move; touchID: 0x29; {523, 537}
+  6.505  macOS: ]
+  6.508  pinch: state 2, magnification 0.2727272727272727
+  6.525  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.526  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.526  pinch: state 2, magnification 0.36363636363636354
+  6.526  macOS: ]
+  6.526  macOS:     path: 0; {407, 537}; move; touchID: 0x28; {407, 537},
+  6.526  macOS:     path: 1; {527, 537}; move; touchID: 0x29; {527, 537}
+  6.526  macOS: ]
+  6.542  pinch: state 2, magnification 0.4545454545454546
+  6.542  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.542  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.543  macOS: ]
+  6.543  macOS:     path: 0; {403, 537}; move; touchID: 0x28; {403, 537},
+  6.543  macOS:     path: 1; {531, 537}; move; touchID: 0x29; {531, 537}
+  6.543  macOS: ]
+  6.559  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.559  pinch: state 2, magnification 0.5454545454545454
+  6.559  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.559  macOS: ]
+  6.559  macOS:     path: 0; {399, 537}; move; touchID: 0x28; {399, 537},
+  6.559  macOS:     path: 1; {535, 537}; move; touchID: 0x29; {535, 537}
+  6.559  macOS: ]
+  6.577  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.577  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.577  macOS: ]
+  6.578  macOS:     path: 0; {395, 537}; move; touchID: 0x28; {395, 537},
+  6.578  macOS:     path: 1; {539, 537}; move; touchID: 0x29; {539, 537}
+  6.578  macOS: ]
+  6.578  pinch: state 2, magnification 0.6363636363636365
+  6.595  pinch: state 2, magnification 0.7272727272727273
+  6.596  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.596  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.598  macOS: ]
+  6.598  macOS:     path: 0; {391, 537}; move; touchID: 0x28; {391, 537},
+  6.598  macOS:     path: 1; {543, 537}; move; touchID: 0x29; {543, 537}
+  6.599  macOS: ]
+  6.614  pinch: state 2, magnification 0.8181818181818181
+  6.616  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.616  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.616  macOS: ]
+  6.616  macOS:     path: 0; {387, 537}; move; touchID: 0x28; {387, 537},
+  6.616  macOS:     path: 1; {547, 537}; move; touchID: 0x29; {547, 537}
+  6.617  macOS: ]
+  6.631  pinch: state 2, magnification 0.9090909090909092
+  6.639  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.641  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.642  macOS: ]
+  6.642  macOS:     path: 0; {383, 537}; move; touchID: 0x28; {383, 537},
+  6.642  macOS:     path: 1; {551, 537}; move; touchID: 0x29; {551, 537}
+  6.642  macOS: ]
+  6.649  pinch: state 2, magnification 1.0
+  6.651  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.651  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.651  macOS: ]
+  6.651  macOS:     path: 0; {379, 537}; move; touchID: 0x28; {379, 537},
+  6.651  macOS:     path: 1; {555, 537}; move; touchID: 0x29; {555, 537}
+  6.651  macOS: ]
+  6.667  pinch: state 2, magnification 1.0909090909090908
+  6.668  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.668  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.668  macOS: ]
+  6.669  macOS:     path: 0; {375, 537}; move; touchID: 0x28; {375, 537},
+  6.669  macOS:     path: 1; {559, 537}; move; touchID: 0x29; {559, 537}
+  6.669  macOS: ]
+  6.685  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.685  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.685  macOS: ]
+  6.685  macOS:     path: 0; {371, 537}; move; touchID: 0x28; {371, 537},
+  6.685  macOS:     path: 1; {563, 537}; move; touchID: 0x29; {563, 537}
+  6.685  macOS: ]
+  6.687  pinch: state 2, magnification 1.1818181818181817
+  6.703  pinch: state 2, magnification 1.272727272727273
+  6.707  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.707  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.707  macOS: ]
+  6.708  macOS:     path: 0; {367, 537}; move; touchID: 0x28; {367, 537},
+  6.708  macOS:     path: 1; {567, 537}; move; touchID: 0x29; {567, 537}
+  6.708  macOS: ]
+  6.725  pinch: state 2, magnification 1.3636363636363638
+  6.726  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.726  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.726  macOS: ]
+  6.727  macOS:     path: 0; {363, 537}; move; touchID: 0x28; {363, 537},
+  6.727  macOS:     path: 1; {571, 537}; move; touchID: 0x29; {571, 537}
+  6.727  macOS: ]
+  6.742  pinch: state 2, magnification 1.4545454545454546
+  6.743  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.743  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.743  macOS: ]
+  6.743  macOS:     path: 0; {359, 537}; move; touchID: 0x28; {359, 537},
+  6.743  macOS:     path: 1; {575, 537}; move; touchID: 0x29; {575, 537}
+  6.744  macOS: ]
+  6.759  pinch: state 2, magnification 1.5454545454545454
+  6.760  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.760  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.760  macOS: ]
+  6.760  macOS:     path: 0; {355, 537}; move; touchID: 0x28; {355, 537},
+  6.760  macOS:     path: 1; {579, 537}; move; touchID: 0x29; {579, 537}
+  6.760  macOS: ]
+  6.775  pinch: state 2, magnification 1.6363636363636362
+  6.777  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.778  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.778  macOS: ]
+  6.778  macOS:     path: 0; {351, 537}; move; touchID: 0x28; {351, 537},
+  6.778  macOS:     path: 1; {583, 537}; move; touchID: 0x29; {583, 537}
+  6.778  macOS: ]
+  6.794  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.794  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.794  macOS: ]
+  6.795  pinch: state 2, magnification 1.727272727272727
+  6.795  macOS:     path: 0; {347, 537}; move; touchID: 0x28; {347, 537},
+  6.795  macOS:     path: 1; {587, 537}; move; touchID: 0x29; {587, 537}
+  6.796  macOS: ]
+  6.812  pinch: state 2, magnification 1.8181818181818183
+  6.816  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.816  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.816  macOS: ]
+  6.816  macOS:     path: 0; {343, 537}; move; touchID: 0x28; {343, 537},
+  6.816  macOS:     path: 1; {591, 537}; move; touchID: 0x29; {591, 537}
+  6.816  macOS: ]
+  6.830  pinch: state 2, magnification 1.9090909090909092
+  6.833  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.833  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.833  macOS: ]
+  6.834  macOS:     path: 0; {339, 537}; move; touchID: 0x28; {339, 537},
+  6.834  macOS:     path: 1; {595, 537}; move; touchID: 0x29; {595, 537}
+  6.834  macOS: ]
+  6.848  pinch: state 2, magnification 2.0
+  6.852  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.852  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.852  macOS: ]
+  6.852  macOS:     path: 0; {335, 537}; move; touchID: 0x28; {335, 537},
+  6.853  macOS:     path: 1; {599, 537}; move; touchID: 0x29; {599, 537}
+  6.853  macOS: ]
+  6.866  pinch: state 2, magnification 2.090909090909091
+  6.873  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.876  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.876  macOS: ]
+  6.876  macOS:     path: 0; {331, 537}; move; touchID: 0x28; {331, 537},
+  6.876  macOS:     path: 1; {603, 537}; move; touchID: 0x29; {603, 537}
+  6.877  macOS: ]
+  6.884  pinch: state 2, magnification 2.1818181818181817
+  6.884  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.884  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.884  macOS: ]
+  6.884  macOS:     path: 0; {327, 537}; move; touchID: 0x28; {327, 537},
+  6.884  macOS:     path: 1; {607, 537}; move; touchID: 0x29; {607, 537}
+  6.884  macOS: ]
+  6.901  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.901  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.901  macOS: ]
+  6.901  pinch: state 2, magnification 2.272727272727273
+  6.902  macOS:     path: 0; {323, 537}; move; touchID: 0x28; {323, 537},
+  6.902  macOS:     path: 1; {611, 537}; move; touchID: 0x29; {611, 537}
+  6.902  macOS: ]
+  6.919  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.920  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.920  macOS: ]
+  6.920  macOS:     path: 0; {319, 537}; move; touchID: 0x28; {319, 537},
+  6.920  pinch: state 2, magnification 2.3636363636363638
+  6.921  macOS:     path: 1; {615, 537}; move; touchID: 0x29; {615, 537}
+  6.922  macOS: ]
+  6.945  pinch: state 2, magnification 2.4545454545454546
+  6.945  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.946  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.946  macOS: ]
+  6.949  macOS:     path: 0; {315, 537}; move; touchID: 0x28; {315, 537},
+  6.949  macOS:     path: 1; {619, 537}; move; touchID: 0x29; {619, 537}
+  6.949  macOS: ]
+  6.959  pinch: state 2, magnification 2.5454545454545454
+  6.959  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.960  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.960  macOS: ]
+  6.960  macOS:     path: 0; {311, 537}; move; touchID: 0x28; {311, 537},
+  6.960  macOS:     path: 1; {623, 537}; move; touchID: 0x29; {623, 537}
+  6.960  macOS: ]
+  6.975  pinch: state 2, magnification 2.6363636363636362
+  6.976  macOS:     pathIndex: 0; touchIdentifier: 40; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB),
+  6.976  macOS:     pathIndex: 1; touchIdentifier: 41; touching; locked; destinations: ((hitTest); contextID: 0x1AC97BDE; windowID: 0x0; clientTaskName: 0xE65E3; clientConnectionIdentifier: 0x2500BB)
+  6.976  macOS: ]
+  6.976  macOS:     path: 0; {307, 537}; move; touchID: 0x28; {307, 537},
+  6.976  macOS:     path: 1; {627, 537}; move; touchID: 0x29; {627, 537}
+  6.976  macOS: ]
+  6.992  pinch: state 3, magnification 2.6363636363636362
+  6.994  macOS:     path: 0; {307, 537}; up; touchID: 0x28; {307, 537},
+  6.994  macOS:     path: 1; {627, 537}; up; touchID: 0x29; {627, 537}
+  6.994  macOS: ]
+  7.506  pinch: PASS (direct touches 2, other touches 0, mouse downs 0, button presses 0, pinch changes 30)
+  7.507  close button before: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+  7.609  hold: test window
+  7.820  event type 29 at (0.0, 1074.0)
+  9.246  held: own window 3684 NSStopLightControlWindow (1536.0, 743.0, 282.0, 192.0)
+  9.283  check 4: PASS (close button (14.0, 14.0), under the finger (26.0, 26.0))
+ 10.879  close button held: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 11.968  close button after: frame (9.0, 9.0, 14.0, 14.0), drawn (9.0, 9.0, 14.0, 14.0)
+ 13.878  TextEdit close button before: (1720.0, 225.0, 16.0, 16.0)
+ 13.997  hold: TextEdit
+ 17.287  TextEdit close button held: (1720.0, 225.0, 16.0, 16.0)
+ 18.474  touch screen closed
+ 18.475  macOS: 2026-12-28 12:31:12.290 Df WindowServer[463:e6855] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006A9AD) builtIn:0
+ 19.485  touch after the device: false
+ 20.506  finished

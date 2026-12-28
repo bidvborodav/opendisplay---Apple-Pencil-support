@@ -6,15 +6,16 @@
 
 Uses the spike's test app and its permission, both still needed. No app code yet.
 
-- [ ] 1.1 (touch screen) Run the spike with `--run --display <id>` on the display of a connected iPad; verify by its log that checks 1 to 3 pass there too, and by picture that the window buttons grow
-- [ ] 1.2 (touch screen) Add the display's `touchCapabilities` to the spike's log, before, during and after the device; verify that it changes to `multiTouch` and back
-- [ ] 1.3 (touch screen) Add an option that keeps the device for 30 seconds, then rotate the iPad while the device exists; verify whether the display's UUID stays the same and touch still lands under the finger
-- [ ] 1.4 (touch screen) Add an option that makes and removes the device five times on one display, which stays up and goes once at the end; verify that WindowServer keeps its process ID
-- [ ] 1.5 Add the results to `research/native-touch-2026-12-26/README.md`; verify that each claim points to a saved log or picture
+- [x] 1.1 (touch screen) Run the spike with `--run --display <id>` on the display of a connected iPad; verify by its log that checks 1 to 3 pass there too, and by picture that the window buttons grow
+- [x] 1.2 (touch screen) Add the display's `touchCapabilities` to the spike's log, before, during and after the device; verify that it changes to `multiTouch` and back
+  It does, but only for a newly started process. See decision 5.
+- [x] 1.3 (touch screen) Add an option that keeps the device for 30 seconds, then rotate the iPad while the device exists; verify whether the display's UUID stays the same and touch still lands under the finger
+- [x] 1.4 (touch screen) Add an option that makes and removes the device five times on one display, which stays up and goes once at the end; verify that WindowServer keeps its process ID
+- [x] 1.5 Add the results to `research/native-touch-2026-12-26/README.md`; verify that each claim points to a saved log or picture
 
 ## 2. Gate: the helper
 
-- [ ] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, and a UUID that is refused, and the answers `ready` and `failed`
+- [ ] 2.1 Add `TouchHelper/` from the spike's report and device code, with one line of input per set of fingers; verify with unit tests for the lines, the map from ids to places, an eleventh finger, a UUID that is refused, the answers `ready` and `failed`, and `--check`
 - [ ] 2.2 Sign it with its profile, put it in OpenDisplay One Debug through `run.sh one`, sign the app after it with the same requirement as before, and start the helper as a child; verify that OpenDisplay One keeps its permissions, and that `CGPreflightPostEventAccess` is true in the helper, with an entry for OpenDisplay One only. If it needs its own entry, ask the person before going on
 - [ ] 2.3 Verify that the app opens and streams without the helper, and with a helper whose profile is missing
 - [ ] 2.4 (touch screen) End the app with `kill -9` while the device exists; verify with `ioreg` that the device is gone

@@ -2,7 +2,7 @@
 
 ## Context
 
-- The spike proved scripted fingers on a display of its own. Not yet proven: a display that OpenDisplay streams, real fingers, and the delay.
+- The spike proved scripted fingers, on a display of its own and on an iPad that OpenDisplay streams. Not yet proven: real fingers, and the delay.
 - `Mac/InputInjector.swift` turns `touch` and `scroll` into mouse events. `MacSender` makes a new injector whenever the display starts or resumes.
 - On the iPad, `VideoView` holds a press back for 0.12 seconds or 10 points, because a second finger may turn it into a scroll. Native touch needs neither.
 - A restricted entitlement without a matching profile stops a program from launching. The development profile lists single Macs.
@@ -33,11 +33,11 @@ The helper must never harm the app. Writing to a dead helper raises SIGPIPE, whi
 
 **4. `hello` says that the receiver can, a message says when.** `hello.touches` is a plain optional field, like `cursorPort`. Without it the sender would make a touch screen for every device, also for those that never use one. `pv` stays, because `welcome` goes out before the display exists, and the touch screen can fail later. `touchConfig` can be sent again at any time. The receiver switches only when no finger is down, so a gesture never mixes both ways.
 
-**5. "Ready" needs a sign from macOS.** A touch screen that exists but is not bound to the display would leave the person with dead fingers. `NSScreen.touchCapabilities` is public since macOS 27; task 1.2 checks whether it turns to `multiTouch` for our display. The helper reads it, waits up to 3 seconds, and reports `failed` otherwise. If it does not, the change stops for a decision, because the log line from the spike is not something an app should depend on. After the sign the helper waits one second, as in the spike, and reports `ready`.
+**5. "Ready" needs a sign from macOS.** A touch screen that exists but is not bound to the display would leave the person with dead fingers. `NSScreen.touchCapabilities` is public since macOS 27 and turns to `multiTouch` for our display. Measured: a process that already runs keeps the old answer, a new one is right at once. So the helper starts itself again with `--check <UUID>`, a short run that only reads the value, as `--preflight-screen` does for Screen Recording. It repeats this for up to 3 seconds and reports `failed` otherwise. After the sign the helper waits one second, as in the spike, and reports `ready`.
 
 **6. `TouchSink` owns the touch screen of one display.** It follows the display, not the connection: fewer devices come and go, which matters for the risk below.
 - Start: after the display is up and capture runs, on macOS 27.4 or later, in extend mode, when `hello` announced `touches`.
-- Resize or rotation: lift the fingers first. Keep the device if the display's UUID is the same, or else replace it.
+- Resize or rotation: lift the fingers first. Keep the device if the display's UUID is the same, as it was in both measured rotations, or else replace it.
 - Connection lost or replaced: lift the fingers, keep the device, send `touchConfig` again after the next `hello`.
 - End, sleep, renumbering: lift, close the input, and release the display once the helper has exited; after 2 seconds it is ended by force. `stop()` must not wait for this. It already keeps the display until the capture has stopped (`keep(_:until:)`), and the helper's exit joins that.
 - Helper gone: send `enable` false. No second attempt in the same session.

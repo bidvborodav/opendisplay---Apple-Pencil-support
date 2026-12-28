@@ -1,0 +1,31 @@
+# Display 19 as read by `--displays`, started anew for each line. Copied from the terminal.
+# "device" is whether ioreg listed the touch screen a moment before.
+
+During --cycle (live-cycle.log):
+12:31:36  device no   touch: false
+12:31:37  device no   touch: false
+12:31:39  device yes  touch: true
+12:31:40  device no   touch: false
+12:31:42  device yes  touch: true
+12:31:43  device yes  touch: true
+12:31:44  device no   touch: false
+12:31:46  device no   touch: false
+12:31:47  device yes  touch: true
+12:31:49  device no   touch: false
+12:31:50  device no   touch: false
+12:31:52  device no   touch: false
+
+During --hold (live-rotation.log), touch screen made at 12:32:07:
+12:32:05  834 x 1194  touch: false
+12:32:08  834 x 1194  touch: true
+12:32:10  834 x 1194  touch: true
+12:32:13  834 x 1194  touch: true
+12:32:16  1194 x 834  touch: true
+12:32:18  1194 x 834  touch: true
+12:32:21  1194 x 834  touch: true
+12:32:23  834 x 1194  touch: true
+12:32:26  834 x 1194  touch: true
+12:32:29  834 x 1194  touch: true
+12:32:31  834 x 1194  touch: true
+12:32:34  834 x 1194  touch: true
+12:32:37  834 x 1194  touch: true

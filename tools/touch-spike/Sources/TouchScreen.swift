@@ -29,6 +29,7 @@ final class TouchScreen {
         let cancelled = cancelled
         IOHIDUserDeviceSetCancelHandler(device) { cancelled.signal() }
         IOHIDUserDeviceRegisterGetReportBlock(device) { type, id, report, length in
+            SpikeLog.write("macOS asks for report \(id), type \(type.rawValue)")
             guard type == kIOHIDReportTypeFeature, id == UInt32(TouchReport.featureID), length.pointee >= 2
             else { return kIOReturnUnsupported }
             report[0] = TouchReport.featureID

@@ -1,0 +1,22 @@
+  0.000  --hold, macOS Version 27.4 (Build 26D5036g)
+  0.006  permission: true
+  1.061  display 19, (1512.0, -279.0, 834.0, 1194.0), UUID 512F9D74-9FC8-4A12-AA94-623DAA118A7D
+  1.651  window on the display: true
+  1.663  macOS: Filtering the log data using "subsystem == "com.apple.BackBoard" AND composedMessage CONTAINS[c] "digitizer""
+  3.735  touch before the device: false
+  3.736  creating the touch screen
+  3.790  macOS: Timestamp               Ty Process[PID:TID]
+  3.791  macOS: 2026-12-28 12:32:07.118 Df WindowServer[463:f8e] [com.apple.BackBoard:TouchEvents] digitizer attached (sender 10006AF83) service:<BKIOHIDService: 0x7642e7d860; senderID: 0x10006AF83; eventSource: externalAccessory; primaryUsagePage: 0xD; primaryUsage: 0x4; name: OpenDisplay Touch Spike; transport: Virtual; displayUUID: 512F9D74-9FC8-4A12-AA94-623DAA118A7D; serviceStatus: matched>
+  3.817  check 1: PASS
+  4.874  touch with the device: false
+  4.875  rotate the device now; 30 seconds
+ 12.413  display changed: (1512.0, 81.0, 1194.0, 834.0), UUID the same, touch: true
+ 13.068  button pressed, current event type 37
+ 13.796  tap after the change: PASS (direct touches 0, other touches 0, mouse downs 0, button presses 1, pinch changes 0)
+ 21.915  display changed: (1512.0, -279.0, 834.0, 1194.0), UUID the same, touch: true
+ 22.576  button pressed, current event type 37
+ 23.278  tap after the change: PASS (direct touches 0, other touches 0, mouse downs 0, button presses 1, pinch changes 0)
+ 34.987  touch screen closed
+ 34.999  macOS: 2026-12-28 12:32:38.316 Df WindowServer[463:e8abe] [com.apple.BackBoard:TouchEvents] digitizer detached (sender 10006AF83) builtIn:0
+ 35.993  touch after the device: true
+ 37.012  finished

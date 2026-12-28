@@ -31,11 +31,27 @@ The buttons are grey in the first picture because another window was in front. T
 - **Is it treated like a built-in screen?** Yes for taps, pinch and enlarged window buttons on 27.4. Vibepollo saw no growth on 27.2.1.
 - **Before 27.3?** Not tested here.
 
+## On a live stream, 28 December 2026
+
+The same Mac and macOS, with an iPad Pro 11-inch (2nd generation) over USB, extended by OpenDisplay One Dev at 1668 × 2388. The fingers were still scripted.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Checks 1 to 4 and the pinch on the iPad's display | pass, 1 of 1; the pointer did not move, the close button went from 14 to 26 points | `live-run.log`, `live-held.png` |
+| Rotate to landscape and back with the touch screen in place | pass, 2 of 2: the display kept its UUID, and a tap after each turn pressed the button | `live-rotation.log` |
+| Make and remove the touch screen five times on one display | pass, 5 of 5; WindowServer kept its process | `live-cycle.log` |
+| macOS calls the display a touch screen (`NSScreen.touchCapabilities`) | yes, but only a newly started process sees it at once | `live-fresh-process.log` |
+
+A process that was already running kept the old answer: `false` with the device there (`live-run.log`, `live-cycle.log`), and `true` a second after it was gone (`live-rotation.log`). It noticed only when the display itself changed. A new process was right in every reading.
+
+macOS never asked the device for its number of fingers, so that is no sign of readiness (`live-cycle.log`).
+
+Not covered: a finger that is down while the iPad turns, a new display for each round, and whether the picture on the iPad showed each step.
+
 ## Not tested
 
 - Fingers from a real iPad, iPhone or Android device, and the delay they would add. All fingers were scripted.
-- A display that OpenDisplay streams. The test made its own.
-- Scrolling, the Dock, Mission Control, menus, more than two fingers, rotation, several displays.
+- Scrolling, the Dock, Mission Control, menus, more than two fingers, several displays.
 - Any macOS other than 27.4.
 - A build for other people's Macs.
 
