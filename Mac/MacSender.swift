@@ -179,7 +179,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private var dropsNetTotal = 0
     private var needsKeyframe = true
     private var connectionReady = false {
-        didSet { portal.setLink(connection, ready: connectionReady) }
+        didSet {
+            portal.setLink(connection, ready: connectionReady)
+            if !connectionReady { touchSink?.setLinked(false) }
+        }
     }
     // Queue-confined. A reconnect can land on a different receiver app at the
     // same address (e.g. an H.264-only release build): until this connection's
@@ -222,6 +225,10 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     private var lastHello: PhoneInfo?
     private var helloContinuation: CheckedContinuation<PhoneInfo, Error>?
     private var inputInjector: InputInjector?
+    /// Real touch for this session's display (PROTOCOL.md 6.9), if this Mac and the receiver can. On `queue`.
+    private var touchSink: TouchSink?
+    /// The helper failed once: this session stays with the simulated mouse. On `queue`.
+    private var touchFailed = false
 
     // Liveness: both sides ping every 2s; if nothing arrives for 5s the link
     // is half-open (e.g. usbmuxd accepted but the device is gone) — reconnect.
@@ -241,11 +248,19 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// when it asks for a keyframe or is touched.
     static func provesAwake(_ type: String, device: String?, sinceSleep: TimeInterval) -> Bool {
         switch type {
-        case "kf", "touch", "pencil": return true
+        case "kf", "touch", "touches", "pencil": return true
         case "hello": return !["iPhone", "iPad"].contains(device) || sinceSleep >= 40
         case "ping": return sinceSleep >= 40
         default: return false
         }
+    }
+
+    /// `t`: when the receiver sent the input, in this Mac's clock. On `queue`.
+    private func noteInputDelay(since t: Double) {
+        let delta = Date().timeIntervalSince1970 * 1000 - t
+        guard delta > -50, delta < 1000 else { return }
+        inputLatencies.append(max(delta, 0))
+        if inputLatencies.count > 240 { inputLatencies.removeFirst(120) }
     }
 
     /// Must be called on `queue`.
@@ -786,6 +801,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             throw NSError(domain: "MacSender", code: 7,
                           userInfo: [NSLocalizedDescriptionKey: "the receiver reported an invalid display size"])
         }
+        await removeTouchScreen()
         let requestedCanvas = canvasPlan.requested
         let bootstrapCanvas = canvasPlan.bootstrap
         let pointsWide = bootstrapCanvas.pointsWide
@@ -962,6 +978,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                                sourcePixelsHigh: vd.pixelsHigh,
                                receiver: info)
         try ensureActiveDisplay(vd)
+        addTouchScreen(to: vd.displayID, for: info)
 
         // Debug aid (`defaults write com.peetzweg.opensidecar.mac testPattern -bool true`):
         // an animated window on the virtual display generates a constant frame
@@ -976,6 +993,44 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// constraints. Loops until the stream matches the latest hello, so a
     /// capability update that arrives mid-rebuild is not lost.
     private var reconfiguring = false
+
+    private func addTouchScreen(to displayID: CGDirectDisplayID, for info: PhoneInfo) {
+        let refusal = TouchSink.refusal(offered: info.touches == true, enabled: TouchSink.isEnabled,
+                                        os: ProcessInfo.processInfo.operatingSystemVersion,
+                                        hasHelper: FileManager.default.isExecutableFile(atPath: TouchSink.helper.path))
+        if let refusal {
+            if TouchSink.isEnabled { Log.info("no native touch: \(refusal)") }
+            return
+        }
+        guard let uuid = CGDisplayCreateUUIDFromDisplayID(displayID)?.takeRetainedValue(),
+              let text = CFUUIDCreateString(nil, uuid) as String? else { return }
+        queue.async {
+            guard !self.stopped, self.touchSink == nil, !self.touchFailed else { return }
+            self.touchSink = TouchSink(displayUUID: text, queue: self.queue,
+                                       linked: self.connectionReady && self.helloSeenOnConnection) { [weak self] on in
+                Log.info("native touch \(on ? "on" : "off")")
+                self?.sendJSONFrame("{\"type\":\"\(WireMessage.touchConfig)\",\"enable\":\(on)}")
+            }
+        }
+    }
+
+    /// Before the display goes. Takes 2 seconds at most.
+    private func removeTouchScreen() async {
+        await withCheckedContinuation { done in closeTouchScreen { done.resume() } }
+    }
+
+    private func closeTouchScreen(then done: @escaping () -> Void) {
+        queue.async {
+            guard let sink = self.touchSink else { return done() }
+            self.touchSink = nil
+            if sink.failed { self.touchFailed = true }
+            sink.close(then: done)
+        }
+    }
+
+    private func pauseTouch(_ paused: Bool) {
+        queue.async { self.touchSink?.setPaused(paused) }
+    }
     /// The rebuild waiting out a burst of hellos; replaced by each new one.
     private var pendingReconfigure: Task<Void, Never>?
     private var lastSelectionChange: ContinuousClock.Instant?
@@ -1059,6 +1114,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     } else {
                         // Safety fallback for a system that refuses an in-place
                         // mode switch. This keeps the old recovery behaviour.
+                        await removeTouchScreen()
                         virtualDisplay = nil
                         try await setupExtend(target)
                     }
@@ -1154,6 +1210,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                                          scale: vd.scale)
         let dimensionsChanged = vd.pointsWide != pointsWide || vd.pointsHigh != pointsHigh
             || vd.scale != scale
+        // No finger may be down while the display changes. Its UUID stays (measured), and so does the touch screen.
+        pauseTouch(true)
+        defer { pauseTouch(false) }
         let didResize = if dimensionsChanged {
             await resizeInPlace(vd, pointsWide: pointsWide, pointsHigh: pointsHigh, scale: scale,
                                 arrangementKey: arrangementKey)
@@ -1338,6 +1397,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         let retired = stream
         stream = nil
         try? await retired?.stopCapture()
+        await removeTouchScreen()
         virtualDisplay = nil
         return displayID
     }
@@ -1539,6 +1599,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
         if let stream {
             Self.keep(virtualDisplay, until: { ended in stream.stopCapture { _ in ended() } })
         }
+        Self.keep(virtualDisplay, until: { closeTouchScreen(then: $0) }, atMost: 3)
         stream = nil
         virtualDisplay = nil
         close(connection, saying: ending)
@@ -2745,6 +2806,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 let previous = lastHello
                 lastHello = info
                 helloSeenOnConnection = true
+                touchSink?.setLinked(true)
                 if !awaitingWake { note(.heard) }
                 // A fresh dial classifies before the hello names the device —
                 // now that it has, decide again (see the comment on the func).
@@ -2799,13 +2861,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                let x = obj["x"] as? Double,
                let y = obj["y"] as? Double {
                 inputInjector?.handleTouch(phase: phase, x: x, y: y)
-                if let t = obj["t"] as? Double {
-                    let delta = Date().timeIntervalSince1970 * 1000 - t
-                    if delta > -50, delta < 1000 {
-                        inputLatencies.append(max(delta, 0))
-                        if inputLatencies.count > 240 { inputLatencies.removeFirst(120) }
-                    }
-                }
+                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
+            }
+        case WireMessage.touches:
+            checkInput()
+            if let fingers = TouchFinger.list(from: obj) {
+                touchSink?.send(fingers)
+                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
             }
         case "scroll":
             checkInput()
@@ -2823,13 +2885,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     azimuth: obj["azimuth"] as? Double ?? 0,
                     altitude: obj["altitude"] as? Double ?? (.pi / 2),
                     rotation: obj["rotation"] as? Double ?? 0)
-                if let t = obj["t"] as? Double {
-                    let delta = Date().timeIntervalSince1970 * 1000 - t
-                    if delta > -50, delta < 1000 {
-                        inputLatencies.append(max(delta, 0))
-                        if inputLatencies.count > 240 { inputLatencies.removeFirst(120) }
-                    }
-                }
+                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
             }
         case "proximity":
             if let entering = obj["entering"] as? Bool,
@@ -3270,8 +3326,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// Before the app quits: ends the connection, so that the receiver answers now.
     /// The display goes with the process.
     func sayGoodbye(then done: @escaping () -> Void) {
-        queue.async { [self] in
-            stopped = true   // nothing dials again
+        queue.async { self.stopped = true }   // nothing dials again
+        closeTouchScreen { [self] in
             guard connectionReady, let connection else { return done() }
             close(connection, saying: .ended, then: done)
             connectionReady = false

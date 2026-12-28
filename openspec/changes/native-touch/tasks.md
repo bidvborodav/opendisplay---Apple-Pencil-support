@@ -25,15 +25,17 @@ Uses the spike's test app and its permission, both still needed. No app code yet
 
 ## 3. The messages
 
-- [ ] 3.1 Describe `hello.touches`, `touchConfig` and `touches` in `PROTOCOL.md`; verify that the fields match #494
-- [ ] 3.2 iPhone and iPad: announce `touches` in `hello` and send every finger while native touch is on, as in decisions 4 and 7; verify with unit tests for ids, the last lift, a mode change with a finger down, the pen, a trackpad, and leaving the foreground
+- [x] 3.1 Describe `hello.touches`, `touchConfig` and `touches` in `PROTOCOL.md`; verify that the fields match #494
+- [x] 3.2 iPhone and iPad: announce `touches` in `hello` and send every finger while native touch is on, as in decisions 4 and 7; verify with unit tests for ids, the last lift, a mode change with a finger down, the pen, a trackpad, and leaving the foreground
 - [ ] 3.3 Verify that the iPad app and both Mac receivers build, and that touch and scroll are unchanged against a sender without `touchConfig`
+  All build. The check against an older sender needs the iPad.
 
 ## 4. The sender
 
-- [ ] 4.1 Add `Mac/TouchSink.swift` with the life cycle from decision 6 behind `-nativeTouch YES`; verify with unit tests and a stand-in for the helper: ready, failed, resize, connection lost, end, a helper that dies during a write, one that stops reading, and a receiver without `touches`
-- [ ] 4.2 Connect it in `MacSender`, with the additions from decision 8; verify that all unit tests pass and that both Mac apps build
+- [x] 4.1 Add `Mac/TouchSink.swift` with the life cycle from decision 6 behind `-nativeTouch YES`; verify with unit tests and a stand-in for the helper: ready, failed, resize, connection lost, end, a helper that dies during a write, one that stops reading, and a receiver without `touches`
+- [x] 4.2 Connect it in `MacSender`, with the additions from decision 8; verify that all unit tests pass and that both Mac apps build
 - [ ] 4.3 Verify against a fake receiver that no helper starts and no `touchConfig` is sent without the option, and with it when `hello` has no `touches`
+  The rule has unit tests. The check with the real app waits for the trial, since it makes a display.
 
 ## 5. Trial with real fingers
 

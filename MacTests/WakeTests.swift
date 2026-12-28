@@ -11,6 +11,7 @@ final class WakeTests: XCTestCase {
             XCTAssertFalse(awake("ping", device, 30))
             XCTAssertTrue(awake("kf", device, 1))
             XCTAssertTrue(awake("touch", device, 1))
+            XCTAssertTrue(awake("touches", device, 1))
             XCTAssertTrue(awake("hello", device, 40))
             XCTAssertTrue(awake("ping", device, 40))
         }

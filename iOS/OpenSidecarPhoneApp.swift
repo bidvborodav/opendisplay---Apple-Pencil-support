@@ -559,6 +559,7 @@ final class ReceiverModel: ObservableObject {
         receiver = StreamReceiver(displayLayer: AVSampleBufferDisplayLayer(),
                                   deviceKind: deviceKind,
                                   fallbackServiceName: UIDevice.current.name)
+        receiver.offersTouches = true
         // Seed with the whole screen in landscape; the view replaces it with
         // its window size on first layout, before any Mac connects.
         let native = UIScreen.main.nativeBounds.size   // portrait pixels
@@ -812,6 +813,8 @@ struct VideoLayerView: UIViewRepresentable {
             receiver?.sendProximity(entering: entering, x: x, y: y)
         }
         view.inputEngine.install(on: view)
+        NotificationCenter.default.addObserver(view, selector: #selector(VideoView.appLeavesForeground),
+                                               name: UIApplication.willResignActiveNotification, object: nil)
 
         let pan = UIPanGestureRecognizer(target: view, action: #selector(VideoView.didTwoFingerPan(_:)))
         pan.minimumNumberOfTouches = 2
@@ -1045,6 +1048,28 @@ struct VideoLayerView: UIViewRepresentable {
             touch.type == .pencil
         }
 
+        private var fingers = FingerTracker()
+
+        /// Real touch on the Mac: every finger goes out at once and the Mac decides what it means.
+        private func trackFingers(_ event: UIEvent?, cancelled: Bool) {
+            func isDown(_ touch: UITouch) -> Bool { touch.phase != .ended && touch.phase != .cancelled }
+            let down = (event?.touches(for: self) ?? []).filter { $0.type == .direct && isDown($0) }
+                .compactMap { touch in normalized(touch.location(in: self)).map { (ObjectIdentifier(touch), $0.x, $0.y) } }
+            let hasPen = event?.allTouches?.contains { isPencil($0) && isDown($0) } ?? false
+            if let list = fingers.update(down, penDown: hasPen, offer: receiver?.touchOffer) {
+                receiver?.sendTouches(list, cancelled: cancelled && list.isEmpty)
+            }
+        }
+
+        @objc fileprivate func appLeavesForeground() {
+            if fingers.liftAll() { receiver?.sendTouches([], cancelled: true) }
+        }
+
+        /// The scroll gesture would take the fingers away in the middle of a real touch.
+        override func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
+            !(recognizer is UIPanGestureRecognizer && fingers.isNative)
+        }
+
         private var twoFingerActive = false
         private var lastPan = CGPoint.zero
         private var lastNorm: (x: Double, y: Double) = (0.5, 0.5)
@@ -1208,8 +1233,9 @@ struct VideoLayerView: UIViewRepresentable {
         }
 
         private func routeTouches(_ phase: String, _ touches: Set<UITouch>, _ event: UIEvent?, ended: Bool) {
+            trackFingers(event, cancelled: phase == "cancelled")
             let pencil = touches.filter { isPencil($0) }
-            let finger = touches.filter { isFinger($0) }
+            let finger = touches.filter { isFinger($0) && !(fingers.isNative && $0.type == .direct) }
             let usePencilWire = receiver?.macSupportsPencilWire ?? false
 
             if !pencil.isEmpty {

@@ -87,6 +87,12 @@ final class StreamReceiver: ObservableObject {
     /// `framesPerSecond` from the last `streamConfig`; nil until the sender says.
     @Published private(set) var announcedFrameRate: Int?
 
+    /// Set by a receiver whose fingers can go out as `touches` (PROTOCOL.md 6.9).
+    var offersTouches = false
+    /// Main thread: nil while the sender takes no `touches`, else a number that is new each time it starts to.
+    private(set) var touchOffer: Int?
+    private var touchOffers = 0
+
     /// True when the connected Mac understands pencil/proximity wire messages.
     var macSupportsPencilWire: Bool { macProtocolVersion >= WireProtocol.pencilWireVersion }
 
@@ -753,6 +759,7 @@ final class StreamReceiver: ObservableObject {
             self.cursorState = (0.5, 0.5, false)
             self.cursorSprite = nil
             self.onCursor?(0.5, 0.5, false)
+            self.touchOffer = nil
             // What the previous sender said about itself is over too.
             if self.peerSignal != nil { self.peerSignal = nil }
             // The old connection can still be open. Without a reason the session only moved.
@@ -904,6 +911,13 @@ final class StreamReceiver: ObservableObject {
                 let msg = "OpenDisplay on the connecting computer is too old for this \(deviceKind) app. Update it there to reconnect."
                 DispatchQueue.main.async { self.peerSignal = .updateMac(message: msg) }
             }
+        case WireMessage.touchConfig:
+            let enable = obj["enable"] as? Bool ?? false
+            Log.info("native touch \(enable ? "on" : "off")")
+            DispatchQueue.main.async {
+                self.touchOffers += 1
+                self.touchOffer = enable && self.offersTouches ? self.touchOffers : nil
+            }
         case WireMessage.streamConfig:
             // H.264 remains implicit for old senders. New senders announce the
             // codec before the first binary frame.
@@ -1021,6 +1035,7 @@ final class StreamReceiver: ObservableObject {
         let panel = panelOverride ?? PanelAnnouncement(
             pixelsWide: devicePixelsWide, pixelsHigh: devicePixelsHigh, scale: deviceScale)
         hello["panel"] = panel.json
+        if offersTouches { hello["touches"] = true }
         // Additive joint capability. The legacy rectangle below stays on the
         // wire while independently updated senders remain in the field.
         var h264: [String: Any] = ["codec": "h264", "maxFrameRate": 60]
@@ -1163,6 +1178,14 @@ final class StreamReceiver: ObservableObject {
     /// measure touch→injection latency without doing its own clock sync.
     func sendTouch(phase: String, x: Double, y: Double) {
         var msg: [String: Any] = ["type": "touch", "phase": phase, "x": x, "y": y]
+        if let offset = clockOffsetMs { msg["t"] = nowMs + offset }
+        sendControl(msg)
+    }
+
+    /// Every finger that is down, for a sender that asked for them. An empty list lifts all.
+    func sendTouches(_ fingers: [TouchFinger], cancelled: Bool = false) {
+        var msg: [String: Any] = ["type": WireMessage.touches, "contacts": fingers.map(\.contact)]
+        if cancelled { msg["cancelled"] = true }
         if let offset = clockOffsetMs { msg["t"] = nowMs + offset }
         sendControl(msg)
     }

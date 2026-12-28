@@ -20,7 +20,7 @@
 
 **2. The app starts the helper as a child and talks through pipes.** One process per display. The helper gets the display's UUID as an argument, then one line per set of fingers. It answers with `ready` or `failed`. When its input closes, for any reason, it lifts all fingers and exits, and macOS removes the device with it. *Alternative:* an XPC service. It needs more parts for the same result. A child also uses the app's permission. Measured on macOS 27.4: started by OpenDisplay One Dev the helper may post input, started from a terminal it may not, and macOS names OpenDisplay as the responsible app. So the person adds no second entry.
 
-The helper must never harm the app. Writing to a dead helper raises SIGPIPE, which would end OpenDisplay, so the pipe has it switched off, and a failed write means "helper gone". Writes never wait: when the pipe is full, a newer set of fingers replaces the one that waits, unless that one lands or lifts a finger. A helper that has read nothing for one second is ended.
+The helper must never harm the app. Writing to a dead helper raises SIGPIPE, which would end OpenDisplay, so the pipe has it switched off, and a failed write means "helper gone". Writes never wait: when the pipe is full, a newer set of fingers replaces the one that waits, unless that one lands or lifts a finger. A helper that leaves the pipe full for one second is ended.
 
 **3. The messages follow #494.**
 
@@ -37,9 +37,9 @@ The helper must never harm the app. Writing to a dead helper raises SIGPIPE, whi
 
 **6. `TouchSink` owns the touch screen of one display.** It follows the display, not the connection: fewer devices come and go, which matters for the risk below.
 - Start: after the display is up and capture runs, on macOS 27.4 or later, in extend mode, when `hello` announced `touches`.
-- Resize or rotation: lift the fingers first. Keep the device if the display's UUID is the same, as it was in both measured rotations, or else replace it.
+- Resize or rotation: send `enable` false, lift the fingers, and send `true` when the picture is back. The device stays, since the display keeps its UUID (measured in both rotations). A new display gets a new device.
 - Connection lost or replaced: lift the fingers, keep the device, send `touchConfig` again after the next `hello`.
-- End, sleep, renumbering: lift, close the input, and release the display once the helper has exited; after 2 seconds it is ended by force. `stop()` must not wait for this. It already keeps the display until the capture has stopped (`keep(_:until:)`), and the helper's exit joins that.
+- End, sleep, renumbering: lift, close the input, and release the display once the helper has exited; after 2 seconds it is ended by force. `stop()` must not wait for this. It already keeps the display until the capture has stopped (`keep(_:until:)`), and keeps it for the helper's exit in the same way.
 - Helper gone: send `enable` false. No second attempt in the same session.
 
 **7. On the iPad, native touch goes around today's gesture code.** While it is on, the two-finger pan recognizer is disabled, since it could cancel the touches. No hold, no slop, no predicted positions. `.indirectPointer` and Apple Pencil keep their paths.
@@ -49,7 +49,7 @@ The helper must never harm the app. Writing to a dead helper raises SIGPIPE, whi
 ## Risks / Trade-offs
 
 - [WindowServer crashes when an input device comes or goes, as it may have on 27 December] → only for receivers that use it, and one device per display instead of one per connection; every run with a touch screen is agreed with the person first; after any WindowServer death the trial pauses, and the report is compared with the crash record. A crash in device or touch code fails the gate.
-- [Taking the device away just before the display makes the known freeze more likely] → the capture stops first, as today, then the device goes, then the display. A freeze of the known kind says nothing about touch by itself. The person then decides whether to go on.
+- [Taking the device away just before the display makes the known freeze more likely] → the display goes last, after both the capture and the device have ended. A freeze of the known kind says nothing about touch by itself. The person then decides whether to go on.
 - [A malformed UUID crashes WindowServer] → the check from the spike stays in the helper.
 - [Apps that do not know touch behave differently] → AppKit turns taps and pans into clicks and scrolls for them, says Apple's TN3212. Apps with their own event handling, such as grandMA3 (#310), are tried in the trial, not promised.
 - [Apple refuses the entitlement for distribution] → the feature stays for developers. Nothing in the app depends on it.

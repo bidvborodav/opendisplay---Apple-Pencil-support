@@ -36,6 +36,8 @@ enum WireMessage {
     static let closing = "closing"                  // phone -> Mac: app quit, end the session for good
     static let streamConfig = "streamConfig"        // Mac -> receiver: selected video operating point
     static let ending = "ending"                    // Mac -> receiver: why the session closes now
+    static let touchConfig = "touchConfig"          // Mac -> receiver: send every finger, or not (6.9)
+    static let touches = "touches"                  // receiver -> Mac: every finger on the glass (6.9)
     static let power = "power"                      // Mac -> receiver: shut down (PROTOCOL.md 6.6)
 
     // Input portal (PROTOCOL.md 6.8): the sender's mouse and keyboard on

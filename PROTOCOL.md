@@ -302,10 +302,11 @@ Coordinates use the conventions of section 7.
 
 | `type` | Since | Fields | Purpose |
 |---|---|---|---|
-| `hello` | pv 1 | `pixelsWide`, `pixelsHigh`, `scale`, `device`?, `id`?, `pv`?, `displayMaxFrameRate`?, `videoCaps`?, `panel`? | Identify the panel and receiver video capabilities; (re)sent on connect and whenever the panel changes |
+| `hello` | pv 1 | `pixelsWide`, `pixelsHigh`, `scale`, `device`?, `id`?, `pv`?, `displayMaxFrameRate`?, `videoCaps`?, `panel`?, `touches`? | Identify the panel and receiver video capabilities; (re)sent on connect and whenever the panel changes |
 | `ping` | pv 1 | `t` | Liveness + clock sync probe |
 | `touch` | pv 1 | `phase`, `x`, `y`, `t`? | Finger input |
 | `scroll` | pv 1 | `dx`, `dy` | Two-finger scroll |
+| `touches` | pv 3 (additive) | `contacts`, `cancelled`?, `t`? | Every finger on the glass (6.9) |
 | `pencil` | pv 3 | `phase`, `x`, `y`, `pressure`, `azimuth`, `altitude`, `rotation`, `t`? | Stylus input |
 | `proximity` | pv 3 | `entering`, `x`, `y` | Stylus hover enter/leave |
 | `kf` | pv 1 | none | Request an IDR (section 5.3) |
@@ -429,6 +430,7 @@ section 4.
 | `welcome` | pv 2 | `pv`, `min` | Sender's side of the version handshake |
 | `updateRequired` | pv 2 | `target`, `store`, `message` | Peer must update to continue |
 | `ending` | pv 3 (additive) | `why` | The sender closes this session on purpose |
+| `touchConfig` | pv 3 (additive) | `enable` | Send every finger, or go back to `touch` and `scroll` (6.9) |
 | `streamConfig` | pv 3 (additive) | `codec`, `width`, `height`, `framesPerSecond` | Selected video operating point |
 | `power` | pv 3 (additive) | `action` | Ask the receiver to power off (6.6) |
 | `portalLeave` | pv 3 (additive) | `s`, `cx`, `cy`, `f`, `x`, `y`, `edge` | The pointer left the video over an edge (6.8) |
@@ -845,6 +847,32 @@ Receivers that are not a computer of their own (phones, tablets) never offer
 a portal. The official Mac sender does not forward media keys, and takes
 the pointer back if secure input turns on while it is away.
 
+### 6.9 Real touch (`touches`)
+
+`touch` and `scroll` describe a pointer. A sender that can hand real touch to
+its system asks for every finger instead.
+
+* **Offer.** A receiver that can do this sets `hello.touches` to `true`. A
+  sender MUST NOT send `touchConfig` to any other receiver.
+* **Switch.** The sender sends `touchConfig` with `enable` `true` when it can
+  deliver real touch, and `false` as soon as it no longer can. It may do both
+  any number of times. A receiver starts every connection with it off.
+* **Fingers.** While it is on, the receiver sends `touches` whenever a finger
+  lands, moves or lifts, without delay and without predicted positions.
+  `contacts` (array) lists every finger that is down after the change as
+  `{id, x, y}`: `id` is an integer that stays the same until that finger
+  lifts, `x` and `y` are normalized (section 7). A finger that is missing has
+  lifted; an empty list lifts all. `cancelled` (bool) MAY be `true` with an
+  empty list when the system ended the touch. `t` is as in `touch`.
+* **Whole gestures.** A gesture lasts from the first finger that lands until
+  the last one lifts, and goes out one way only. A receiver applies
+  `touchConfig` to the next gesture. The rest of a gesture whose `enable` was
+  taken back is not sent at all, also when `true` follows.
+* **Lifting.** The sender lifts every finger when the connection is lost or
+  replaced and while its display changes. The receiver lifts them when its
+  app leaves the foreground or a stylus touches the glass.
+* Pencil and trackpad input stay as they are.
+
 ## 7. Coordinate spaces and units
 
 The most common third-party bug is a unit mismatch, so here is every space
@@ -861,7 +889,7 @@ sender).
 | `hello.panel.pixelsWide/High` | physical panel | pixels | current orientation |
 | `hello.panel.pointsWide/High` | receiver's own desktop | points | current orientation |
 | `hello.panel.scale` | none | real backing scale, may be fractional | n/a |
-| `touch.x/y`, `pencil.x/y`, `proximity.x/y`, `portalLeave.x/y`, `portalEnter.x/y` | video | normalized 0..1 | top-left, x right, y down |
+| `touch.x/y`, `touches.contacts[].x/y`, `pencil.x/y`, `proximity.x/y`, `portalLeave.x/y`, `portalEnter.x/y` | video | normalized 0..1 | top-left, x right, y down |
 | `portal*.cx/cy` | receiver's own desktop | points, running total since `portalLeave` | x right, y down |
 | `portalScroll.dx/dy` | receiver's own desktop | pixels, or lines when `px` is false | sender's scrolling sign |
 | `portalGesture.v/vel` | none | fraction of a full swipe, or a zoom or rotation step | the sender's gesture event: a swipe up counts down |
@@ -995,6 +1023,7 @@ Mechanics at a glance (the policy behind them lives in COMPATIBILITY.md):
 | 3 (additive) | `hello.power` and `power` (6.6); direct cable only |
 | 3 (additive) | `hello.panel` (6.7); `pixelsWide/High/scale` deprecated, removed at the next bump |
 | 3 (additive) | `portal` and the `portal*` messages (6.8); direct cable only |
+| 3 (additive) | `hello.touches`, `touchConfig` and `touches` (6.9); optional, `touch` and `scroll` remain the default |
 | 3 (additive) | `ending` (6.2); optional, a close without it has no known reason |
 | 4 (reserved) | Typed frame header replacing the section 4 demux heuristic (two-phase migration) |
 

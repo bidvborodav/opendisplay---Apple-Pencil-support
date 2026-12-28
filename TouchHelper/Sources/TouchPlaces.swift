@@ -1,26 +1,3 @@
-import Foundation
-
-/// A finger as the app sends it.
-struct TouchFinger: Equatable {
-    /// Any number, the same until the finger lifts.
-    var id: Int
-    /// 0...1 from the top left of the display.
-    var x: Double
-    var y: Double
-
-    /// One line of input: every finger that is down, as `id,x,y` with spaces between. Nil if anything is wrong with it.
-    static func parse(_ line: String) -> [TouchFinger]? {
-        var fingers: [TouchFinger] = []
-        for part in line.split(separator: " ") {
-            let fields = part.split(separator: ",", omittingEmptySubsequences: false)
-            guard fields.count == 3, let id = Int(fields[0]), let x = Double(fields[1]), let y = Double(fields[2]),
-                  x.isFinite, y.isFinite, !fingers.contains(where: { $0.id == id }) else { return nil }
-            fingers.append(.init(id: id, x: x, y: y))
-        }
-        return fingers
-    }
-}
-
 /// Gives each finger one of the places in the report, and lifts those that are missing.
 struct TouchPlaces {
     /// The finger in each place.

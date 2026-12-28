@@ -52,7 +52,7 @@ While native touch is on, the receiver SHALL send `touches` whenever a finger la
 
 #### Scenario: The mode changes while a finger is down
 - **WHEN** `touchConfig` arrives while a finger is down
-- **THEN** no new gesture starts from that finger, and the new mode applies once all fingers have lifted
+- **THEN** that finger never acts in the new mode, which applies once all fingers have lifted
 
 ### Requirement: No finger stays behind
 The sender SHALL lift every finger when the connection is lost or replaced, when the session ends, and before the display changes or goes away. A receiver SHALL lift every finger when its app leaves the foreground.
@@ -89,7 +89,7 @@ Native touch SHALL apply only to fingers on the glass.
 
 #### Scenario: The pen lands while a hand rests on the glass
 - **WHEN** Apple Pencil touches the glass while fingers are down
-- **THEN** the fingers lift on the Mac, and fingers are ignored until the pen lifts
+- **THEN** the fingers lift on the Mac, and each of them does nothing until it has left the glass
 
 #### Scenario: A trackpad on the iPad
 - **WHEN** the person clicks with a trackpad connected to the iPad

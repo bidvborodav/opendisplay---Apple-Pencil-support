@@ -8,6 +8,7 @@ targets:
     deploymentTarget: "27.0"
     sources:
       - path: Sources
+      - path: ../Shared/TouchFinger.swift
     settings:
       base:
         PRODUCT_NAME: OpenDisplay Touch
