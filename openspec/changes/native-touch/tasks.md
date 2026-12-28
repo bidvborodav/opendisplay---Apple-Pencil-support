@@ -44,7 +44,9 @@ Uses the spike's test app and its permission, both still needed. No app code yet
   a result for each gesture. Log: native touch on 13:07:02 to 13:12:40 at least; three rotations, each off and on
   again with the same helper; `inp50` 4 to 6 ms in the last 25 samples; WindowServer kept its process. Open: an iPhone, two hands, the
   comparison with Sidecar.
-  On an iPhone 16 Pro over the cable, native touch came on at 14:01:17 the same day; the gestures are not reported yet.
+  On an iPhone 16 Pro over the cable, native touch came on at 14:01:17 the same day; the gestures are not reported one by one.
+  Reported with iPad and iPhone connected together: each display is independent. Touch on both and the mouse on the Mac's own
+  screen work side by side, and none takes control from the others. Not reachable by touch: the Dock and a keyboard (change `touch-sidebar`).
   Then, reported on the iPad: scroll, pinch and drag work. Gestures with several fingers (Spotlight) are hard, and in full screen the
   hidden menu bar and header almost never come back. Likely cause, not measured: iPadOS takes the edge swipes and the
   gestures with four and five fingers. The app now defers the edge swipes (decision 9).
