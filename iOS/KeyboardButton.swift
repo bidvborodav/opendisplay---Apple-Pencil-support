@@ -1,40 +1,45 @@
 import SwiftUI
 
 /// Opens the keyboard. It floats over the picture: drag it along either side, where it stays.
-/// It fades while nobody uses it, since it covers a part of the Mac's desktop.
+/// While nobody uses it, it is a slim tab at the edge, since it covers a part of the Mac's desktop.
 struct KeyboardButton: View {
+    /// The camera cutout is at the left or right side, halfway down.
+    let cutoutAtSide: Bool
     let action: () -> Void
 
     @AppStorage("keyboardButtonOnRight") private var onRight = false
     /// 0 at the top, 1 at the bottom.
     @AppStorage("keyboardButtonHeight") private var height = 0.5
     @State private var dragged: CGPoint?
-    @State private var faded = false
+    @State private var tucked = false
 
     private let size: CGFloat = 44
     private let margin: CGFloat = 8
+    /// What shows of the tab. The rest of it is past the edge, so that only its inner corners are round.
+    private let tabWidth: CGFloat = 22
 
     var body: some View {
         GeometryReader { area in
-            let inset = size / 2 + margin
-            let room = max(1, area.size.height - 2 * inset)
-            let rest = CGPoint(x: onRight ? area.size.width - inset : inset, y: inset + room * height)
+            let isTab = tucked && dragged == nil
             Image(systemName: "keyboard")
-                .font(.title3)
+                .font(isTab ? .caption2 : .title3)
                 .foregroundColor(.primary)
-                .frame(width: size, height: size)
-                .background(.regularMaterial, in: Circle())
+                .frame(width: isTab ? tabWidth : size, height: isTab ? 64 : size)
+                .padding(onRight ? .trailing : .leading, isTab ? size - tabWidth : 0)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: isTab ? 12 : size / 2))
                 .shadow(radius: dragged == nil ? 2 : 8)
-                .opacity(faded && dragged == nil ? 0.4 : 1)
-                .contentShape(Circle())
-                .position(dragged ?? rest)
+                // Wider than it looks: a finger is.
+                .padding(onRight ? .leading : .trailing, isTab ? 10 : 0)
+                .contentShape(Rectangle())
+                .position(dragged ?? rest(in: area.size, isTab: isTab))
                 .gesture(
                     DragGesture(minimumDistance: 8, coordinateSpace: .named("picture"))
                         .onChanged { dragged = $0.location }
                         .onEnded { drag in
                             withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                                 onRight = drag.location.x > area.size.width / 2
-                                height = min(max(0, (drag.location.y - inset) / room), 1)
+                                let inset = size / 2 + margin
+                                height = min(max(0, (drag.location.y - inset) / max(1, area.size.height - 2 * inset)), 1)
                                 dragged = nil
                             }
                         }
@@ -48,9 +53,19 @@ struct KeyboardButton: View {
         }
         .coordinateSpace(name: "picture")
         .task(id: dragged == nil) {
-            faded = false
+            tucked = false
             guard dragged == nil, (try? await Task.sleep(nanoseconds: 3_000_000_000)) != nil else { return }
-            withAnimation(.easeOut(duration: 0.4)) { faded = true }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { tucked = true }
         }
+    }
+
+    private func rest(in area: CGSize, isTab: Bool) -> CGPoint {
+        let inset = size / 2 + margin
+        var y = inset + max(1, area.height - 2 * inset) * height
+        let middle = area.height / 2
+        if cutoutAtSide, abs(y - middle) < 105 { y = y < middle ? middle - 105 : middle + 105 }
+        // The tab with its hidden part and the room for the finger is `size + 10` wide.
+        let x = isTab ? tabWidth - size + (size + 10) / 2 : inset
+        return CGPoint(x: onRight ? area.width - x : x, y: y)
     }
 }

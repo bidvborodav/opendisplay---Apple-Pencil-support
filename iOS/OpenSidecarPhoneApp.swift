@@ -87,7 +87,7 @@ struct ReceiverScreen: View {
                         .animation(.easeOut(duration: 0.25), value: keyboard.shift)
                         .ignoresSafeArea()
                     if keyboardButton, model.receiver.takesTyping, !keyboard.isOpen {
-                        KeyboardButton { keyboard.open() }
+                        KeyboardButton(cutoutAtSide: keyboard.cutoutAtSide) { keyboard.open() }
                     }
                     if showAnalytics {
                         VStack {

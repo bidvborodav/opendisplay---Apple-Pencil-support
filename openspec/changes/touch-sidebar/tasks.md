@@ -9,9 +9,11 @@
   Dock answers to touch there, and an app borrowing the pointer for that push.
 - [x] 2.1 Messages in `PROTOCOL.md`, and the Mac posts text and named keys; unit tests for several languages, emoji, a malformed message and a lost connection
 - [x] 2.2 The Keyboard button and the text view on iPad and iPhone (the Dock waits for 1.1), with spoken names and 44 point targets; verify that both apps build and all unit tests pass
-- [x] 2.3 Polish, asked for after the first try: the button can be dragged to either side, stays there and fades; the extra keys have a solid bar
+- [x] 2.3 Polish, asked for after the first try: the button can be dragged to either side, stays there and tucks into a slim tab at the edge after 3 seconds; the extra keys have a solid bar
   and the arrows repeat while held; verify on the phone's own screen
-  Seen on the iPhone in portrait: bar, keys and button. Not yet seen: dragging, the fade, dark mode, landscape, the iPad.
+  Seen on the iPhone in portrait: bar, keys and button. Also seen there: dragging, the tab, and its place kept over an update.
+  Not yet seen: the tab on the right side, its place beside the camera in landscape, dark mode, the iPad.
+  Known: the picture moves up for the place touched last, which can be the wrong one. Better: the Mac says where the text field is.
 - [ ] 3.1 (touch screen, ask first) By hand on iPad and iPhone: type in two languages, delete, Return, open and hide the keyboard, rotate with it open, and use the Mac's mouse meanwhile
   Begun 29 December on an iPhone 16 Pro, by the person's report: letters arrive, also Ukrainian; emoji and delete work. In landscape the
   picture was zoomed and blurred for two seconds as it moved up; fixed, and checked on the phone in landscape: moved by 224 points twice,

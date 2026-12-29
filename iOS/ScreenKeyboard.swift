@@ -72,6 +72,9 @@ final class KeyboardControl: ObservableObject {
 
     func open() { field.becomeFirstResponder() }
 
+    /// On an iPhone in landscape, which has insets at both sides whichever side the camera is on.
+    var cutoutAtSide: Bool { (field.window?.safeAreaInsets.left ?? 0) > 0 }
+
     @objc private func keyboardMoves(_ note: Notification) {
         guard let window = field.window,
               let frame = note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
