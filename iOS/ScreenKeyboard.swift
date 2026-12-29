@@ -18,7 +18,10 @@ final class ScreenKeyboard: UITextView, UITextViewDelegate {
         smartQuotesType = .no
         smartDashesType = .no
         smartInsertDeleteType = .no
-        inputAccessoryView = keyBar()
+        inputAccessoryView = ExtraKeys(onKey: { [weak self] key in
+            self?.startAfresh()
+            self?.onTyping(.key(key))
+        }, onHide: { [weak self] in _ = self?.resignFirstResponder() })
     }
 
     required init?(coder: NSCoder) { fatalError("not used") }
@@ -49,38 +52,6 @@ final class ScreenKeyboard: UITextView, UITextViewDelegate {
     func textViewDidEndEditing(_ textView: UITextView) {
         startAfresh()
         onOpen(false)
-    }
-
-    // MARK: Keys that the device's keyboard lacks
-
-    private func keyBar() -> UIToolbar {
-        func item(_ image: String, _ label: String, _ action: @escaping () -> Void) -> UIBarButtonItem {
-            let item = UIBarButtonItem(title: nil, image: UIImage(systemName: image),
-                                       primaryAction: UIAction { _ in action() })
-            item.image = UIImage(systemName: image)
-            item.accessibilityLabel = label
-            return item
-        }
-        func key(_ image: String, _ label: String, _ key: Typing.Key) -> UIBarButtonItem {
-            item(image, label) { [weak self] in
-                self?.startAfresh()
-                self?.onTyping(.key(key))
-            }
-        }
-        let bar = UIToolbar(frame: CGRect(x: 0, y: 0, width: 320, height: 44))
-        bar.autoresizingMask = .flexibleWidth
-        bar.items = [
-            key("escape", "Escape", .escape),
-            key("arrow.right.to.line", "Tab", .tab),
-            .flexibleSpace(),
-            key("arrow.left", "Left", .left),
-            key("arrow.up", "Up", .up),
-            key("arrow.down", "Down", .down),
-            key("arrow.right", "Right", .right),
-            .flexibleSpace(),
-            item("keyboard.chevron.compact.down", "Hide Keyboard") { [weak self] in _ = self?.resignFirstResponder() },
-        ]
-        return bar
     }
 }
 

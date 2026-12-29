@@ -34,25 +34,6 @@ extension UIWindow {
     }
 }
 
-/// Opens the keyboard. At the left edge, clear of scroll bars and window buttons.
-struct KeyboardButton: View {
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Image(systemName: "keyboard")
-                .font(.title3)
-                .foregroundColor(.primary)
-                .frame(width: 44, height: 44)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
-        }
-        .accessibilityLabel("Keyboard")
-        .opacity(0.8)
-        .padding(.leading, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-    }
-}
-
 // MARK: - Root screen
 
 struct ReceiverScreen: View {
@@ -423,7 +404,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Typing")
                 } footer: {
-                    Text("Shows a button at the left edge of the picture that opens the keyboard. It appears when the Mac supports real touch.")
+                    Text("Shows a button at the edge of the picture that opens the keyboard. Drag it to move it. It appears when the Mac supports real touch.")
                 }
 
                 Section {
