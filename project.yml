@@ -48,6 +48,14 @@ schemes:
       config: UITest
       targets:
         - OpenDisplayOneUITests
+  UITests-iOS:
+    build:
+      targets:
+        OpenSidecariOS: all
+        OpenDisplayiOSUITests: [test]
+    test:
+      targets:
+        - OpenDisplayiOSUITests
 # DEVELOPMENT_TEAM comes from the environment (see generate.sh / .env) so no
 # personal team ID lives in the repo. Unset = unsigned, fine for CI.
 settings:
@@ -321,6 +329,21 @@ targets:
         # run, which fails the build before a single test executes.
         GENERATE_INFOPLIST_FILE: "YES"
         SWIFT_OBJC_BRIDGING_HEADER: Mac/OpenSidecarMac-Bridging-Header.h
+  OpenDisplayiOSUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - UITests/Support
+      - UITests/PageObjects/iOS
+      - UITests/Tests/iOS
+      - path: linux/testdata/clip-320x180-30.h264
+        buildPhase: resources
+    dependencies:
+      - target: OpenSidecariOS
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: "YES"
   OpenSidecariOS:
     type: application
     platform: iOS

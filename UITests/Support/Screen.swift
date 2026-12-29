@@ -28,6 +28,7 @@ extension XCUIElement {
         !exists || waitForNonExistence(timeout: seconds)
     }
 
+    #if os(macOS)
     /// A click on something that still moves lands where it was.
     func clickWhenStill() {
         var last = CGRect.null
@@ -41,4 +42,5 @@ extension XCUIElement {
     /// A plain click first asks every app with a window at that spot. WindowManager never answers,
     /// and that costs a minute.
     func clickCentre() { coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).click() }
+    #endif
 }

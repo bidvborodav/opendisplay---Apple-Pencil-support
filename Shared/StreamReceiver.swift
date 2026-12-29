@@ -314,7 +314,11 @@ final class StreamReceiver: ObservableObject {
         return fresh
     }()
 
-    private var advertisedService: NWListener.Service {
+    private var advertisedService: NWListener.Service? {
+        #if DEBUG
+        // UI tests: a sender that sees the app could connect to it.
+        if UserDefaults.standard.string(forKey: "advertise") == "NO" { return nil }
+        #endif
         var txt = NWTXTRecord()
         txt["id"] = Self.installID
         txt["pv"] = String(WireProtocol.version)   // issue #132
