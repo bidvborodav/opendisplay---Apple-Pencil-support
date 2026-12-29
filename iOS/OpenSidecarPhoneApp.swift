@@ -101,9 +101,10 @@ struct ReceiverScreen: View {
                                    keyboard: keyboard,
                                    useMetal: metalRenderer)
                         .id(metalRenderer)   // rebuild the layer tree on toggle
-                        .ignoresSafeArea()
+                        // Inside the safe area rule: outside, it would resize the picture as it moves.
                         .offset(y: -keyboard.shift)
                         .animation(.easeOut(duration: 0.25), value: keyboard.shift)
+                        .ignoresSafeArea()
                     if keyboardButton, model.receiver.takesTyping, !keyboard.isOpen {
                         KeyboardButton { keyboard.open() }
                     }
