@@ -2,7 +2,7 @@
 import Foundation
 
 /// `--touch-helper <arguments>`: start the touch helper as a child of this app, as a session
-/// will, and end with its exit code. Its input stays open until this app ends.
+/// will, and end with its exit code. It reads this app's input: `open --stdin <fifo>` can send it fingers.
 enum TouchHelperCommand {
     static func runIfAsked() {
         guard let at = CommandLine.arguments.firstIndex(of: "--touch-helper") else { return }
@@ -10,8 +10,6 @@ enum TouchHelperCommand {
         helper.executableURL = Bundle.main.bundleURL
             .appendingPathComponent("Contents/Helpers/OpenDisplay Touch.app/Contents/MacOS/OpenDisplay Touch")
         helper.arguments = Array(CommandLine.arguments.dropFirst(at + 1))
-        let input = Pipe()
-        helper.standardInput = input
         do { try helper.run() } catch {
             print("no helper: \(error.localizedDescription)")
             exit(1)
