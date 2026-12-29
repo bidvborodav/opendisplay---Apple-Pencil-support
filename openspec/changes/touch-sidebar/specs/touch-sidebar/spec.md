@@ -4,7 +4,7 @@
 
 ### Requirement: Typing on the device
 
-While real touch is on, the app on iPad and iPhone SHALL offer a button that opens the device's keyboard, and what is typed SHALL reach the window in front on the Mac.
+When the Mac offers typing together with real touch, the app on iPad and iPhone SHALL offer a button that opens the device's keyboard, and what is typed SHALL reach the window in front on the Mac.
 
 #### Scenario: Typing
 

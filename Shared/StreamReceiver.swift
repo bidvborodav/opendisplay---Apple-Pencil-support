@@ -92,6 +92,8 @@ final class StreamReceiver: ObservableObject {
     /// Main thread: nil while the sender takes no `touches`, else a number that is new each time it starts to.
     @Published private(set) var touchOffer: Int?
     private var touchOffers = 0
+    /// The sender takes what is typed here (PROTOCOL.md 6.10).
+    @Published private(set) var takesTyping = false
 
     /// True when the connected Mac understands pencil/proximity wire messages.
     var macSupportsPencilWire: Bool { macProtocolVersion >= WireProtocol.pencilWireVersion }
@@ -760,6 +762,7 @@ final class StreamReceiver: ObservableObject {
             self.cursorSprite = nil
             self.onCursor?(0.5, 0.5, false)
             self.touchOffer = nil
+            self.takesTyping = false
             // What the previous sender said about itself is over too.
             if self.peerSignal != nil { self.peerSignal = nil }
             // The old connection can still be open. Without a reason the session only moved.
@@ -913,10 +916,12 @@ final class StreamReceiver: ObservableObject {
             }
         case WireMessage.touchConfig:
             let enable = obj["enable"] as? Bool ?? false
+            let typing = obj["typing"] as? Bool ?? false
             Log.info("native touch \(enable ? "on" : "off")")
             DispatchQueue.main.async {
                 self.touchOffers += 1
                 self.touchOffer = enable && self.offersTouches ? self.touchOffers : nil
+                self.takesTyping = typing && self.offersTouches
             }
         case WireMessage.streamConfig:
             // H.264 remains implicit for old senders. New senders announce the
@@ -1189,6 +1194,8 @@ final class StreamReceiver: ObservableObject {
         if let offset = clockOffsetMs { msg["t"] = nowMs + offset }
         sendControl(msg)
     }
+
+    func sendTyping(_ typing: Typing) { sendControl(typing.message) }
 
     /// Two-finger scroll: dx/dy in video pixels (natural-scrolling sign).
     func sendScroll(dx: Double, dy: Double) {

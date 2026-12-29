@@ -271,6 +271,7 @@ targets:
       - TouchHelper/Sources/TouchPlaces.swift
       - Mac/TouchSink.swift
       - iOS/FingerTracker.swift
+      - iOS/TypingBuffer.swift
       - Mac/Usbmux.swift
       - Mac/TestPatternWindow.swift
       - Mac/PortalWire.swift
@@ -285,6 +286,7 @@ targets:
       - Shared/AppStore.swift
       - Shared/Protocol.swift
       - Shared/TouchFinger.swift
+      - Shared/Typing.swift
       - Shared/DirectCable.swift
       - Shared/LogSnapshot.swift
       - MacReceiver/FullscreenPreference.swift

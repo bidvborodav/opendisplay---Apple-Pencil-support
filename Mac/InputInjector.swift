@@ -126,6 +126,37 @@ final class InputInjector {
         event.post(tap: .cghidEventTap)
     }
 
+    /// Types into the window in front. The pointer stays where it is.
+    func type(_ typing: Typing) {
+        Self.keyEvents(for: typing, source: source).forEach { $0.post(tap: .cghidEventTap) }
+    }
+
+    /// Every key goes down and up at once, so that a lost connection can't leave one down.
+    static func keyEvents(for typing: Typing, source: CGEventSource?) -> [CGEvent] {
+        func press(_ code: CGKeyCode, _ text: String? = nil) -> [CGEvent] {
+            [true, false].compactMap { down in
+                let event = CGEvent(keyboardEventSource: source, virtualKey: code, keyDown: down)
+                event?.flags = []   // a key held on the Mac must not turn text into a shortcut
+                if let text { event?.keyboardSetUnicodeString(stringLength: text.utf16.count, unicodeString: Array(text.utf16)) }
+                return event
+            }
+        }
+        switch typing {
+        case .text(let text): return text.flatMap { press($0 == " " ? 49 : 0, String($0)) }
+        case .key(let key):
+            switch key {
+            case .return: return press(36)
+            case .delete: return press(51)
+            case .tab: return press(48)
+            case .escape: return press(53)
+            case .left: return press(123)
+            case .right: return press(124)
+            case .down: return press(125)
+            case .up: return press(126)
+            }
+        }
+    }
+
     func handleProximity(entering: Bool, x: Double, y: Double) {
         setProximity(entering: entering, at: screenPoint(nx: x, ny: y))
     }

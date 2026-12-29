@@ -307,6 +307,7 @@ Coordinates use the conventions of section 7.
 | `touch` | pv 1 | `phase`, `x`, `y`, `t`? | Finger input |
 | `scroll` | pv 1 | `dx`, `dy` | Two-finger scroll |
 | `touches` | pv 3 (additive) | `contacts`, `cancelled`?, `t`? | Every finger on the glass (6.9) |
+| `typing` | pv 3 (additive) | `text` or `key` | Typed on the receiver's keyboard (6.10) |
 | `pencil` | pv 3 | `phase`, `x`, `y`, `pressure`, `azimuth`, `altitude`, `rotation`, `t`? | Stylus input |
 | `proximity` | pv 3 | `entering`, `x`, `y` | Stylus hover enter/leave |
 | `kf` | pv 1 | none | Request an IDR (section 5.3) |
@@ -430,7 +431,7 @@ section 4.
 | `welcome` | pv 2 | `pv`, `min` | Sender's side of the version handshake |
 | `updateRequired` | pv 2 | `target`, `store`, `message` | Peer must update to continue |
 | `ending` | pv 3 (additive) | `why` | The sender closes this session on purpose |
-| `touchConfig` | pv 3 (additive) | `enable` | Send every finger, or go back to `touch` and `scroll` (6.9) |
+| `touchConfig` | pv 3 (additive) | `enable`, `typing`? | Send every finger, or go back to `touch` and `scroll` (6.9) |
 | `streamConfig` | pv 3 (additive) | `codec`, `width`, `height`, `framesPerSecond` | Selected video operating point |
 | `power` | pv 3 (additive) | `action` | Ask the receiver to power off (6.6) |
 | `portalLeave` | pv 3 (additive) | `s`, `cx`, `cy`, `f`, `x`, `y`, `edge` | The pointer left the video over an edge (6.8) |
@@ -872,6 +873,20 @@ its system asks for every finger instead.
   replaced and while its display changes. The receiver lifts them when its
   app leaves the foreground or a stylus touches the glass.
 * Pencil and trackpad input stay as they are.
+
+### 6.10 Typing (`typing`)
+
+A receiver used by touch alone has no keyboard but its own.
+
+* **Offer.** A sender that takes typing sets `typing` (bool) to `true` in
+  `touchConfig`, whatever `enable` says. Without it a receiver MUST NOT send
+  `typing`. A receiver starts every connection with it off.
+* **Content.** A message has either `text`, one or more characters in any
+  language, or `key`, one of `return`, `delete`, `tab`, `escape`, `left`,
+  `right`, `up`, `down`. `delete` removes what is before the insertion point.
+  A sender ignores a message with neither, or with a key it does not know.
+* **Delivery.** The sender types into the window that has its keyboard focus.
+  A key goes down and up at once; none is ever held.
 
 ## 7. Coordinate spaces and units
 

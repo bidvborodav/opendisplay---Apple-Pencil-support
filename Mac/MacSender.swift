@@ -248,7 +248,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     /// when it asks for a keyframe or is touched.
     static func provesAwake(_ type: String, device: String?, sinceSleep: TimeInterval) -> Bool {
         switch type {
-        case "kf", "touch", "touches", "pencil": return true
+        case "kf", "touch", "touches", "typing", "pencil": return true
         case "hello": return !["iPhone", "iPad"].contains(device) || sinceSleep >= 40
         case "ping": return sinceSleep >= 40
         default: return false
@@ -1009,7 +1009,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
             self.touchSink = TouchSink(displayUUID: text, queue: self.queue,
                                        linked: self.connectionReady && self.helloSeenOnConnection) { [weak self] on in
                 Log.info("native touch \(on ? "on" : "off")")
-                self?.sendJSONFrame("{\"type\":\"\(WireMessage.touchConfig)\",\"enable\":\(on)}")
+                self?.sendJSONFrame("{\"type\":\"\(WireMessage.touchConfig)\",\"enable\":\(on),\"typing\":true}")
             }
         }
     }
@@ -2869,6 +2869,9 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                 touchSink?.send(fingers)
                 if let t = obj["t"] as? Double { noteInputDelay(since: t) }
             }
+        case WireMessage.typing:
+            checkInput()
+            if let typing = Typing(message: obj) { inputInjector?.type(typing) }
         case "scroll":
             checkInput()
             if let dx = obj["dx"] as? Double, let dy = obj["dy"] as? Double {

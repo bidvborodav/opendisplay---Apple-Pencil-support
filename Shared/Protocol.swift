@@ -38,6 +38,7 @@ enum WireMessage {
     static let ending = "ending"                    // Mac -> receiver: why the session closes now
     static let touchConfig = "touchConfig"          // Mac -> receiver: send every finger, or not (6.9)
     static let touches = "touches"                  // receiver -> Mac: every finger on the glass (6.9)
+    static let typing = "typing"                    // receiver -> Mac: typed on the receiver's keyboard (6.10)
     static let power = "power"                      // Mac -> receiver: shut down (PROTOCOL.md 6.6)
 
     // Input portal (PROTOCOL.md 6.8): the sender's mouse and keyboard on

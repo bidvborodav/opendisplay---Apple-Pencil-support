@@ -34,11 +34,32 @@ extension UIWindow {
     }
 }
 
+/// Opens the keyboard. At the left edge, clear of scroll bars and window buttons.
+struct KeyboardButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "keyboard")
+                .font(.title3)
+                .foregroundColor(.primary)
+                .frame(width: 44, height: 44)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+        }
+        .accessibilityLabel("Keyboard")
+        .opacity(0.8)
+        .padding(.leading, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
 // MARK: - Root screen
 
 struct ReceiverScreen: View {
     @StateObject private var model = ReceiverModel()
     @StateObject private var versionGate = VersionGate()
+    @StateObject private var keyboard = KeyboardControl()
+    @AppStorage("keyboardButton") private var keyboardButton = true
     @State private var showSettings = false
     @State private var showOnboarding = false
     @State private var nagDismissed = false
@@ -77,9 +98,15 @@ struct ReceiverScreen: View {
                     Color.black.ignoresSafeArea()
                     VideoLayerView(displayLayer: model.receiver.displayLayer,
                                    receiver: model.receiver,
+                                   keyboard: keyboard,
                                    useMetal: metalRenderer)
                         .id(metalRenderer)   // rebuild the layer tree on toggle
                         .ignoresSafeArea()
+                        .offset(y: -keyboard.shift)
+                        .animation(.easeOut(duration: 0.25), value: keyboard.shift)
+                    if keyboardButton, model.receiver.takesTyping, !keyboard.isOpen {
+                        KeyboardButton { keyboard.open() }
+                    }
                     if showAnalytics {
                         VStack {
                             Spacer()
@@ -343,6 +370,7 @@ struct SettingsView: View {
     // Set once the user tapped "Rate on the App Store": the row is an
     // invitation, not a permanent fixture.
     @AppStorage("rateAppTapped") private var rateAppTapped = false
+    @AppStorage("keyboardButton") private var keyboardButton = true
     @Environment(\.openURL) private var openURL
 
     private var version: String {
@@ -387,6 +415,14 @@ struct SettingsView: View {
                     Text("Name")
                 } footer: {
                     Text("Shown in the WiFi list of OpenDisplay on your computer. iOS hides this \(deviceKind)'s real name from apps, so set it here once.")
+                }
+
+                Section {
+                    Toggle("Keyboard button", isOn: $keyboardButton)
+                } header: {
+                    Text("Typing")
+                } footer: {
+                    Text("Shows a button at the left edge of the picture that opens the keyboard. It appears when the Mac supports real touch.")
                 }
 
                 Section {
@@ -787,6 +823,7 @@ private struct WindowObserver: UIViewRepresentable {
 struct VideoLayerView: UIViewRepresentable {
     let displayLayer: AVSampleBufferDisplayLayer
     let receiver: StreamReceiver
+    let keyboard: KeyboardControl
     let useMetal: Bool
 
     func makeUIView(context: Context) -> VideoView {
@@ -795,6 +832,9 @@ struct VideoLayerView: UIViewRepresentable {
         view.clipsToBounds = true   // a held frame can be larger than a folded screen
         view.isMultipleTouchEnabled = true
         view.receiver = receiver
+        view.keyboard = keyboard
+        keyboard.field.onTyping = { [weak receiver] in receiver?.sendTyping($0) }
+        view.addSubview(keyboard.field)
 
         Log.info("video view: metal=\(useMetal)")
         if useMetal, let renderer = MetalVideoRenderer() {
@@ -860,6 +900,7 @@ struct VideoLayerView: UIViewRepresentable {
 
     final class VideoView: UIView {
         weak var receiver: StreamReceiver?
+        weak var keyboard: KeyboardControl?
         var metalRenderer: MetalVideoRenderer?
         /// AVSampleBufferDisplayLayer path, iPhone only: keeps a ProMotion
         /// panel at 120 Hz while this view shows a moving picture.
@@ -1265,6 +1306,10 @@ struct VideoLayerView: UIViewRepresentable {
         }
 
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+            if let finger = touches.first(where: { $0.type == .direct }) {
+                keyboard?.lastTouch = finger.location(in: self).y
+                keyboard?.field.startAfresh()
+            }
             routeTouches("began", touches, event, ended: false)
         }
         override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {

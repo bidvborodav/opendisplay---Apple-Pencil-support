@@ -7,6 +7,6 @@
   opened Mission Control, so the fingers did arrive. The pointer never moved.
   The Dock has code for this in a private Sidecar connection, which we don't use. Not measured: a hidden Dock, the iPad, and borrowing
   the pointer for a moment to push it against the edge.
-- [ ] 2.1 Messages in `PROTOCOL.md`, and the Mac posts text and named keys; unit tests for several languages, emoji, a malformed message and a lost connection
-- [ ] 2.2 The buttons and the text view on iPad and iPhone, with spoken names and 44 point targets; verify that both apps build and all unit tests pass
+- [x] 2.1 Messages in `PROTOCOL.md`, and the Mac posts text and named keys; unit tests for several languages, emoji, a malformed message and a lost connection
+- [x] 2.2 The Keyboard button and the text view on iPad and iPhone (the Dock waits for 1.1), with spoken names and 44 point targets; verify that both apps build and all unit tests pass
 - [ ] 3.1 (touch screen, ask first) By hand on iPad and iPhone: type in two languages, delete, Return, open and hide the keyboard, rotate with it open, and use the Mac's mouse meanwhile
