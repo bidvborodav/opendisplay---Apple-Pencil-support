@@ -16,20 +16,28 @@ struct KeyboardButton: View {
     private let size: CGFloat = 44
     private let margin: CGFloat = 8
     /// What shows of the tab. The rest of it is past the edge, so that only its inner corners are round.
-    private let tabWidth: CGFloat = 22
+    private let tabWidth: CGFloat = 10
+    /// How far beside the tab a finger still hits it.
+    private let reach: CGFloat = 20
 
     var body: some View {
         GeometryReader { area in
             let isTab = tucked && dragged == nil
-            Image(systemName: "keyboard")
-                .font(isTab ? .caption2 : .title3)
+            ZStack {
+                Image(systemName: "keyboard")
+                    .font(.title3)
+                    .opacity(isTab ? 0 : 1)
+                Capsule()
+                    .frame(width: 3, height: 24)
+                    .opacity(isTab ? 0.5 : 0)
+            }
                 .foregroundColor(.primary)
                 .frame(width: isTab ? tabWidth : size, height: isTab ? 64 : size)
                 .padding(onRight ? .trailing : .leading, isTab ? size - tabWidth : 0)
-                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: isTab ? 12 : size / 2))
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: isTab ? 6 : size / 2))
                 .shadow(radius: dragged == nil ? 2 : 8)
                 // Wider than it looks: a finger is.
-                .padding(onRight ? .leading : .trailing, isTab ? 10 : 0)
+                .padding(onRight ? .leading : .trailing, isTab ? reach : 0)
                 .contentShape(Rectangle())
                 .position(dragged ?? rest(in: area.size, isTab: isTab))
                 .gesture(
@@ -64,8 +72,8 @@ struct KeyboardButton: View {
         var y = inset + max(1, area.height - 2 * inset) * height
         let middle = area.height / 2
         if cutoutAtSide, abs(y - middle) < 105 { y = y < middle ? middle - 105 : middle + 105 }
-        // The tab with its hidden part and the room for the finger is `size + 10` wide.
-        let x = isTab ? tabWidth - size + (size + 10) / 2 : inset
+        // The tab with its hidden part and the room for the finger is `size + reach` wide.
+        let x = isTab ? tabWidth - size + (size + reach) / 2 : inset
         return CGPoint(x: onRight ? area.width - x : x, y: y)
     }
 }
