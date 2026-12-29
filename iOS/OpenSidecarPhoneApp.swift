@@ -834,7 +834,6 @@ struct VideoLayerView: UIViewRepresentable {
         view.receiver = receiver
         view.keyboard = keyboard
         keyboard.field.onTyping = { [weak receiver] in receiver?.sendTyping($0) }
-        view.addSubview(keyboard.field)
 
         Log.info("video view: metal=\(useMetal)")
         if useMetal, let renderer = MetalVideoRenderer() {
@@ -855,6 +854,8 @@ struct VideoLayerView: UIViewRepresentable {
             view.panelRateHold = hold
             receiver.setOnFrameEnqueued { [weak hold] in hold?.noteFrame() }
         }
+
+        view.addSubview(keyboard.field)   // after the video: layout expects that layer first
 
         view.inputEngine.normalize = { [weak view] point in view?.normalized(point) }
         view.inputEngine.onPencil = { [weak receiver] phase, x, y, pressure, azimuth, altitude in
