@@ -6,7 +6,7 @@ import XCTest
 /// shows one picture, offers touch and typing, and keeps what the app sends.
 final class FakeMac {
     private let queue = DispatchQueue(label: "fake-mac")
-    private let connection = NWConnection(host: "127.0.0.1", port: 9000, using: .tcp)
+    private let connection: NWConnection
     private let picture: Data
     private let typing: Bool
     // Only used on `queue`.
@@ -14,29 +14,11 @@ final class FakeMac {
     private var messages: [[String: Any]] = []
     private var pings: DispatchSourceTimer?
 
-    init(typing: Bool = true) throws {
+    init(port: UInt16, typing: Bool) throws {
+        connection = NWConnection(host: "127.0.0.1", port: .init(integerLiteral: port), using: .tcp)
         self.typing = typing
         let clip = try XCTUnwrap(Bundle(for: FakeMac.self).url(forResource: "clip-320x180-30", withExtension: "h264"))
         picture = Self.firstPicture(of: try Data(contentsOf: clip))
-    }
-
-    /// Port 9000 of a simulator is the Mac's own. Another receiver there would get the test's messages.
-    static func requireFreePort() throws {
-        let listener = try NWListener(using: .tcp, on: 9000)
-        let answer = XCTestExpectation(description: "port 9000")
-        var free = false
-        listener.newConnectionHandler = { $0.cancel() }
-        listener.stateUpdateHandler = { state in
-            switch state {
-            case .ready: free = true; listener.cancel()
-            case .failed, .waiting: listener.cancel()
-            case .cancelled: answer.fulfill()
-            default: break
-            }
-        }
-        listener.start(queue: DispatchQueue(label: "port"))
-        _ = XCTWaiter.wait(for: [answer], timeout: 5)
-        XCTAssertTrue(free, "port 9000 is in use: quit the other OpenDisplay receiver")
     }
 
     func connect() {

@@ -10,6 +10,7 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr --emptyOutDir && node tools/prerender.mjs && node tools/docs.mjs",
     "preview": "vite preview",
     "tweets:pull": "node tools/pull-tweets.mjs",
+    "test:ui:ios": "tools/uitest-ios.sh",
     "check": "node tools/check-site.mjs"
   },
   "dependencies": {

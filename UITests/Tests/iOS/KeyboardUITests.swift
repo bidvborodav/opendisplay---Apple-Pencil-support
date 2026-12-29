@@ -104,10 +104,10 @@ final class KeyboardUITests: XCTestCase {
     private func launch(_ arguments: [String] = [], typing: Bool = true, expectingButton: Bool = true) throws -> PictureScreen {
         let app = XCUIApplication()
         app.terminate()
-        try FakeMac.requireFreePort()
-        app.launchArguments = PictureScreen.testArguments + arguments
+        let port = UInt16.random(in: 20_000..<49_000)   // a simulator shares the Mac's ports
+        app.launchArguments = ["-testPort", "\(port)", "-onboardingDismissed", "YES"] + arguments
         app.launch()
-        mac = try FakeMac(typing: typing)
+        mac = try FakeMac(port: port, typing: typing)
         mac.connect()
         let picture = PictureScreen(app)
         return expectingButton ? picture.verify() : picture

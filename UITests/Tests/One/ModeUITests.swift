@@ -72,7 +72,7 @@ final class ModeUITests: XCTestCase {
 
     private func launch(_ arguments: [String]) -> OneWindow {
         let app = XCUIApplication(url: OneWindow.url)
-        app.launchArguments = SenderWindow.testArguments + arguments
+        app.launchArguments = SenderWindow.testArguments + ["-testPort", "\(UInt16.random(in: 20_000..<49_000))"] + arguments
         app.launch()
         return OneWindow(app)
     }

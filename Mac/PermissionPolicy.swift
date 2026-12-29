@@ -36,6 +36,11 @@ struct PermissionGuide {
 }
 
 enum PermissionPolicy {
+    /// What a UI test was started with holds for the copy that a relaunch opens: it must not connect to a device either.
+    static func keptArguments(given: [String: Any]) -> [String] {
+        ["autostart", "testPort"].flatMap { key in given[key].map { ["-\(key)", "\($0)"] } ?? [] }
+    }
+
     /// Screen recording, while this process still reads yes. It keeps reading yes after the permission was taken away,
     /// and macOS refuses every new picture. `wasOff`: a fresh process said so before, so this one has to reopen.
     static func state(fresh check: ScreenRecordingCheck, wasOff: Bool) -> PermissionState {

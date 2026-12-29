@@ -314,11 +314,18 @@ final class StreamReceiver: ObservableObject {
         return fresh
     }()
 
-    private var advertisedService: NWListener.Service? {
+    /// `-testPort <number>`: for UI tests, a port of their own and no word on the network.
+    /// So neither a connected device nor another OpenDisplay on this Mac gets into a test.
+    private static let testPort: UInt16? = {
         #if DEBUG
-        // UI tests: a sender that sees the app could connect to it.
-        if UserDefaults.standard.string(forKey: "advertise") == "NO" { return nil }
+        return UInt16(exactly: UserDefaults.standard.integer(forKey: "testPort")).flatMap { $0 == 0 ? nil : $0 }
+        #else
+        return nil
         #endif
+    }()
+
+    private var advertisedService: NWListener.Service? {
+        guard Self.testPort == nil else { return nil }
         var txt = NWTXTRecord()
         txt["id"] = Self.installID
         txt["pv"] = String(WireProtocol.version)   // issue #132
@@ -414,7 +421,7 @@ final class StreamReceiver: ObservableObject {
     }
 
     func start(port: UInt16 = 9000) {
-        self.port = port
+        self.port = Self.testPort ?? port
         queue.async {
             self.startListener()
             self.armLivenessTimers()
@@ -918,14 +925,14 @@ final class StreamReceiver: ObservableObject {
                 let msg = "OpenDisplay on the connecting computer is too old for this \(deviceKind) app. Update it there to reconnect."
                 DispatchQueue.main.async { self.peerSignal = .updateMac(message: msg) }
             }
-        case WireMessage.touchConfig:
+        case WireMessage.touchConfig where offersTouches:
             let enable = obj["enable"] as? Bool ?? false
             let typing = obj["typing"] as? Bool ?? false
             Log.info("native touch \(enable ? "on" : "off")")
             DispatchQueue.main.async {
                 self.touchOffers += 1
-                self.touchOffer = enable && self.offersTouches ? self.touchOffers : nil
-                self.takesTyping = typing && self.offersTouches
+                self.touchOffer = enable ? self.touchOffers : nil
+                self.takesTyping = typing
             }
         case WireMessage.streamConfig:
             // H.264 remains implicit for old senders. New senders announce the

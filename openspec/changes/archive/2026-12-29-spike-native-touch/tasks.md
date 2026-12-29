@@ -29,7 +29,8 @@ No task before 3.2 creates a touch screen. A failed gate ends the spike with a r
 ## 4. Result
 
 - [x] 4.1 Write `research/native-touch-2026-12-26/README.md` with the build number, a pass or fail with evidence per check, what was not tested, and a recommendation; verify that each claim points to a line of a saved log or a picture
-- [ ] 4.2 (after group 2 of `native-touch`, which still uses the app) Remove what the spike left: the app and its permission entry; verify that no virtual touch screen is listed by `ioreg`
+- [x] 4.2 (after group 2 of `native-touch`, which still uses the app) Remove what the spike left: the app and its permission entry; verify that no virtual touch screen is listed by `ioreg`
+  Source and builds removed on 29 December; the source stays in the tag `milestone/native-touch-ipad-2026-12-28`. The permission entry is the person's to remove
 
 ## Workflow follow-up
 

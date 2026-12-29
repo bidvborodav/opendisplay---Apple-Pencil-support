@@ -5,7 +5,6 @@ import AppKit
 //                   `failed <why>`, then reads one line per set of fingers (see TouchFinger).
 //                   When the input closes, it lifts all fingers and ends.
 //   --check <UUID>  exit 0 if macOS takes touch on that display, 1 if not, 2 if there is no such display
-//   --permission    exit 0 if this program may make a touch screen, 3 if not
 
 signal(SIGPIPE, SIG_IGN) // the app may be gone when the answer is written
 
@@ -35,7 +34,6 @@ func takesTouch(_ uuid: String) -> Bool {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments == ["--permission"] { exit(CGPreflightPostEventAccess() ? 0 : 3) }
 guard let given = arguments.last, let uuid = TouchReport.checkedUUID(given) else { fail("no display UUID", 64) }
 guard let screen = screen(uuid) else { fail("no such display", 2) }
 if arguments.first == "--check" { exit(screen.touchCapabilities.contains(.multiTouch) ? 0 : 1) }

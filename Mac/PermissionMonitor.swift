@@ -90,7 +90,8 @@ final class PermissionMonitor: ObservableObject {
     static func relaunch() {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        configuration.arguments = [relaunchArgument]
+        configuration.arguments = [relaunchArgument] + PermissionPolicy.keptArguments(
+            given: UserDefaults.standard.volatileDomain(forName: UserDefaults.argumentDomain))
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
                                            configuration: configuration) { app, error in
             // Not the main queue: a receiver delays quitting until its goodbye

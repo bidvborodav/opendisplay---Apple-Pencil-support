@@ -256,7 +256,8 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     /// `t`: when the receiver sent the input, in this Mac's clock. On `queue`.
-    private func noteInputDelay(since t: Double) {
+    private func noteInputDelay(since t: Double?) {
+        guard let t else { return }
         let delta = Date().timeIntervalSince1970 * 1000 - t
         guard delta > -50, delta < 1000 else { return }
         inputLatencies.append(max(delta, 0))
@@ -2861,13 +2862,13 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                let x = obj["x"] as? Double,
                let y = obj["y"] as? Double {
                 inputInjector?.handleTouch(phase: phase, x: x, y: y)
-                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
+                noteInputDelay(since: obj["t"] as? Double)
             }
         case WireMessage.touches:
             checkInput()
             if let fingers = TouchFinger.list(from: obj) {
                 touchSink?.send(fingers)
-                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
+                noteInputDelay(since: obj["t"] as? Double)
             }
         case WireMessage.typing:
             checkInput()
@@ -2888,7 +2889,7 @@ final class MacSender: NSObject, SCStreamOutput, SCStreamDelegate {
                     azimuth: obj["azimuth"] as? Double ?? 0,
                     altitude: obj["altitude"] as? Double ?? (.pi / 2),
                     rotation: obj["rotation"] as? Double ?? 0)
-                if let t = obj["t"] as? Double { noteInputDelay(since: t) }
+                noteInputDelay(since: obj["t"] as? Double)
             }
         case "proximity":
             if let entering = obj["entering"] as? Bool,

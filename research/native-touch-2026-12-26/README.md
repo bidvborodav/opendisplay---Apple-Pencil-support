@@ -1,6 +1,6 @@
 # Native touch on macOS 27: result of the spike
 
-26 December 2026, MacBook Pro (M1 Pro), macOS 27.4 (26D5036g), Xcode 27.0. For [#554](https://github.com/peetzweg/opendisplay/issues/554). Tool: [`tools/touch-spike`](../../tools/touch-spike/README.md).
+26 December 2026, MacBook Pro (M1 Pro), macOS 27.4 (26D5036g), Xcode 27.0. For [#554](https://github.com/peetzweg/opendisplay/issues/554). Tool: `tools/touch-spike`, removed since; it is in the tag `milestone/native-touch-ipad-2026-12-28`.
 
 **Native touch works on our hardware, including the touch interface.** macOS 27.4 treats a virtual touch screen on a `CGVirtualDisplay` as real touch, and window buttons grow under a held finger. What stands in the way of a release is Apple's approval of the entitlement, not the technique.
 

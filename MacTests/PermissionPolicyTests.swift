@@ -48,4 +48,11 @@ final class PermissionPolicyTests: XCTestCase {
         XCTAssertEqual(PermissionPolicy.state(granted: false, liveGranted: true, wasGranted: false),
                        .needsRelaunch)
     }
+
+    /// A new mode from the arguments would undo the switch that relaunches.
+    func testARelaunchKeepsDevicesOutOfAUITest() {
+        XCTAssertEqual(PermissionPolicy.keptArguments(given: ["autostart": "NO", "testPort": "20001", "appMode": "none"]),
+                       ["-autostart", "NO", "-testPort", "20001"])
+        XCTAssertEqual(PermissionPolicy.keptArguments(given: [:]), [])
+    }
 }

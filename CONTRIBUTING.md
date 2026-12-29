@@ -60,6 +60,7 @@ of them at once, so every change, small or large, is held to the same bar.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org)
   (`feat:`, `fix:`, `docs:`, ...); release-please builds the changelog and the
   releases from them.
+- `pnpm test:ui:ios` runs the iPhone app's UI tests in the background, whatever is connected.
 - Local setup (Debug bundle IDs, permissions, test hosts, the Linux workspace)
   is in [AGENTS.md](AGENTS.md).
 - Release PRs get a release impact record ([RELEASING.md](RELEASING.md)).

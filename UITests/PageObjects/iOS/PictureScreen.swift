@@ -4,9 +4,6 @@ import XCTest
 final class PictureScreen: Screen {
     enum Side { case left, right }
 
-    /// `-advertise NO`: an OpenDisplay that runs nearby must not find the app and connect to it.
-    static let testArguments = ["-advertise", "NO", "-onboardingDismissed", "YES"]
-
     private var button: XCUIElement { app.buttons["Keyboard"] }
     private var hideKey: XCUIElement { app.buttons["Hide Keyboard"] }
     private var screen: CGRect { app.windows.firstMatch.frame }
