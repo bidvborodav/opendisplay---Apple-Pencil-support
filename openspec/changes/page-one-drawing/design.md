@@ -20,6 +20,7 @@ Pages still take values and closures only.
 ## Decisions
 
 - **Motion.** One spring on one value moves the options and the map together. SwiftUI transitions keep the content of what folds away, and can turn back halfway.
+- **The drawing moves as one.** `ODDeck` puts it in a geometry group. Without it, each part moves at its own time.
 - **A number has one source.** `MapDrawing.numbers` answers for the drawing and for the rows.
 - **Lines are not scaled.** `ODDrawing` takes the width of a line on the screen and divides it by its own scale.
 
@@ -35,3 +36,11 @@ Pages still take values and closures only.
 | five answers for a permission | also "macOS lists an old copy", with its own sentence | the app can tell, and *open settings* would mislead |
 | the background choice has no note | keeps "open OpenDisplay again to see this sheet." | it is the only hint at the way back |
 | the map keeps its height with a device below | it stands 44 pt higher then, and higher still while that device has its options open | otherwise the strip covers the state of that device, and its own options cover the device |
+| this mac has one height | 16 pt higher while it shows "needs permission" among several devices | the state stands under the name and needs the room |
+| the map lifts by the same step for every part | further for this mac with a missing permission among several | its options are the highest, and would cover it |
+| *other devices* and *more* stay under the options | they fade while the options are open | nothing that is covered can take the focus |
+| a second press within 400 ms on a device does nothing | the same on the empty ground | the map moves away under the pointer, so the second half of a double click lands beside the device |
+
+## Known
+
+XCUITest calls the *controls* row of a touch device not hittable, while a real click opens it. The cause was not found; its helper view, its line, its clip and its empty middle are ruled out. Apple's accessibility audit passes there.
