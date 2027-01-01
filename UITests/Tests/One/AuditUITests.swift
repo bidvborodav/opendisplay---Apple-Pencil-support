@@ -8,9 +8,9 @@ final class AuditUITests: XCTestCase {
     override func tearDown() { app.terminate() }
 
     func testModePages() throws { try audit("mode", "mode-transmitter-open", "mode-asking") }
-    func testConnectPages() throws { try audit("connect", "connect-card", "gallery") }
-    func testTransmitterPages() throws { try audit("picture", "permissions-27.3-next", "app-asking-two") }
-    func testReceiverPages() throws { try audit("receive-receiving", "share-on", "share-asking") }
+    func testConnectPages() throws { try audit("connect", "connect-device-ipad", "connect-mac-many", "connect-device-noapp", "gallery") }
+    func testTransmitterPages() throws { try audit("permissions-27.3-next", "app-asking-two") }
+    func testReceiverPages() throws { try audit("receive-receiving", "receive-mac", "share-on", "share-asking") }
 
     private func audit(_ views: String...) throws {
         for view in views {

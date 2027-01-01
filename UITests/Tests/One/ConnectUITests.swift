@@ -13,67 +13,122 @@ final class ConnectUITests: XCTestCase {
 
     func testFailedDeviceCanBeLetGo() {
         XCTAssertTrue(app.staticTexts["1 of 3 connected"].exists)
+        let strip = app.buttons["Tablet did not connect. press here to fix it."]
+        strip.click()
+        expect("OpenDisplay did not open. install it on Tablet. if Tablet asks about a usb accessory, allow it.")
+        XCTAssertFalse(app.buttons["disconnect Tablet"].exists, "it has no connection to end")
+        shot(app, "options, failed")
         app.buttons["get the app"].click()
         expect("scan this with the Android device to get OpenDisplay. it can only be a screen for this mac.")
         app.buttons["back to page 1"].click()
+        // A press on it only explains. It never tries again by itself.
+        app.buttons["Tablet, failed. show its options"].click()
+        XCTAssertTrue(app.buttons["try Tablet again"].appears(within: 3))
         app.buttons["dismiss Tablet"].click()
-        expect("it will not connect by itself until you press it.")
-        expect("Tablet is near. press it to connect.")
+        XCTAssertTrue(app.buttons["Tablet, ready. connect"].appears(within: 3))
+        XCTAssertFalse(strip.exists, "nothing is left to do")
         XCTAssertFalse(app.buttons["dismiss Tablet"].exists)
 
+        sleep(1)
         app.buttons["Tablet, ready. connect"].click()
-        XCTAssertTrue(app.buttons["Tablet, extending. show its controls"].appears(within: 5))
+        XCTAssertTrue(app.buttons["Tablet, extending. show its options"].appears(within: 5))
         XCTAssertTrue(app.staticTexts["2 of 3 connected"].exists)
-        expect("Studio iPad is near. press it to connect.")
-        XCTAssertFalse(app.staticTexts["it will not connect by itself until you press it."].exists)
     }
 
-    func testCardOpensResizesAndCloses() {
-        let mac = app.buttons["Spare Mac, extending. show its controls"], disconnect = app.buttons["disconnect"]
-        mac.click()
+    func testOptionsOpenResizeAndFold() {
+        let mac = app.buttons["Spare Mac, extending. show its options"], disconnect = app.buttons["disconnect Spare Mac"]
+        mac.doubleClick()
         XCTAssertTrue(disconnect.appears(within: 3))
-        XCTAssertTrue(mac.isSelected)
+        XCTAssertTrue(mac.isSelected, "a double click is one press")
+        XCTAssertFalse(app.buttons["other devices"].exists, "the options cover it")
         app.buttons["more space"].click()
         expect("looks like 1890 × 1188")
-        shot(app, "card")
+        shot(app, "options")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(disconnect.disappears(within: 3), "Escape closes the card")
+        XCTAssertTrue(disconnect.disappears(within: 3), "Escape folds them")
+        XCTAssertTrue(app.windows["OpenDisplay"].exists)
         mac.click()
         XCTAssertTrue(disconnect.appears(within: 3))
+        sleep(1)
         mac.click()
-        XCTAssertTrue(disconnect.disappears(within: 3), "a second press closes the card")
+        XCTAssertTrue(disconnect.disappears(within: 3), "a second press folds them")
+        sleep(1)
         mac.click()
-        disconnect.click()
+        XCTAssertTrue(disconnect.appears(within: 3))
+        // Another part: the options stay up.
+        app.buttons["this mac. show its options"].click()
+        XCTAssertTrue(app.buttons["arrange displays…"].appears(within: 3))
+        XCTAssertFalse(disconnect.exists)
+        app.windows["OpenDisplay"].coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 12, dy: 300)).click()
+        XCTAssertTrue(app.buttons["arrange displays…"].disappears(within: 3), "a press beside the drawing folds them")
+        sleep(1)
+        mac.click()
+        XCTAssertTrue(disconnect.appears(within: 3))
+        disconnect.clickWhenStill()
         XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].appears(within: 3))
         XCTAssertFalse(disconnect.exists)
+    }
+
+    func testOptionsOfThisMac() {
+        open("connect-mac")
+        let size = app.buttons["more space"]
+        for name in ["mirror", "fast"] {
+            app.buttons[name].click()
+            XCTAssertTrue(app.buttons[name].isSelected)
+        }
+        shot(app, "options, this mac")
+        app.buttons["Spare Mac, extending. show its options"].click()
+        XCTAssertTrue(app.buttons["disconnect Spare Mac"].appears(within: 3))
+        XCTAssertFalse(size.exists, "a copy of this mac has no size of its own")
+        open("connect-mac-ready")
+        XCTAssertFalse(app.buttons["arrange displays…"].isEnabled, "no screen to arrange")
+    }
+
+    func testTheOptionsGoWithTheConnection() {
+        open("connect-device-leaves")
+        let disconnect = app.buttons["disconnect Spare Mac"]
+        XCTAssertTrue(disconnect.appears(within: 3))
+        XCTAssertTrue(disconnect.disappears(within: 8))
+        XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].exists)
+    }
+
+    func testTheMapTurnsBackToADeviceThatConnects() {
+        open("connect-7")
+        app.buttons["show 2 more devices"].click()
+        let kitchen = app.buttons["Kitchen iPad, ready. connect"]
+        XCTAssertTrue(kitchen.appears(within: 3))
+        XCTAssertTrue(app.buttons["back to the first devices"].exists)
+        kitchen.click()
+        XCTAssertTrue(app.buttons["Kitchen iPad, extending. show its options"].appears(within: 5))
+        XCTAssertTrue(app.buttons["show 2 more devices"].exists, "the first page")
     }
 
     func testKeyboardReachesTheDevices() throws {
         let mode = CFPreferencesCopyAppValue("AppleKeyboardUIMode" as CFString, kCFPreferencesAnyApplication) as? Int
         try XCTSkipUnless((mode ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
-        let disconnect = app.buttons["disconnect"]
-        // Tablet, then Spare Mac.
+        // By place: Studio iPad, then Spare Mac.
         for _ in 0..<2 { app.typeKey(.tab, modifierFlags: []) }
         app.typeKey(.space, modifierFlags: [])
-        XCTAssertTrue(disconnect.appears(within: 3))
+        XCTAssertTrue(app.buttons["disconnect Spare Mac"].appears(within: 3))
         shot(app, "focus on a device")
-        // Studio iPad, then the card: no stop without a ring between them.
-        app.typeKey(.tab, modifierFlags: [])
-        app.typeKey(.tab, modifierFlags: [])
+        // This mac, Tablet, then the options: nothing that they cover is between them.
+        for _ in 0..<3 { app.typeKey(.tab, modifierFlags: []) }
         app.typeKey(.space, modifierFlags: [])
         XCTAssertTrue(app.buttons["Spare Mac, ready. connect"].appears(within: 3), "the next stop is disconnect")
     }
 
     func testAMissingPermissionStandsUnderThisMac() {
         open("connect-3-denied")
-        expect("screen recording is off. press Spare Mac to turn it on.")
-        XCTAssertTrue(app.staticTexts["this mac, needs permission"].exists)
-        app.buttons["Spare Mac, ready. turn on screen recording"].click()
+        app.buttons["Spare Mac, ready. allow screen recording"].click()
         expect("pressed Spare Mac")
+        app.buttons["screen recording is off. press Spare Mac, then allow it."].click()
+        XCTAssertTrue(app.buttons["this mac, needs permission. show its options"].isSelected, "the permission belongs to this mac")
+        app.buttons["open settings…, screen & system audio recording"].click()
+        expect("pressed open settings…")
 
         open("connect-1-reopen")
-        expect("allowed. Spare Mac connects after this.")
-        XCTAssertTrue(app.staticTexts["this mac, reopen needed"].exists)
+        expect("screen recording is allowed. reopen OpenDisplay to use it.")
+        XCTAssertTrue(app.buttons["this mac, reopen needed. show its options"].exists)
         XCTAssertTrue(app.buttons["Spare Mac, ready. reopen OpenDisplay"].exists)
         app.buttons["reopen"].click()
         expect("pressed Spare Mac")
@@ -82,24 +137,29 @@ final class ConnectUITests: XCTestCase {
     func testControlsOfAnotherDeviceOpenAndClose() {
         let ipad = app.buttons["controls, how to use this mac from the iPad."]
         app.buttons["Studio iPad, ready. connect"].click()
-        let extending = app.buttons["Studio iPad, extending. show its controls"]
+        let extending = app.buttons["Studio iPad, extending. show its options"]
         XCTAssertTrue(extending.appears(within: 5))
         extending.click()
-        XCTAssertTrue(ipad.appears(within: 3), "a card of a device with touch explains it")
+        XCTAssertTrue(ipad.appears(within: 3), "the options of a device with touch explain it")
         XCTAssertEqual(ipad.value as? String, "collapsed")
-        ipad.click()
+        // XCUITest calls this row not hittable, and a real click opens it.
+        ipad.clickCentre()
         expect("Slide one finger to drag, for example to move a window or select text.")
         XCTAssertEqual(ipad.value as? String, "expanded")
         expect("shake the iPad for its settings.")
         sleep(1)
-        XCTAssertTrue(app.staticTexts["shake the iPad for its settings."].isHittable, "scrolled into sight")
-        shot(app, "controls in a card")
-        app.buttons["Spare Mac, extending. show its controls"].click()
-        XCTAssertTrue(ipad.disappears(within: 3), "a mac has no touch controls")
+        XCTAssertTrue(app.staticTexts["shake the iPad for its settings."].isHittable, "in sight")
+        shot(app, "controls in the options")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(ipad.disappears(within: 3))
+        app.buttons["Spare Mac, extending. show its options"].click()
+        XCTAssertTrue(app.buttons["disconnect Spare Mac"].appears(within: 3))
+        XCTAssertFalse(ipad.exists, "a mac has no touch controls")
     }
 
     func testOtherDevicesPage() {
-        app.buttons["get the app"].click()
+        // The sentence speaks about the Tablet, so it opens there.
+        app.buttons["other devices"].click()
         let android = app.buttons["controls, how to use this mac from the Android device."]
         XCTAssertTrue(android.appears(within: 3), "opens at the device without the app")
         android.click()

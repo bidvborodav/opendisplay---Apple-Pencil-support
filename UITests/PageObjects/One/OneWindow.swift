@@ -37,7 +37,7 @@ final class OneWindow: Screen {
     @discardableResult
     func verifyReceiver() -> Self {
         require(window.buttons["1 receive"])
-        require(window.staticTexts["this mac is ready. press connect on the other mac."])
+        require(window.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'this mac is called' OR value BEGINSWITH 'this mac is called'")).firstMatch)
         require(plate.buttons["receiver"])
         return self
     }
@@ -45,7 +45,7 @@ final class OneWindow: Screen {
     /// Connect the device of the `-host`/`-port` endpoint, and no other.
     func connectManual(_ endpoint: String) throws -> Self {
         // Without the permission the press would raise the alert from macOS, or open System Settings.
-        window.buttons["3 permissions"].clickCentre()
+        window.buttons["2 permissions"].clickCentre()
         require(window.staticTexts["permissions"])
         let key = window.buttons.matching(NSPredicate(format: "label CONTAINS 'recording'")).firstMatch
         try XCTSkipIf(key.exists, "allow screen recording for the UITest build: without it no session starts")
@@ -56,9 +56,9 @@ final class OneWindow: Screen {
         return self
     }
 
-    /// "not on mac?" opens over page 1, and the tab leads back.
+    /// "other devices" opens over page 1, and the tab leads back.
     func openOtherDevicesAndReturn() -> Self {
-        require(window.buttons["not on mac?"]).click()
+        require(window.buttons["other devices"]).click()
         require(window.buttons["back to page 1"])
         window.buttons["1 connect"].clickCentre()
         XCTAssertTrue(window.buttons["back to page 1"].disappears(within: 5), "the tab closes it")
@@ -94,7 +94,7 @@ final class OneWindow: Screen {
 
     /// Escape leads back to page 1, and the window stays.
     func escapeFromOtherDevices() -> Self {
-        require(window.buttons["not on mac?"]).click()
+        require(window.buttons["other devices"]).click()
         let back = require(window.buttons["back to page 1"])
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(back.disappears(within: 5))

@@ -30,14 +30,14 @@ final class ModeUITests: XCTestCase {
         _ = launch(["-appMode", "transmitter"])
             .verifyTransmitter()
             .openOtherDevicesAndReturn()
-            .turnPages([("2 picture", "arrangement"), ("3 permissions", "permissions"), ("4 app", "logs"), ("1 connect", "connect")])
+            .turnPages([("2 permissions", "permissions"), ("3 app", "logs"), ("1 connect", "connect")])
             .escapeTwice()
     }
 
     func testTheReceiversPages() {
         _ = launch(["-appMode", "receiver"])
             .verifyReceiver()
-            .turnPages([("2 control", "control from the other mac"), ("3 app", "logs"), ("1 receive", "receive")])
+            .turnPages([("2 app", "logs"), ("1 receive", "receive")])
             .escapeTwice()
     }
 
@@ -45,7 +45,7 @@ final class ModeUITests: XCTestCase {
     func testNumberKeysTurnThePages() {
         _ = launch(["-appMode", "transmitter"])
             .verifyTransmitter()
-            .turnPagesByKey([("2", [], "arrangement"), ("4", .command, "logs"), ("3", [], "permissions"), ("1", [], "connect")])
+            .turnPagesByKey([("2", [], "permissions"), ("3", .command, "logs"), ("1", [], "connect")])
             .escapeFromOtherDevices()
             .escapeTwice()
     }
@@ -53,7 +53,7 @@ final class ModeUITests: XCTestCase {
     func testTheViewMenuListsThePages() {
         _ = launch(["-appMode", "receiver"])
             .verifyReceiver()
-            .choose("control", inMenu: "View", shows: "control from the other mac")
+            .choose("app", inMenu: "View", shows: "logs")
     }
 
     func testSecondCopyShowsTheFirst() {
@@ -64,7 +64,7 @@ final class ModeUITests: XCTestCase {
     }
 
     func testTheSoundsSwitchKeepsItsChoice() {
-        for (mode, page) in [("transmitter", "4 app"), ("receiver", "3 app")] {
+        for (mode, page) in [("transmitter", "3 app"), ("receiver", "2 app")] {
             let new = launch(["-appMode", mode]).turnSounds(on: page)
             _ = launch(["-appMode", mode]).turnSounds(on: page, expecting: new)
         }

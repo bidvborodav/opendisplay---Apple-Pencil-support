@@ -16,20 +16,21 @@ final class CatalogueUITests: XCTestCase {
     private static let samples = [
         "mode", "mode-receive-only", "mode-transmitter", "mode-transmitter-open", "mode-receiver", "mode-receiver-open",
         "mode-receiver-only-open", "mode-asking", "mode-asking-receiver", "mode-menu-bar",
-        "connect-0", "connect-2", "connect-5", "connect-7", "connect", "connect-card", "connect-card-ipad", "connect-card-many",
-        "connect-noapp", "connect-dismissed", "connect-long-names", "connect-below",
+        "connect-0", "connect-2", "connect-5", "connect-7", "connect", "connect-noapp", "connect-long-names", "connect-cables", "connect-waves",
+        "connect-device", "connect-device-ipad", "connect-device-controls", "connect-device-many", "connect-device-failed", "connect-device-noapp",
+        "connect-device-sharing", "connect-mac", "connect-mac-none", "connect-mac-ready", "connect-mac-wifi", "connect-mac-mirror", "connect-mac-many",
+        "connect-mac-denied", "connect-mac-denied-many", "connect-mac-reopen", "connect-below", "connect-below-open", "connect-below-failed",
         "connect-1-ipad", "connect-1-iphone", "connect-1-android", "connect-1-pc",
     ] + states.map { "connect-1-\($0)" } + states.map { "connect-3-\($0)" }
         + ["ipad", "iphone", "android", "pc"].flatMap { ["others-\($0)", "others-\($0)-open"] } + [
-        "picture", "picture-mirror", "picture-balanced", "picture-fast", "picture-mode", "picture-quality", "picture-two", "picture-two-mirror",
         "permissions-27.3-missing", "permissions-27.3-next", "permissions-27.3-off", "permissions-27.3-relaunch", "permissions-27.3-allowed",
         "permissions-27.3-network", "permissions-27.3-tried", "permissions-27.3-not-recognised",
         "permissions-14-next", "permissions-26-next", "permissions-27.0-next",
         "app", "app-none", "app-dock", "app-background", "app-two", "app-two-macs", "app-many", "app-asking", "app-asking-two", "app-checking",
         "receive-waiting", "receive-waiting-wifi", "receive-receiving", "receive-receiving-wifi", "receive-hidden", "receive-shared",
-        "receive-restarting", "receive-update", "receive-old-other", "receiver-app",
-        "share-off", "share-wifi", "share-waiting", "share-missing", "share-steps", "share-tried", "share-on", "share-in-use", "share-asking",
-        "gallery", "figures", "figures-wifi", "parts",
+        "receive-restarting", "receive-update", "receive-old-other", "receive-mac", "receive-mac-waiting", "receive-mac-update", "receiver-app",
+        "share-off", "share-wifi", "share-missing", "share-steps", "share-tried", "share-on", "share-in-use", "share-asking",
+        "gallery", "parts",
     ]
 
     override func tearDown() { app.terminate() }
@@ -45,8 +46,8 @@ final class CatalogueUITests: XCTestCase {
                 XCTAssertTrue(isRight(pageBrightness()), "\(view) is not \(look)")
                 take(view, look)
             }
-            if wants("real-transmitter") { realPages("transmitter", ["1 connect", "2 picture", "3 permissions", "4 app"], look) }
-            if wants("real-receiver") { realPages("receiver", ["1 receive", "2 control", "3 app"], look) }
+            if wants("real-transmitter") { realPages("transmitter", ["1 connect", "2 permissions", "3 app"], look) }
+            if wants("real-receiver") { realPages("receiver", ["1 receive", "2 app"], look) }
         }
     }
 
@@ -60,7 +61,7 @@ final class CatalogueUITests: XCTestCase {
         }
         guard mode == "transmitter" else { return }
         window.buttons[pages[0]].clickCentre()
-        window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'not on mac?'")).firstMatch.click()
+        window.buttons["other devices"].click()
         take("real-transmitter-others", look)
     }
 
@@ -105,11 +106,11 @@ final class CatalogueUITests: XCTestCase {
         }
     }
 
-    /// Of the bare page, at its left edge under the strip. A scroll bar can be at the right one.
+    /// Of the strip at the top, at its left edge: a drawing has a ground of its own.
     private func pageBrightness() -> CGFloat {
         guard let image = NSBitmapImageRep(data: window.screenshot().pngRepresentation) else { return -1 }
         let scale = CGFloat(image.pixelsWide) / window.frame.width
-        return image.colorAt(x: Int(6 * scale), y: Int(70 * scale))?.usingColorSpace(.sRGB)?.brightnessComponent ?? -1
+        return image.colorAt(x: Int(6 * scale), y: Int(40 * scale))?.usingColorSpace(.sRGB)?.brightnessComponent ?? -1
     }
 }
 

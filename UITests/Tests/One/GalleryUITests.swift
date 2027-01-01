@@ -6,7 +6,7 @@ final class GalleryUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        let view = name.contains("Figure") ? "figures" : name.contains("Gesture") ? "parts" : "gallery"
+        let view = name.contains("Cable") ? "connect-1-starting" : name.contains("Gesture") ? "parts" : "gallery"
         app.launchArguments = ["-appMode", "none", "-view", view]
         app.launch()
         XCTAssertTrue(app.windows["OpenDisplay"].appears(within: 10))
@@ -51,32 +51,17 @@ final class GalleryUITests: XCTestCase {
         }
     }
 
-    func testFigureSpeaksInWords() {
-        XCTAssertTrue(app.images["this mac on the left, no receiver on the right. state: idle."].exists)
-        XCTAssertTrue(app.images["this mac on the left, Spare Mac on the right. state: check device."].exists)
-        XCTAssertTrue(app.images["other mac on the left, this mac on the right. state: waiting."].exists)
-        XCTAssertTrue(app.images["Studio Mac on the left, this mac on the right. state: window closed."].exists)
-        let link = app.buttons["link"], screen = app.buttons["screen"]
-        XCTAssertTrue(link.isSelected)
-        screen.click()
-        XCTAssertTrue(screen.isSelected)
-        XCTAssertFalse(link.isSelected)
-    }
-
     func testGestureSpeaksInSentences() {
         XCTAssertTrue(app.staticTexts["Tap with one finger to click."].exists)
         XCTAssertTrue(app.staticTexts["Slide one finger to drag, for example to move a window or select text."].exists)
         XCTAssertTrue(app.staticTexts["Slide two fingers to scroll."].exists)
     }
 
-    /// The dashes of a busy link run, unless this Mac asks for less motion.
-    func testFigureMotion() {
-        let busy = app.images["this mac on the left, Spare Mac on the right. state: starting."]
-        app.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -300)
-        inLightAndDark { appearance, _ in
-            shot(app, "figures, \(appearance)")
-        }
-        let pictures = (0..<4).map { _ in busy.screenshot().pngRepresentation }
+    /// The dashes of a busy cable run, unless this Mac asks for less motion.
+    func testCableMotion() {
+        let window = app.windows["OpenDisplay"]
+        XCTAssertTrue(app.buttons["Spare Mac, starting. show its options"].exists)
+        let pictures = (0..<4).map { _ in window.screenshot().pngRepresentation }
         let still = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         XCTAssertEqual(Set(pictures).count == 1, still, "Reduce Motion is \(still ? "on" : "off")")
     }

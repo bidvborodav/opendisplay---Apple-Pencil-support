@@ -1,14 +1,14 @@
 import Carbon.HIToolbox
 import XCTest
 
-/// The receiver's three pages with sample values.
+/// The receiver's two pages with sample values.
 final class ReceiverUITests: XCTestCase {
     private let app = XCUIApplication(url: OneWindow.url)
     private var keys: XCUIElementQuery { app.windows["OpenDisplay"].buttons }
-    private var shared: XCUIElement { app.checkBoxes["control from the other mac"] }
+    private var shared: XCUIElement { app.checkBoxes["control this mac"] }
     /// Too long to search for as a whole.
     private var question: XCUIElement {
-        app.staticTexts.matching(NSPredicate(format: "value BEGINSWITH %@", "you are using the other mac's mouse and keyboard.")).firstMatch
+        app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@ OR value BEGINSWITH %@", "turn off control?", "turn off control?")).firstMatch
     }
 
     override func setUp() { continueAfterFailure = false }
@@ -24,10 +24,12 @@ final class ReceiverUITests: XCTestCase {
 
     func testReceive() {
         open("receive-hidden")
-        expect("the picture still arrives. press show window to see it.")
-        press("show window")
+        press("this mac, window closed. show the window")
+        expect("showed window")
+        XCTAssertFalse(keys["full screen"].exists, "the press only shows the window")
+        sleep(1)
+        press("this mac, receiving. show its options")
         expect("3024 × 1900 at 60 fps")
-        XCTAssertFalse(app.staticTexts["the picture still arrives. press show window to see it."].exists)
         press("full screen")
         expect("went full screen")
         let name = app.textFields["name"]
@@ -39,60 +41,64 @@ final class ReceiverUITests: XCTestCase {
         }
         XCTAssertEqual(name.value as? String, "Kitchen 2", "a digit is text here")
         shot(app, "receive, name")
-        app.typeKey("3", modifierFlags: .command)
+        app.typeKey("2", modifierFlags: .command)
         expect("the other mac removes this display.")
         app.typeKey("1", modifierFlags: [])
-        XCTAssertTrue(name.appears(within: 3))
-        XCTAssertFalse(app.staticTexts["performance overlay"].exists, "a debug feature")
+        XCTAssertTrue(keys["this mac, receiving. show its options"].appears(within: 3))
+        XCTAssertFalse(name.exists, "another page folds the options away")
     }
 
-    func testNoControlMovesWithTheState() {
+    func testWaitingSaysItsName() {
         open("receive-waiting")
+        expect("this mac is called Spare Mac. press it on the other mac.")
+        XCTAssertFalse(keys["the other mac"].isEnabled, "nobody is there yet")
+        press("this mac, waiting. show its options")
         XCTAssertTrue(keys["full screen"].appears(within: 3))
         XCTAssertFalse(keys["full screen"].isEnabled, "no picture yet")
-        let waiting = keys["full screen"].frame, name = app.textFields["name"].frame, window = app.windows["OpenDisplay"].frame
-        app.terminate()
-        open("receive-receiving")
-        XCTAssertTrue(keys["full screen"].appears(within: 3))
-        XCTAssertTrue(keys["full screen"].isEnabled)
-        let moved = app.windows["OpenDisplay"].frame
-        XCTAssertEqual(keys["full screen"].frame.minY - moved.minY, waiting.minY - window.minY, accuracy: 1)
-        XCTAssertEqual(app.textFields["name"].frame.minY - moved.minY, name.minY - window.minY, accuracy: 1)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(keys["full screen"].disappears(within: 3))
     }
 
     func testUpdateNamesTheOldMac() {
         open("receive-update")
+        press("update OpenDisplay on this mac.")
         press("check for updates…")
         expect("checked")
         app.terminate()
         open("receive-old-other")
-        expect("update OpenDisplay on Studio Mac.")
+        expect("update OpenDisplay on the other mac.")
+        press("this mac, update needed. show its options")
+        XCTAssertTrue(keys["full screen"].appears(within: 3))
         XCTAssertFalse(keys["check for updates…"].exists)
     }
 
     func testTurningOnAsksForThePermission() {
         open("share-off")
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3))
+        expect("lets its mouse and keyboard work here.")
         shared.click()
         press("open settings…, accessibility")
         expect("pressed open settings…")
         XCTAssertTrue(app.staticTexts["control option command escape"].appears(within: 3))
         shared.click()
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3), "off at once: nobody uses it")
+        expect("lets its mouse and keyboard work here.")
     }
 
     func testTurningOffInUseAlwaysAsks() {
         open("share-in-use")
-        expect("the other mac's mouse and keyboard are working here.")
+        expect("its mouse and keyboard are working here.")
         shared.click()
         XCTAssertTrue(question.appears(within: 3))
         shot(app, "control, asking")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(question.disappears(within: 3), "Escape keeps it on")
-        expect("take them back")
+        XCTAssertTrue(shared.exists, "and the options stay open")
+        expect("take mouse and keyboard back")
         shared.click()
         press("turn off")
-        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].appears(within: 3))
+        expect("lets its mouse and keyboard work here.")
+        XCTAssertEqual(shared.value as? Int, 0)
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(shared.disappears(within: 3))
     }
 
     /// Space would press nothing if the focus were lost with the question.
@@ -110,14 +116,15 @@ final class ReceiverUITests: XCTestCase {
         open("share-asking-leaves")
         XCTAssertTrue(question.appears(within: 3))
         XCTAssertTrue(question.disappears(within: 8))
-        expect("take them back")
+        expect("take mouse and keyboard back")
     }
 
     func testWifiKeepsItOff() {
         open("share-wifi")
-        expect("connect a cable first. it stays off on wifi.")
+        expect("connect a cable to use this.")
         XCTAssertFalse(shared.isEnabled)
-        press("3 app")
+        XCTAssertTrue(app.staticTexts["right: one cable, mac to mac"].exists)
+        press("2 app")
         expect("the other mac removes this display.")
     }
 

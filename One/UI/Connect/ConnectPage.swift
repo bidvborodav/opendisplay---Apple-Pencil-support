@@ -39,7 +39,7 @@ struct ConnectPage: View {
         let numbers = MapDrawing.numbers(pick, shown: shown, near: near, extends: mode == .extend)
         let line = ConnectStrip.line(for: near), talk = ConnectStrip.device(in: near)
         ODTabHead("connect", spoken: ConnectStrip.count(near))
-        ODDeck(top: top(pick, shown, near), hasStrip: line != nil, isOpen: pick != nil, hide: hide) {
+        ODDeck(top: top(pick, shown, near), hasStrip: line != nil, isOpen: pick != nil, pressBeside: { once(hide) }) {
             ODKey("other devices") { hide(); act(.openOtherDevices(talk?.trouble == .appNotOpened ? talk?.kind : nil)) }
             Spacer()
             if near.count > ConnectMap.fit {

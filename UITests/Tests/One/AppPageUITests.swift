@@ -1,10 +1,10 @@
 import XCTest
 
-/// Page 4 with sample devices.
+/// Page 3 with sample devices.
 final class AppPageUITests: XCTestCase {
     private let app = XCUIApplication(url: OneWindow.url)
     private var keys: XCUIElementQuery { app.windows["OpenDisplay"].buttons }
-    private let warning = "this shuts down Old iMac now. an app with unsaved changes can still stop it."
+    private let warning = "shut down Old iMac? an app with unsaved changes can still stop it."
 
     override func setUp() { continueAfterFailure = false }
     override func tearDown() { app.terminate() }
@@ -49,14 +49,14 @@ final class AppPageUITests: XCTestCase {
 
     func testTheQuestionGoesWithItsMac() {
         open("app-asking-leaves")
-        let question = app.staticTexts["this shuts down Spare Mac now. an app with unsaved changes can still stop it."]
+        let question = app.staticTexts["shut down Spare Mac? an app with unsaved changes can still stop it."]
         XCTAssertTrue(question.appears(within: 3))
         XCTAssertTrue(question.disappears(within: 8))
     }
 
     func testRows() {
         open("app-two")
-        expect("ends 2 pictures.")
+        expect("2 devices.")
         let hint = app.staticTexts["open OpenDisplay again to see this sheet."]
         XCTAssertFalse(hint.exists)
         press("background")

@@ -7,8 +7,8 @@ struct ODDeck<Keys: View, Strip: View, Options: View, Drawing: View>: View {
     let top: CGFloat
     let hasStrip: Bool
     let isOpen: Bool
-    /// A press beside the drawing.
-    let hide: () -> Void
+    /// The second half of a double click can land here too: the drawing has moved by then.
+    let pressBeside: () -> Void
     @ViewBuilder let keys: Keys
     @ViewBuilder let strip: Strip
     @ViewBuilder let options: Options
@@ -18,8 +18,9 @@ struct ODDeck<Keys: View, Strip: View, Options: View, Drawing: View>: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            palette.panel.contentShape(Rectangle()).onTapGesture { if isOpen { hide() } }.accessibilityHidden(true)
-            drawing.offset(y: top)
+            palette.panel.contentShape(Rectangle()).onTapGesture { if isOpen { pressBeside() } }.accessibilityHidden(true)
+            // As one picture: without the group each part of it moves at its own time.
+            drawing.geometryGroup().offset(y: top)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         // What the options cover cannot be reached.
@@ -32,7 +33,7 @@ struct ODDeck<Keys: View, Strip: View, Options: View, Drawing: View>: View {
             }
         }
         .overlay(alignment: .bottom) {
-            if hasStrip { strip.disabled(isOpen).accessibilityHidden(isOpen).transition(.move(edge: .bottom)) }
+            if hasStrip { strip.disabled(isOpen).allowsHitTesting(!isOpen).accessibilityHidden(isOpen).transition(.move(edge: .bottom)) }
         }
         .overlay(alignment: .bottom) { if isOpen { options.transition(.move(edge: .bottom)) } }
         .clipped()

@@ -10,7 +10,7 @@ final class SheetUITests: XCTestCase {
 
     func testTabsStayWhileThePageScrolls() {
         open("app-many")
-        let tab = window.buttons["4 app"], quit = window.buttons["quit"]
+        let tab = window.buttons["3 app"], quit = window.buttons["quit"]
         XCTAssertTrue(tab.appears(within: 3))
         let place = tab.frame, before = quit.frame
         XCTAssertEqual(place.maxY, window.frame.maxY, accuracy: 2, "the tabs are at the foot")
@@ -28,9 +28,9 @@ final class SheetUITests: XCTestCase {
         let setting = CFPreferencesCopyAppValue("AppleKeyboardUIMode" as CFString, kCFPreferencesAnyApplication) as? Int
         try XCTSkipUnless((setting ?? 0) & 2 != 0, "turn on System Settings > Keyboard > Keyboard navigation")
         open("app-many")
-        let tab = window.buttons["4 app"], quit = window.buttons["quit"]
+        let tab = window.buttons["3 app"], quit = window.buttons["quit"]
         XCTAssertTrue(tab.appears(within: 3))
-        XCTAssertGreaterThan(quit.frame.minY, tab.frame.maxY)
+        XCTAssertGreaterThan(quit.frame.maxY, tab.frame.minY, "quit starts behind the tabs")
         // Three places, the sounds switch, six macs, disconnect all, logs, updates, quit. Then the tabs.
         for _ in 0..<14 { app.typeKey(.tab, modifierFlags: []) }
         XCTAssertLessThan(quit.frame.maxY, tab.frame.minY, "the page follows the focus")
@@ -39,18 +39,13 @@ final class SheetUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["pressed quit"].appears(within: 3), "rows come before the tabs")
     }
 
-    func testAnotherPageStartsAtItsTop() {
-        open("connect-card-ipad")
-        let more = window.buttons.matching(NSPredicate(format: "label BEGINSWITH 'not on mac?'")).firstMatch
-        XCTAssertTrue(more.appears(within: 3))
-        let start = more.frame.minY
-        window.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -400)
-        XCTAssertLessThan(more.frame.minY, start, "this page scrolls")
-        more.click()
-        let back = window.buttons["back to page 1"]
-        XCTAssertTrue(back.appears(within: 3))
-        shot(app, "tabs, not on mac")
-        XCTAssertLessThan(back.frame.minY, window.frame.minY + 160)
+    func testThePageOfTheDrawingEndsAtTheTabs() {
+        open("connect-device-controls")
+        let pages = window.groups["pages"], disconnect = window.buttons["disconnect Studio iPad"]
+        XCTAssertTrue(disconnect.appears(within: 3))
+        let options = window.scrollViews.firstMatch.frame
+        XCTAssertEqual(options.maxY, pages.frame.minY, accuracy: 2, "the options stand on the tabs")
+        XCTAssertGreaterThan(options.minY, window.frame.minY + 50, "and do not reach the title bar")
     }
 
     private func open(_ view: String) {

@@ -62,7 +62,6 @@ struct ControlOptions: View {
                 .toggleStyle(ODSwitchStyle())
                 .focused($onSwitch)
                 .disabled(!cable)
-                .opacity(cable ? 1 : 0.4)
             }
             if on, asking {
                 ODNotice(title: "turn off control?", text: "\(sender)'s mouse and keyboard stop working here. to turn it on again, "

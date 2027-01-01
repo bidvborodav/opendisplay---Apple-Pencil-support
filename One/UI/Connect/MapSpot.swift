@@ -56,7 +56,7 @@ struct MapSpot<Art: View, Words: View>: View {
 /// A name on the drawing. What has options shows a chevron beside it, under the pointer and while they are open. It hangs
 /// there, so the name never moves.
 struct MapName: View {
-    private static let arrow: CGFloat = 7
+    private static let arrow: CGFloat = 10, gap: CGFloat = 6
     let name: String
     var medium = false
     let opens: Bool
@@ -69,11 +69,11 @@ struct MapName: View {
         Text(name).od(.note, medium: medium).lineLimit(1).foregroundStyle(palette.ink).fixedSize()
             .overlay(alignment: .trailing) {
                 if opens {
-                    ODDrawing(7, 7) { $0.line("M.75 2l2.75 2.75l2.75 -2.75") }
+                    ODDrawing(10, 10) { $0.line("M.75 3l4.25 4.25l4.25 -4.25") }
                         .frame(width: Self.arrow)
                         .rotationEffect(.degrees(look == .on ? 180 : 0))
                         .opacity(look != .off || isFocused ? 1 : 0)
-                        .offset(x: 2 * Self.arrow)
+                        .offset(x: Self.arrow + Self.gap)
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: look)
                 }
             }

@@ -43,7 +43,7 @@ struct ReceivePage: View {
         let listed = name.isEmpty ? computerName : name, line = state.strip(listed.short(), otherIsOld: otherIsOld)
         let needsUpdate = state == .update && !otherIsOld
         ODTabHead("receive")
-        ODDeck(top: pick == nil ? Self.top : Self.lifted, hasStrip: line != nil, isOpen: pick != nil, hide: hide) {} strip: {
+        ODDeck(top: pick == nil ? Self.top : Self.lifted, hasStrip: line != nil, isOpen: pick != nil, pressBeside: { once(hide) }) {} strip: {
             if let line { ODStrip(line: line, onPress: needsUpdate ? { once { picked = .me } } : nil) {} }
         } options: {
             switch pick {

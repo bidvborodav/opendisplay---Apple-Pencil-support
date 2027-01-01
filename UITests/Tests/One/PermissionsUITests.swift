@@ -1,6 +1,6 @@
 import XCTest
 
-/// Page 3 with sample answers.
+/// Page 2 with sample answers.
 final class PermissionsUITests: XCTestCase {
     private let app = XCUIApplication(url: OneWindow.url)
 

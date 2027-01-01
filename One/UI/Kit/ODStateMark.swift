@@ -21,7 +21,7 @@ struct ODStateMark: View {
         let side = small ? ODSize.smallStateMark : ODSize.stateMark
         HStack(spacing: small ? Self.smallGap : Self.gap) {
             glyph(tint).frame(width: ODSize.stateMark, height: ODSize.stateMark).scaleEffect(side / ODSize.stateMark).frame(width: side, height: side)
-            Text(word).od(small ? .plain : .label).foregroundStyle(tint)
+            Text(word).od(small ? .note : .label).foregroundStyle(tint)
         }
         .fixedSize()
         .accessibilityElement(children: .ignore)
