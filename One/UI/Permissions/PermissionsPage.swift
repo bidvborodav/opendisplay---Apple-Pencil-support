@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Page 3: what macOS must allow.
+/// Page 2: what macOS must allow.
 struct PermissionsPage: View {
     let answers: [OnePermission: PermissionAnswer]
     /// Still off after the person came back from macOS.
@@ -176,17 +176,19 @@ private struct PermissionHelp: View {
     }
 }
 
-/// The permission of receiver page 2, below the switch that needs it.
+/// One permission in the options of page 1. `isNext` shows its steps and fills its key.
 struct PermissionRow: View {
     let isNext: Bool
     let words: PermissionWords
+    /// Another row has a number: keep its column.
+    var inset = true
     let act: (PermissionKey) -> Void
 
     var body: some View {
         let help = PermissionHelp(isNext: isNext, words: words, act: act)
         VStack(alignment: .leading, spacing: 0) {
             // A tick needs no reason.
-            ODRow(label: words.name, note: words.key == nil ? nil : words.note, inset: true) {
+            ODRow(label: words.name, note: words.key == nil ? nil : words.note, inset: inset) {
                 if let key = words.key {
                     PermissionKeyButton(key: key, name: words.name, isMain: isNext, act: act)
                 } else {
@@ -199,7 +201,7 @@ struct PermissionRow: View {
             }
             if !help.isEmpty {
                 help
-                    .padding(.leading, ODSize.callout + ODSpace.s3)
+                    .padding(.leading, inset ? ODSize.callout + ODSpace.s3 : 0)
                     .padding(.bottom, ODSpace.s3)
             }
         }

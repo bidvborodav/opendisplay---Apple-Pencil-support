@@ -65,8 +65,7 @@ final class DeviceItemRulesTests: XCTestCase {
 
     func testTheSentenceForAnOldVersion() {
         let mine = ReceiverFacts(outdated: .thisMac), other = ReceiverFacts(outdated: .otherMac)
-        XCTAssertEqual(ReceiverState(mine).say("the other mac", otherIsOld: false),
-                       "the two macs run versions that do not match.")
-        XCTAssertEqual(ReceiverState(other).say("the other mac", otherIsOld: true), "update OpenDisplay on the other mac.")
+        XCTAssertEqual(ReceiverState(mine).strip("A")?.text, "update OpenDisplay on this mac.")
+        XCTAssertEqual(ReceiverState(other).strip("A", otherIsOld: true)?.text, "update OpenDisplay on the other mac.")
     }
 }

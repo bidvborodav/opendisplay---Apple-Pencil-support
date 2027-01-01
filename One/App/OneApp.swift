@@ -33,7 +33,7 @@ final class MenuBarState: ObservableObject {
         switch AppMode.stored() {
         case .transmitter: TransmitterModel.shared.$devices.map { $0.contains(where: \.state.isLive) }.assign(to: &$filled)
             TransmitterModel.shared.$devices.map { devices in
-                ConnectHelp.count(devices) ?? Self.words(devices.contains(where: \.state.isLive))
+                ConnectStrip.count(devices) ?? Self.words(devices.contains(where: \.state.isLive))
             }.assign(to: &$words)
         case .receiver: ReceiverController.shared.$facts.map(\.streaming).assign(to: &$filled)
             ReceiverController.shared.$facts.map { Self.words($0.streaming) }.assign(to: &$words)

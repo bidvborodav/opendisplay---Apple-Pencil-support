@@ -14,19 +14,25 @@ struct DeviceNews {
             let before = old.first { $0.id == device.id }
             let isNew = met.insert(device.id).inserted
             guard before.map({ $0.state != device.state || $0.trouble != device.trouble }) ?? isNew else { continue }
-            let text = ConnectHelp([device]).text
-            // A sentence for the eye leaves out what the map shows.
-            news.append(text.flatMap { $0.contains(device.name) ? $0 : nil }
-                ?? ["\(device.name), \(device.state.word).", text].compactMap { $0 }.joined(separator: " "))
+            news.append(Self.words(device))
         }
         for device in old where device.state.holdsASession && !last.contains(where: { $0.id == device.id }) {
             news.append("\(device.name) is no longer near.")
         }
         return news.isEmpty ? nil : news.joined(separator: " ").odSpoken
     }
+
+    /// The name and the state come first: the map shows them, but not to everyone.
+    private static func words(_ device: DeviceItem) -> String {
+        if device.state == .ready { return "\(device.name) is near. press it to connect." }
+        // A missing permission belongs to this mac.
+        let who = device.state == .denied ? "this mac" : device.name
+        let text = device.says ?? device.state.strip(device.name, trouble: device.trouble)?.text
+        return ["\(who), \(device.state.word(device.trouble)).", text].compactMap { $0 }.joined(separator: " ")
+    }
 }
 
 extension String {
     /// VoiceOver reads the signs of a shortcut badly, or not at all.
-    var odSpoken: String { replacingOccurrences(of: "⌃⌥⌘esc", with: "control option command escape") }
+    var odSpoken: String { replacingOccurrences(of: "⌃⌥⌘ esc", with: "control option command escape") }
 }

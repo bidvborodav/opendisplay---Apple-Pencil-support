@@ -3,15 +3,15 @@ import Carbon.HIToolbox
 import XCTest
 
 final class PageKeyTests: XCTestCase {
-    private func page(_ code: Int, _ held: NSEvent.ModifierFlags = [], typing: Bool = false, of count: Int = 4) -> Int? {
+    private func page(_ code: Int, _ held: NSEvent.ModifierFlags = [], typing: Bool = false, of count: Int = 3) -> Int? {
         PageKey.page(for: UInt16(code), held, isTyping: typing, count: count)
     }
 
     func testANumberTurnsToItsPage() {
-        XCTAssertEqual([kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3, kVK_ANSI_4].map { page($0) }, [1, 2, 3, 4])
+        XCTAssertEqual([kVK_ANSI_1, kVK_ANSI_2, kVK_ANSI_3].map { page($0) }, [1, 2, 3])
         XCTAssertEqual(page(kVK_ANSI_Keypad3, .numericPad), 3)
         XCTAssertEqual(page(kVK_ANSI_2, .capsLock), 2)
-        XCTAssertNil(page(kVK_ANSI_4, of: 3), "a receiver has three pages")
+        XCTAssertNil(page(kVK_ANSI_3, of: 2), "a receiver has two pages")
         XCTAssertNil(page(kVK_ANSI_1, of: 0), "page 0 has no tabs")
         XCTAssertNil(page(kVK_ANSI_5))
         XCTAssertNil(page(kVK_ANSI_A))
@@ -27,7 +27,7 @@ final class PageKeyTests: XCTestCase {
     }
 
     func testPagesKeepTheirNames() {
-        XCTAssertEqual(TransmitterPage.names, ["connect", "picture", "permissions", "app"])
-        XCTAssertEqual(ReceiverPage.names, ["receive", "control", "app"])
+        XCTAssertEqual(TransmitterPage.names, ["connect", "permissions", "app"])
+        XCTAssertEqual(ReceiverPage.names, ["receive", "app"])
     }
 }

@@ -63,7 +63,7 @@ final class PermissionModel: ObservableObject {
     }
 
     /// Once per run, at the first touch.
-    /// True when macOS shows no alert of its own, so page 3 has to say what to do.
+    /// True when macOS shows no alert of its own, so page 2 has to say what to do.
     func askForAccessibility() -> Bool {
         guard !askedAccessibility, accessibility != .allowed else { return false }
         askedAccessibility = true

@@ -1,13 +1,13 @@
 #if DEBUG
 import SwiftUI
 
-/// Page 3 with sample answers, to compare and to test. A key changes the answer, and no setting.
+/// Page 2 with sample answers, to compare and to test. A key changes the answer, and no setting.
 struct PermissionsDemo: View {
     @State var answers: [OnePermission: PermissionAnswer]
     @State var tried: Set<OnePermission> = []
     var minor = 0
     var major = 26
-    @State private var page = 3
+    @State private var page = 2
     @State private var pressed = ""
     @Environment(\.odPalette) private var palette
 

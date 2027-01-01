@@ -8,7 +8,7 @@ final class DeviceNewsTests: XCTestCase {
     func testANewDeviceIsSpokenOnceWhateverElseIsWrong() {
         var news = DeviceNews()
         XCTAssertNil(news.next([]))
-        XCTAssertEqual(news.next([item("A", .failed)]), "the connection did not start. press A to retry.")
+        XCTAssertEqual(news.next([item("A", .failed)]), "A, failed. the connection did not start. check the cable, then try again.")
         XCTAssertEqual(news.next([item("A", .failed), item("B", .ready)]), "B is near. press it to connect.")
         XCTAssertNil(news.next([item("A", .failed)]))
         XCTAssertNil(news.next([item("A", .failed), item("B", .ready)]), "it came and went without a picture")
@@ -29,21 +29,21 @@ final class DeviceNewsTests: XCTestCase {
             XCTAssertTrue(news.next([item("Spare Mac", state)])?.contains("Spare Mac") == true, "\(state)")
         }
         var news = DeviceNews()
-        XCTAssertEqual(news.next([item("A", .extending)]), "A, extending. drag a window across.")
-        XCTAssertEqual(news.next([item("A", .mirroring)]), "A, mirroring.", "the drawing shows it, but not to everyone")
+        XCTAssertEqual(news.next([item("A", .extending)]), "A, extending.")
+        XCTAssertEqual(news.next([item("A", .mirroring)]), "A, mirroring. it copies this mac. display size works in extend mode.")
     }
 
     func testTheReceiverSpeaksItsStateToo() {
-        XCTAssertEqual(ReceiverState.receiving.spoken("Studio Mac"), "receiving.")
-        XCTAssertEqual(ReceiverState.hidden.spoken("Studio Mac"), "window closed. the picture still arrives. press show window to see it.")
-        XCTAssertNotEqual(ReceiverState.update.spoken("Studio Mac"), ReceiverState.update.spoken("Studio Mac", otherIsOld: true))
+        XCTAssertEqual(ReceiverState.receiving.spoken("Spare Mac"), "receiving.")
+        XCTAssertEqual(ReceiverState.hidden.spoken("Spare Mac"), "window closed. the picture still arrives. press this mac to see it.")
+        XCTAssertNotEqual(ReceiverState.update.spoken("Spare Mac"), ReceiverState.update.spoken("Spare Mac", otherIsOld: true))
     }
 
     func testTroubleIsAChangeAndASizeIsNot() {
         var news = DeviceNews(), device = item("A", .checkDevice)
         _ = news.next([device])
         device.trouble = .locked
-        XCTAssertEqual(news.next([device]), "A is locked. unlock it, and OpenDisplay tries again by itself.")
+        XCTAssertEqual(news.next([device]), "A, check device. unlock A. the picture starts by itself.")
         device.size = .native
         XCTAssertNil(news.next([device]))
     }
@@ -51,6 +51,6 @@ final class DeviceNewsTests: XCTestCase {
     func testTheShortcutIsSpokenInWords() {
         var news = DeviceNews()
         XCTAssertEqual(news.next([item("A", .sharing)]),
-                       "your mouse and keyboard are on A. press control option command escape to take them back.")
+                       "A, controlled. press control option command escape to take your mouse and keyboard back.")
     }
 }

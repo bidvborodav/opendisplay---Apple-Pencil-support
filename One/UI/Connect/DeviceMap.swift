@@ -5,117 +5,170 @@ extension Animation {
     static let od = Animation.spring(response: 0.32, dampingFraction: 1)
 }
 
-/// This mac and the devices near it. Each device is a button.
+/// This mac and the devices near it. Each one is a button.
 struct DeviceMap: View {
-    let devices: [DeviceItem]
-    let selected: String?
-    /// The device the help line asks to press. Its screen is filled with `press`.
-    let hint: String?
-    let onPress: (DeviceItem) -> Void
-    @State private var first = 0
+    /// On this page of the map, and all of them.
+    let shown: [DeviceItem], near: [DeviceItem]
+    let picked: MapPick?
+    /// Its screen is filled with `press`.
+    let hint: DeviceItem.ID?
+    let numbers: [MapNumber]
+    let active: Int?
+    let press: (DeviceItem) -> Void
+    let pressMe: () -> Void
+    @State private var over: MapPick?
     @Environment(\.odPalette) private var palette
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static let pair = CGPoint(x: 304, y: 156)
-
     var body: some View {
-        let start = first < devices.count ? first : 0
-        let shown = Array(devices.dropFirst(start).prefix(ConnectMap.fit))
-        let places = MapPlace.places(for: shown)
-        let one = devices.count == 1
-        let block = devices.first { $0.state == .denied }
-        let home: (centre: CGPoint, width: CGFloat) = switch devices.count {
-        case 0: (CGPoint(x: 204, y: 158), 150)
-        case 1: (CGPoint(x: 104, y: 146), 150)
-        default: (CGPoint(x: 204, y: 251), 122)
-        }
-        let high: CGFloat = !one && places.values.contains(.below) ? ODSize.tallMap : ODSize.map
-
+        let layout = MapLayout(near.count), places = MapPlace.places(for: shown)
+        let block = near.first { $0.state == .denied }, myFrame = layout.myFrame(isBlocked: block != nil)
+        let high = layout == .many && places.values.contains(.below) ? ODSize.tallMap : ODSize.map
         ZStack(alignment: .topLeading) {
-            ForEach(shown.filter { !$0.state.waitsForPress && $0.state != .asleep }) { device in
-                MapLink(device: device, path: one ? Self.pairLink(home.centre, home.width, device.kind) : places[device.id]!.link)
+            MapFrame(frame: myFrame, look: look(.me))
+            ForEach(shown) { MapFrame(frame: layout.frame(at: places[$0.id]!), look: look(.device($0.id))) }
+            ForEach(shown.filter(\.state.hasLink)) { device in
+                MapLink(device: device, place: places[device.id]!, layout: layout)
                     // A line belongs to its two ends: a new one appears when they are there.
-                    .id("\(device.id) \(one ? "pair" : places[device.id]!.link)")
+                    .id("\(device.id) \(layout) \(places[device.id]!)")
                     // Its own animation would run with Reduce Motion too.
                     .transition(reduceMotion ? .identity
                         : .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.15).delay(0.2)), removal: .identity))
             }
-            VStack(spacing: 0) {
-                ODDrawing(164, 108, origin: CGPoint(x: -14, y: -3)) { pen in
-                    pen.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: block == nil ? palette.tx : nil, look: block == nil ? .empty : .hatched, here: true) { pen in
-                        guard one, let device = shown.first, device.state.isLive else { return }
-                        let mirrors = device.state == .mirroring
-                        pen.window(x: mirrors ? 30 : 88, y: 24, w: mirrors ? 76 : 70, h: 42,
-                                   clip: CGRect(x: 4, y: 4, width: 128, height: 82))
-                    }
-                }
-                .frame(width: home.width)
-                Text("this mac").od(.note).foregroundStyle(palette.ink)
+            MapSpot(frame: myFrame, top: layout.myTop - myFrame.minY, look: look(.me), onHover: { hover(.me, $0) }, action: pressMe) {
+                MapMac(layout: layout, alone: layout == .pair ? shown.first : nil, isBlocked: block != nil)
+            } words: {
+                MapName(name: "this mac", opens: true, look: look(.me))
+                if let block { ODStateMark(.denied, trouble: block.trouble, small: true) }
             }
-            .fixedSize()
-            // Below the name, so this mac stays where it is.
-            .overlay(alignment: .bottom) {
-                if let block {
-                    ODStateMark(.denied, trouble: block.trouble, small: true).frame(height: 0, alignment: .top).offset(y: -4)
-                }
-            }
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(block.map { "this mac, \($0.state.word($0.trouble))" } ?? "this mac")
-            .accessibilityAddTraits(.isStaticText)
-            .position(home.centre)
+            .accessibilityLabel(["this mac", block.map { $0.state.word($0.trouble) }].compactMap { $0 }.joined(separator: ", ") + ". show its options")
+            .position(x: myFrame.midX, y: myFrame.midY)
             ForEach(shown) { device in
-                let centre = one ? Self.pair : places[device.id]!.centre
-                MapDevice(device: device, width: one ? 150 : 92, isPair: one, isHinted: hint == device.id,
-                          isSelected: selected == device.id) { onPress(device) }
-                    .position(centre)
-                    // A placed view fills the map, so it has to grow from its own centre.
-                    .transition(.scale(scale: 0.7, anchor: UnitPoint(x: centre.x / ODSize.pageWidth, y: centre.y / high)).combined(with: .opacity))
+                let place = places[device.id]!, frame = layout.frame(at: place), state = device.state.onDevice
+                MapSpot(frame: frame, top: layout.top(at: place) - frame.minY, look: look(.device(device.id)),
+                        onHover: { hover(.device(device.id), $0) }, action: { press(device) }) {
+                    MapDevice(device: device, layout: layout, isHinted: hint == device.id)
+                } words: {
+                    MapName(name: device.name.short(layout == .many ? 12 : 24), medium: true, opens: !device.state.connectsOnPress,
+                            look: look(.device(device.id)))
+                    ODStateMark(state, small: true)
+                }
+                .help("\(device.name), \(device.link.words)")
+                .accessibilityLabel("\(device.name), \(state.word). \(Self.job(of: device))")
+                .position(x: frame.midX, y: frame.midY)
+                // A placed view fills the map, so it has to grow from its own centre.
+                .transition(.scale(scale: 0.7, anchor: UnitPoint(x: frame.midX / ODSize.pageWidth, y: frame.midY / high)).combined(with: .opacity))
             }
+            MapNumbers(numbers: numbers, active: active)
         }
         .frame(width: ODSize.pageWidth, height: high)
-        .overlay(alignment: .bottomTrailing) {
-            if devices.count > ConnectMap.fit {
-                let left = devices.count - start - shown.count
-                ODKey(left > 0 ? "\(left) more" : "back") { first = left > 0 ? start + ConnectMap.fit : 0 }.padding(ODSpace.s2)
-            }
-        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("devices")
-        // Outside the group: the rings reach past the map, and would stretch
-        // the group over the keys below it, also where they are clipped.
-        .background {
-            palette.panel
-            rings.position(x: home.centre.x, y: home.centre.y - 9).allowsHitTesting(false)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: ODRadius.key))
+        // Outside the group: the rings reach past the map, and would stretch the group over the keys below it.
+        .background { MapRings(centre: CGPoint(x: layout.home.x, y: layout.home.y - 9), isFaint: layout == .many) }
         .animation(reduceMotion ? nil : .od, value: shown.map { "\($0.id) \(places[$0.id]!)" })
     }
 
-    /// They say that more can join, and fade as the map fills.
-    private var rings: some View {
-        ZStack {
-            ForEach([200, 300, 400], id: \.self) {
-                Circle().stroke(palette.edge, style: StrokeStyle(lineWidth: ODStroke.hair, dash: [2, 7])).frame(width: CGFloat($0), height: CGFloat($0))
-            }
-        }
-        .opacity(devices.count < 2 ? 1 : devices.count < ConnectMap.fit ? 0.45 : 0)
-        .accessibilityHidden(true)
+    private func look(_ part: MapPick) -> MapFrame.Look { picked == part ? .on : over == part ? .over : .off }
+
+    private func hover(_ part: MapPick, _ isOver: Bool) {
+        if isOver { over = part } else if over == part { over = nil }
     }
 
-    private static func pairLink(_ home: CGPoint, _ width: CGFloat, _ kind: DeviceKind) -> String {
-        let foot = home.y - 9 + width * 0.26, a = home.x + width * 0.476
-        // Where the cable goes in: the base of a mac, the foot of a PC, the edge of the others.
-        let b = kind == .mac ? pair.x - 150 * 0.476
-            : pair.x - 75 + ((kind == .pc ? 296 : kind.art.body.minX) - 238) * 150 / 164
-        let m = (a + b) / 2
-        return "M\(a) \(foot)C\(a + 20) \(foot) \(m - 14) \(foot + 28) \(m) \(foot + 28)S\(b - 20) \(foot) \(b) \(foot)"
+    private static func job(of device: DeviceItem) -> String {
+        switch device.state {
+        case .ready: "connect"
+        case .denied where device.trouble == .reopen: "reopen OpenDisplay"
+        case .denied where device.trouble == .notRecognised: "show what to do"
+        case .denied: "allow screen recording"
+        default: "show its options"
+        }
     }
 }
 
-/// Solid for a cable, dotted for wifi. Runs while the connection starts.
+private extension ODPen.Base {
+    /// From pixels on the map to the grid of the drawing, which is 164 wide and starts 3 above the lid.
+    init(pixels half: CGFloat, _ top: CGFloat, _ height: CGFloat, width: CGFloat) {
+        let scale = width / 164
+        self.init(half: half / scale, top: top / scale - 3, height: height / scale)
+    }
+}
+
+/// A drawing is a whole number of pixels high, and its base stands on whole and half ones. So the black mac and the white one
+/// have the same edges.
+private struct MapGrid {
+    let width: CGFloat, height: CGFloat, base: ODPen.Base, line: CGFloat
+
+    private init(_ width: CGFloat, _ height: CGFloat, _ half: CGFloat, _ top: CGFloat, _ base: CGFloat, line: CGFloat) {
+        (self.width, self.height, self.line) = (width, height, line)
+        self.base = .init(pixels: half, top, base, width: width)
+    }
+
+    static let pair = MapGrid(150, 98, 71.75, 86.75, 7, line: ODStroke.figure)
+    static let me = MapGrid(122, 80, 58, 70.5, 6, line: ODStroke.hair)
+    static let near = MapGrid(92, 60, 44, 53.5, 4, line: ODStroke.hair)
+
+    func drawing(origin: CGPoint, draw: @escaping (ODPen) -> Void) -> some View {
+        ODDrawing(164, height * 164 / width, origin: origin, line: line, draw: draw).frame(width: width, height: height)
+    }
+}
+
+/// This mac.
+private struct MapMac: View {
+    let layout: MapLayout
+    /// The one device near, when there is just one.
+    let alone: DeviceItem?
+    let isBlocked: Bool
+
+    var body: some View {
+        let grid = layout == .many ? MapGrid.me : .pair
+        grid.drawing(origin: CGPoint(x: -14, y: -3)) { pen in
+            pen.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: isBlocked ? nil : pen.palette.tx, look: isBlocked ? .hatched : .empty,
+                    here: true, base: grid.base) { pen in
+                // The window crosses from screen to screen.
+                guard let alone, alone.state.isLive else { return }
+                let mirrors = alone.state == .mirroring
+                pen.window(x: mirrors ? 30 : 88, y: 24, w: mirrors ? 76 : 70, h: 42, clip: CGRect(x: 4, y: 4, width: 128, height: 82))
+            }
+        }
+    }
+}
+
+private struct MapDevice: View {
+    let device: DeviceItem, layout: MapLayout, isHinted: Bool
+
+    var body: some View {
+        let grid = layout == .many ? MapGrid.near : .pair, live = device.state.isLive
+        let look: ODFigureLook.Screen = switch device.state {
+        case .asleep: .closed
+        case .starting, .lost, .recovering, .failed: .hatched
+        default: .empty
+        }
+        func window(_ pen: ODPen, on glass: CGRect) {
+            guard layout == .pair, live else { return }
+            let mirrors = device.state == .mirroring, tall = min(42, glass.height - 10)
+            pen.window(x: mirrors ? glass.midX - 38 : glass.minX - 26, y: glass.midY - tall / 2, w: mirrors ? 76 : 70, h: tall, clip: glass)
+        }
+        func fill(_ pen: ODPen) -> Color? { isHinted ? pen.palette.press : live ? pen.palette.rx : nil }
+        return Group {
+            if device.kind == .mac {
+                grid.drawing(origin: CGPoint(x: -14, y: -3)) { pen in
+                    pen.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: fill(pen), look: look, base: grid.base) {
+                        window($0, on: CGRect(x: 4, y: 4, width: 128, height: 82))
+                    }
+                }
+            } else {
+                grid.drawing(origin: CGPoint(x: 238, y: 41)) { pen in
+                    pen.device(device.kind, fill: fill(pen), look: look) { window($0, on: device.kind.art.screen) }
+                }
+            }
+        }
+    }
+}
+
+/// A line for a cable, waves for wifi. Runs while the connection starts.
 private struct MapLink: View {
-    let device: DeviceItem
-    let path: String
+    let device: DeviceItem, place: MapPlace, layout: MapLayout
     @Environment(\.odPalette) private var palette
     @Environment(\.odTheme) private var renderTheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -123,112 +176,36 @@ private struct MapLink: View {
     var body: some View {
         let busy = [.starting, .lost, .recovering].contains(device.state), air = device.link == .wifi
         let runs = busy && !reduceMotion && renderTheme == nil
-        let dash: [CGFloat] = air ? [0.1, 6] : busy || device.state == .checkDevice ? [4, 4] : []
-        TimelineView(.animation(paused: !runs)) { time in
-            let phase = ODFigureLook.dashPhase(at: time.date.timeIntervalSinceReferenceDate, runs: runs, distance: air ? 12.2 : 16)
-            Path(svg: path).stroke([.silent, .checkDevice].contains(device.state) ? palette.edge : palette.ink,
-                                   style: StrokeStyle(lineWidth: air ? ODStroke.mark : ODStroke.figure, lineCap: .round, dash: dash, dashPhase: phase))
+        let dash: [CGFloat] = busy ? air ? [2, 3] : [4, 4] : device.state == .checkDevice ? [4, 4] : []
+        let ink = [.silent, .checkDevice].contains(device.state) ? palette.edge : palette.ink
+        let cable = air ? nil : MapDrawing.cable(device.kind, at: place, layout)
+        let line = Path(svg: cable?.line ?? MapDrawing.waves(device.kind, at: place, layout))
+        ZStack {
+            TimelineView(.animation(paused: !runs)) { time in
+                let phase = ODFigureLook.dashPhase(at: time.date.timeIntervalSinceReferenceDate, runs: runs, distance: air ? 15 : 16)
+                line.stroke(ink, style: StrokeStyle(lineWidth: layout == .many ? ODStroke.hair : ODStroke.figure, lineCap: air ? .round : .butt,
+                                                    lineJoin: .round, dash: dash, dashPhase: phase))
+            }
+            if let cable { Path(svg: cable.plugs).fill(ink) }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 }
 
-private struct MapDevice: View {
-    let device: DeviceItem
-    let width: CGFloat
-    let isPair: Bool
-    let isHinted: Bool
-    let isSelected: Bool
-    let action: () -> Void
+private struct MapNumbers: View {
+    let numbers: [MapNumber], active: Int?
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 0) {
-                Text(device.name).od(.note, medium: true)
-                    .lineLimit(1).truncationMode(.middle)
-                    .foregroundStyle(palette.ink)
-                ODStateMark(device.state.onDevice, small: true)
+        ZStack {
+            ForEach(numbers, id: \.number) { number in
+                Path(svg: number.line).stroke(palette.ink, lineWidth: ODStroke.hair)
+                Path { for end in number.ends { $0.addEllipse(in: CGRect(centre: end, width: 4, height: 4)) } }.fill(palette.ink)
+                ODCallout(number: number.number, active: active == number.number).position(number.centre)
             }
         }
-        .buttonStyle(Style(art: art.frame(width: width), width: width, isSelected: isSelected))
-        .modifier(ODFocusable())
-        .help(device.link.words)
-        .accessibilityLabel("\(device.name), \(device.state.onDevice.word). \(action(for: device.state))")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
-    }
-
-    private func action(for state: TransmitterState) -> String {
-        switch state {
-        case .ready: "connect"
-        case .failed: "retry"
-        case .denied where device.trouble == .reopen: "reopen OpenDisplay"
-        case .denied where device.trouble == .notRecognised: "open page 3"
-        case .denied: "turn on screen recording"
-        default: "show its controls"
-        }
-    }
-
-    private var art: some View {
-        let live = device.state.isLive
-        let fill = isHinted ? palette.press : live ? palette.rx : nil
-        let look: ODFigureLook.Screen = switch device.state {
-        case .asleep: .closed
-        case .starting, .lost, .recovering, .failed: .hatched
-        default: .empty
-        }
-        func window(_ pen: ODPen, on glass: CGRect) {
-            guard isPair, live else { return }
-            let mirrors = device.state == .mirroring, tall = min(42, glass.height - 10)
-            pen.window(x: mirrors ? glass.midX - 38 : glass.minX - 26, y: glass.midY - tall / 2,
-                       w: mirrors ? 76 : 70, h: tall, clip: glass)
-        }
-        return device.kind == .mac
-            ? ODDrawing(164, 108, origin: CGPoint(x: -14, y: -3)) {
-                $0.mac(CGRect(x: 0, y: 0, width: 136, height: 88), fill: fill, look: look) {
-                    window($0, on: CGRect(x: 4, y: 4, width: 128, height: 82))
-                }
-            }
-            : ODDrawing(164, 109, origin: CGPoint(x: 238, y: 41)) {
-                $0.device(device.kind, fill: fill, look: look) { window($0, on: device.kind.art.screen) }
-            }
-    }
-
-    private struct Style<Art: View>: ButtonStyle {
-        let art: Art
-        let width: CGFloat
-        let isSelected: Bool
-
-        func makeBody(configuration: Configuration) -> some View {
-            Plate(art: art.scaleEffect(configuration.isPressed ? 0.96 : 1), width: width,
-                  isSelected: isSelected, label: configuration.label)
-        }
-    }
-
-    private struct Plate<Art: View, Label: View>: View {
-        /// Room beside the drawing, for a long name.
-        private static var around: CGFloat { 22 }
-        let art: Art
-        let width: CGFloat
-        let isSelected: Bool
-        let label: Label
-        @State private var hovers = false
-        @Environment(\.odPalette) private var palette
-
-        var body: some View {
-            VStack(spacing: 0) { art; label }
-                .frame(width: width + Self.around)
-                .padding(.vertical, ODSpace.s1)
-                .padding(ODStroke.hair)
-                .fixedSize()
-                .background(isSelected ? palette.paper : .clear, in: RoundedRectangle(cornerRadius: ODRadius.key))
-                .overlay {
-                    RoundedRectangle(cornerRadius: ODRadius.key)
-                        .strokeBorder(isSelected ? palette.ink : hovers ? palette.edge : .clear, lineWidth: ODStroke.hair)
-                }
-                .contentShape(Rectangle())
-                .onHover { hovers = $0 }
-        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

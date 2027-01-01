@@ -23,6 +23,11 @@ struct DeviceItem: Identifiable, Equatable {
     var side: DisplayArrangement.Side?
     /// What the chosen size looks like, such as "1512 × 950".
     var looksLike: String?
+
+    /// What its options say about its state. An Android device on usb gets more time to come back.
+    var says: String? {
+        state.says(name, link: link, grace: kind == .android && link == .usb ? 20 : 10, trouble: trouble)
+    }
 }
 
 extension Array where Element == DeviceItem {

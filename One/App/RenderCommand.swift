@@ -6,11 +6,8 @@ enum RenderCommand {
     /// Each slice adds its views here.
     @MainActor static var views: [String: () -> AnyView] {
         ["gallery": { AnyView(ODGallery()) },
-         "figures": { AnyView(ODFigureGallery()) },
-         "figures-wifi": { AnyView(ODFigureGallery(link: .wifi)) },
          "parts": { AnyView(ODPartGallery()) }]
             .merging(ConnectDemo.views) { old, _ in old }
-            .merging(PictureDemo.views) { old, _ in old }
             .merging(PermissionsDemo.views) { old, _ in old }
             .merging(AppPageDemo.views) { old, _ in old }
             .merging(ReceiverDemo.views) { old, _ in old }

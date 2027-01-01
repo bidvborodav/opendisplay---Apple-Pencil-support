@@ -27,7 +27,7 @@ struct ODNotice<Actions: View>: View {
             if onCancel != nil {
                 Color.clear.focusable().focusEffectDisabled().focused($focused)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(text)
+                    .accessibilityLabel("\(title) \(text)")
                     .accessibilityAddTraits(.isStaticText)
             }
         }

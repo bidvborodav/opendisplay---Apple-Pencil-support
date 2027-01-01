@@ -12,9 +12,9 @@ final class TransmitterModel: ObservableObject {
     /// The devices that offer to be shut down now.
     @Published private(set) var canShutDown: Set<DeviceItem.ID> = []
 
-    /// The page of the sheet. The first touch can open page 3.
+    /// The page of the sheet. The first touch can open page 2.
     @Published private(set) var page = TransmitterPage.connect
-    /// "not on mac?" is open in front of page 1, about this device.
+    /// "other devices" is open in front of page 1, about this device.
     @Published var others: DeviceKind?
 
     func turn(to page: TransmitterPage) { (self.page, others) = (page, nil) }
@@ -82,8 +82,8 @@ final class TransmitterModel: ObservableObject {
         }
     }
 
-    /// Connects, or does what screen recording needs first.
-    func connect(_ id: DeviceItem.ID, openPermissions: @escaping () -> Void) {
+    /// Connects, or does what screen recording needs first. `showOptions` opens those of this mac, when a person has to read there.
+    func connect(_ id: DeviceItem.ID, showOptions: @escaping () -> Void) {
         guard !isPressing else { return }
         isPressing = true
         Task {
@@ -100,7 +100,7 @@ final class TransmitterModel: ObservableObject {
             UserDefaults.standard.set(names[id], forKey: Self.pressedKey)
             switch step {
             case .reopen: if isKnown { permissions.act(.screenRecording, .reopen) }
-            case .reset: openPermissions()
+            case .reset: showOptions()
             default:
                 permissions.act(.screenRecording, .openSettings)
                 // A double click must not open System Settings over the alert.

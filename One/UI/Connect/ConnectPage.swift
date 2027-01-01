@@ -1,118 +1,103 @@
 import SwiftUI
 
-/// Page 1: the map, one line of help or one card, and the way to "not on mac?".
+/// Page 1: the drawing, one sentence when the person has something to do, and the options of what was pressed.
 struct ConnectPage: View {
+    enum Action {
+        /// Connects, and helps with a missing permission.
+        case connect(DeviceItem)
+        case disconnect(DeviceItem), resize(DeviceItem, DisplaySize)
+        /// With the kind of the device that has no app yet.
+        case openOtherDevices(DeviceKind?)
+        case arrange, permission(PermissionKey)
+    }
+
+    private static let top: CGFloat = 118, lifted: CGFloat = 16
+    /// With a row below this mac there is less room above. What stands low, with high options, goes up further: it stays in sight.
+    private static let topOfTall: CGFloat = 74, liftedFar: CGFloat = -64
+
     let devices: [DeviceItem]
-    /// Each screen adds space. When it copies this mac, it has no size of its own.
-    var extends = true
-    /// The device whose card is open, and the one last let go. The sheet keeps
-    /// both, so they survive a visit to another page.
-    @Binding var selected: String?
-    @Binding var dismissed: String?
-    /// Connects, tries a failed device again, and helps with a missing permission.
-    let connect: (DeviceItem) -> Void
-    let disconnect: (DeviceItem) -> Void
-    let setSize: (DeviceItem, DisplaySize) -> Void
-    /// With the kind of the device that has no app yet.
-    let openOtherDevices: (DeviceKind?) -> Void
-    @Environment(\.odPalette) private var palette
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Binding var mode: CaptureMode
+    @Binding var quality: StreamQuality
+    /// Screen recording, in the options of this mac. Nil while it is allowed.
+    var recording: PermissionWords?
+    /// The part whose options are open. The sheet keeps it.
+    @Binding var picked: MapPick?
+    /// A question above the page wants Escape for itself.
+    var hasEscape = true
+    @State var showsControls = false
+    let act: (Action) -> Void
+    @State private var turned = 0
+    @State private var gate = PressGate()
+    /// The number that is lit on the drawing and in its row.
+    @State private var active: Int?
 
     var body: some View {
         let near = ConnectMap.order(devices.filter { $0.state != .idle })
-        let help = ConnectHelp(near, dismissed: dismissed)
-        let open = near.first { $0.id == selected && !$0.state.waitsForPress }
-        let others = { openOtherDevices(help.device?.trouble == .appNotOpened ? help.device?.kind : nil) }
-        VStack(alignment: .leading, spacing: 0) {
-            ODTabHead("connect", spoken: ConnectHelp.count(near))
-            DeviceMap(devices: near, selected: open?.id,
-                      hint: help.device.flatMap { $0.state.waitsForPress && $0.trouble != .reopen ? $0.id : nil }, onPress: press)
-            if let open {
-                DeviceCard(device: open, canSize: extends && open.state.isLive, onSize: { setSize(open, $0) },
-                           onDisconnect: { selected = nil; disconnect(open) }, onClose: { selected = nil })
-                    .id(open.id)
-                    .transition(.opacity)
-            } else {
-                HelpLine(help: help, openOtherDevices: others, reopen: connect) {
-                    dismissed = $0.id
-                    disconnect($0)
-                }
-                .transition(.opacity)
+        let page = ConnectMap.clamped(turned, count: near.count), shown = ConnectMap.shown(near, page: page)
+        let open = near.first { .device($0.id) == picked && !$0.state.connectsOnPress }
+        let pick: MapPick? = picked == .me ? .me : open.map { .device($0.id) }
+        let numbers = MapDrawing.numbers(pick, shown: shown, near: near, extends: mode == .extend)
+        let line = ConnectStrip.line(for: near), talk = ConnectStrip.device(in: near)
+        ODTabHead("connect", spoken: ConnectStrip.count(near))
+        ODDeck(top: top(pick, shown, near), hasStrip: line != nil, isOpen: pick != nil, hide: hide) {
+            ODKey("other devices") { hide(); act(.openOtherDevices(talk?.trouble == .appNotOpened ? talk?.kind : nil)) }
+            Spacer()
+            if near.count > ConnectMap.fit {
+                let left = near.count - (page + 1) * ConnectMap.fit
+                ODKey(left > 0 ? "\(left) more" : "back") { turned = left > 0 ? page + 1 : 0 }
+                    .accessibilityLabel(left > 0 ? "show \(left) more devices" : "back to the first devices")
             }
-            OtherDevicesRow(action: others)
+        } strip: {
+            if let line {
+                let reopens = talk?.trouble == .reopen
+                ODStrip(line: line, onPress: talk == nil || reopens ? nil : { once { speak(about: talk, near) } }) {
+                    if reopens, let talk { ODKey("reopen", kind: .press) { act(.connect(talk)) } }
+                }
+            }
+        } options: {
+            if let open {
+                DeviceOptions(device: open, extends: mode == .extend, number: numbers[.size]?.number, hasEscape: hasEscape,
+                              showsControls: $showsControls, active: $active, hide: hide, act: act)
+            } else if pick == .me {
+                MacOptions(mode: $mode, quality: $quality, recording: recording, canArrange: near.contains { $0.state.isLive || $0.state == .starting },
+                           numbers: numbers, hasEscape: hasEscape, active: $active, hide: hide, act: act)
+            }
+        } drawing: {
+            DeviceMap(shown: shown, near: near, picked: pick, hint: ConnectMap.hint(shown, of: near), numbers: numbers.values.sorted { $0.number < $1.number },
+                      active: active, press: { device in once { press(device) } }, pressMe: { once { toggle(.me) } })
         }
-        .animation(reduceMotion ? nil : .od, value: open?.id)
-        // A new device takes the line over.
-        .onChange(of: near.count) { old, new in if new > old { dismissed = nil } }
+        // It must not open again by itself when the device needs the person later.
+        .onChange(of: pick) { old, new in
+            active = nil
+            if new == nil { picked = nil }
+            if old != new { showsControls = false }
+        }
+        // A device that connects moves to the first page of the map, so the map turns back to it.
+        .onChange(of: near.filter { $0.state != .ready }.count) { old, new in if new > old { turned = 0 } }
     }
+
+    private func top(_ pick: MapPick?, _ shown: [DeviceItem], _ near: [DeviceItem]) -> CGFloat {
+        let below = near.count > 1 ? MapPlace.places(for: shown).first { $0.value == .below }?.key : nil
+        if let below, pick == .device(below) { return Self.liftedFar }
+        if pick == .me, recording != nil, near.count > 1 { return Self.liftedFar }
+        return pick != nil ? Self.lifted : below != nil ? Self.topOfTall : Self.top
+    }
+
+    private func once(_ job: () -> Void) { if gate.accepts() { job() } }
+    private func hide() { picked = nil }
+    private func toggle(_ part: MapPick) { picked = picked == part ? nil : part }
 
     private func press(_ device: DeviceItem) {
-        switch device.state {
-        case .ready, .failed, .denied:
-            (selected, dismissed) = (nil, nil)
-            connect(device)
-        default: selected = selected == device.id ? nil : device.id
-        }
+        guard device.state.connectsOnPress else { return toggle(.device(device.id)) }
+        hide()
+        act(.connect(device))
     }
-}
 
-private struct HelpLine: View {
-    let help: ConnectHelp
-    let openOtherDevices: () -> Void
-    let reopen: (DeviceItem) -> Void
-    let dismiss: (DeviceItem) -> Void
-    @Environment(\.odPalette) private var palette
-
-    var body: some View {
-        let device = help.device, getsApp = device?.trouble == .appNotOpened && device?.state == .failed
-        // Two keys do not fit beside the sentence.
-        let layout = getsApp ? AnyLayout(VStackLayout(alignment: .leading, spacing: ODSpace.s2))
-                             : AnyLayout(HStackLayout(alignment: .top, spacing: ODSpace.s3))
-        VStack(alignment: .leading, spacing: ODSpace.s1) {
-            layout {
-                Text(help.text ?? "").od(.body).foregroundStyle(palette.ink)
-                    .accessibilityLabel(help.text?.odSpoken ?? "")
-                    .accessibilityHidden(help.text == nil)
-                    .frame(maxWidth: .infinity, minHeight: help.isDismissed ? 0 : ODSize.sentence, alignment: .topLeading)
-                if let device, device.trouble == .reopen {
-                    ODKey("reopen", kind: .press) { reopen(device) }
-                }
-                if let device, device.state == .failed {
-                    HStack(spacing: ODSpace.s2) {
-                        if getsApp { ODKey("get the app", action: openOtherDevices) }
-                        ODKey("dismiss") { dismiss(device) }.accessibilityLabel("dismiss \(device.name)")
-                    }
-                }
-            }
-            if help.isDismissed {
-                Text("it will not connect by itself until you press it.").od(.note).foregroundStyle(palette.muted)
-            }
-        }
-        .padding(.vertical, ODSpace.s3)
-    }
-}
-
-private struct OtherDevicesRow: View {
-    private static let arrow: CGFloat = 12
-    let action: () -> Void
-    @State private var hovers = false
-    @Environment(\.odPalette) private var palette
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: ODSpace.s3) {
-                Text("not on mac?").underline(hovers).od(.label)
-                Spacer(minLength: 0)
-                ODDrawing(Self.arrow, Self.arrow) { $0.line("M4 2l4 4l-4 4") }.frame(width: Self.arrow)
-            }
-            .foregroundStyle(palette.ink)
-            .frame(height: ODSize.tabs)
-            .padding(.top, ODStroke.hair)
-            .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .modifier(ODFocusable(radius: ODRadius.none))
-        .onHover { hovers = $0 }
+    /// The device may stand on another page of the map. A missing permission belongs to this mac.
+    private func speak(about device: DeviceItem?, _ near: [DeviceItem]) {
+        guard let device else { return }
+        guard device.state != .denied else { return picked = .me }
+        turned = ConnectMap.page(of: device.id, in: near)
+        picked = .device(device.id)
     }
 }

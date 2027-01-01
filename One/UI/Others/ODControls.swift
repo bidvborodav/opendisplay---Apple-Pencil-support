@@ -5,8 +5,10 @@ import SwiftUI
 struct ODControls: View {
     let kind: DeviceKind
     @Binding var isOpen: Bool
-    /// Inside a card, which has a border of its own.
+    /// Inside the options, which say the rest.
     var bare = false
+    /// A row above it has a number: keep its column.
+    var inset = false
     @State private var hovers = false
     @State private var foot = Reveal.Target()
     @Environment(\.odPalette) private var palette
@@ -51,7 +53,7 @@ struct ODControls: View {
             HStack(spacing: ODSpace.s3) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("controls").od(.label).foregroundStyle(palette.ink)
-                    Text(note).od(.note).foregroundStyle(palette.muted)
+                    if !bare { Text(note).od(.note).foregroundStyle(palette.muted) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: ODSpace.label) {
@@ -62,7 +64,8 @@ struct ODControls: View {
                 .foregroundStyle(palette.ink)
             }
             .padding(.horizontal, side)
-            .frame(height: ODSize.row - ODStroke.hair)
+            .padding(.leading, inset ? ODSize.callout + ODSpace.s3 : 0)
+            .frame(height: (bare ? ODSize.optionsRow : ODSize.row) - ODStroke.hair)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

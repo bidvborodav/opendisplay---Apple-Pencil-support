@@ -12,7 +12,9 @@ struct ODStateMark: View {
         (mark, word, receiver, self.small) = (state.mark, state.word(trouble), false, small)
     }
 
-    init(_ state: ReceiverState) { (mark, word, receiver, small) = (state.mark, state.word, true, false) }
+    init(_ state: ReceiverState, small: Bool = false) {
+        (mark, word, receiver, self.small) = (state.mark, state.word, true, small)
+    }
 
     var body: some View {
         let tint = mark == .failed ? palette.fault : palette.ink

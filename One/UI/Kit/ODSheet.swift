@@ -117,7 +117,7 @@ extension EnvironmentValues {
 }
 
 /// A scroll bar that takes no width, with a mouse too: the page needs all 440 pt.
-private struct ODThinScroller: NSViewRepresentable {
+struct ODThinScroller: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { Finder() }
     func updateNSView(_ view: NSView, context: Context) {}
 
@@ -131,6 +131,8 @@ private struct ODThinScroller: NSViewRepresentable {
 struct ODSheet<Plate: View, Notice: View, Page: View>: View {
     var title = "OpenDisplay"
     var inMenuBar = false
+    /// The page is one drawing: no margins, it fills the page, and nothing scrolls.
+    var isDrawing = false
     @Binding var page: Int
     /// None on page 0, which has no page index.
     let pages: [String]
@@ -156,7 +158,13 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
             .padding(.horizontal, ODSpace.s4)
             .frame(height: ODSize.strip)
             notice.padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: 0, trailing: ODSpace.s4))
-            if whole {
+            if isDrawing {
+                ZStack(alignment: .top) { content }
+                    .frame(maxWidth: .infinity, minHeight: whole ? ODSize.drawingPage : 0, maxHeight: whole ? ODSize.drawingPage : .infinity, alignment: .top)
+                    .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
+                    .focusSection()
+                index.focusSection()
+            } else if whole {
                 sheetPage
                 index
             } else {

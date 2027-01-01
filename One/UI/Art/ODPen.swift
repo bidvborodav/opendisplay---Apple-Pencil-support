@@ -6,16 +6,18 @@ struct ODPen {
     let palette: ODPalette
     /// On a blue screen this is `onRole`, in every theme.
     let ink: Color
+    /// Of an outline. On a grid that is scaled, it is set so that the line on the screen keeps its width.
+    var lineWidth = ODStroke.figure
 
     init(_ context: GraphicsContext, _ palette: ODPalette, ink: Color? = nil) {
         (self.context, self.palette, self.ink) = (context, palette, ink ?? palette.ink)
     }
 
-    func line(_ path: Path, fill: Color? = nil, stroke: Color? = nil, width: CGFloat = 1.5,
+    func line(_ path: Path, fill: Color? = nil, stroke: Color? = nil, width: CGFloat? = nil,
               dash: [CGFloat] = [], phase: CGFloat = 0, cap: CGLineCap = .round) {
         if let fill { context.fill(path, with: .color(fill)) }
         context.stroke(path, with: .color(stroke ?? ink),
-                       style: StrokeStyle(lineWidth: width, lineCap: cap, lineJoin: .round, dash: dash, dashPhase: phase))
+                       style: StrokeStyle(lineWidth: width ?? lineWidth, lineCap: cap, lineJoin: .round, dash: dash, dashPhase: phase))
     }
 
     func line(_ svg: String, stroke: Color? = nil, dash: [CGFloat] = []) {
@@ -31,11 +33,14 @@ struct ODPen {
         context.fill(Path(ellipseIn: CGRect(x: at.x - 2, y: at.y - 2, width: 4, height: 4)), with: .color(ink))
     }
 
-    /// One mac from the front. `screen` is the lid; the display sits 4 pt inside it.
-    func mac(_ screen: CGRect, fill: Color? = nil, look: ODFigureLook.Screen = .empty, here: Bool = false,
+    /// The base of a mac: half its width, its top and its height, all to the middle of the line.
+    struct Base { let half: CGFloat, top: CGFloat, height: CGFloat }
+
+    /// One mac from the front. `screen` is the lid; the display sits 4 pt inside it. `base` puts the base on whole pixels.
+    func mac(_ screen: CGRect, fill: Color? = nil, look: ODFigureLook.Screen = .empty, here: Bool = false, base: Base? = nil,
              content: (ODPen) -> Void = { _ in }) {
         let (x, y, w, h) = (screen.minX, screen.minY, screen.width, screen.height)
-        let over = w * 0.075, by = y + h + 4, bh = max(4, h * 0.09)
+        let over = base.map { $0.half - w / 2 } ?? w * 0.075, by = base?.top ?? y + h + 4, bh = base?.height ?? max(4, h * 0.09)
         let part = outline(look)
         if look == .closed {
             line(Path(x: x - over, y: by - bh * 0.9, w: w + over * 2, h: bh * 0.75, r: bh * 0.35), fill: ink)
@@ -110,15 +115,15 @@ struct ODPen {
 }
 
 extension DeviceKind {
-    /// In the main figure: the body, the display, and where the cable goes in.
-    var art: (body: CGRect, radius: CGFloat, screen: CGRect, plug: CGFloat) {
+    /// The body and the display. The floor is y = 148.
+    var art: (body: CGRect, radius: CGFloat, screen: CGRect) {
         func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x, y: y, width: w, height: h) }
         return switch self {
-        case .mac: (box(252, 44, 136, 88), 7, box(256, 48, 128, 82), 231)
-        case .ipad: (box(258, 54, 124, 94), 9, box(266, 62, 108, 78), 247)
-        case .iphone: (box(262, 92, 116, 56), 11, box(267, 97, 106, 46), 251)
-        case .android: (box(262, 86, 116, 62), 8, box(273, 91, 100, 52), 251)
-        case .pc: (box(256, 44, 128, 86), 4, box(260, 48, 120, 74), 285)
+        case .mac: (box(252, 44, 136, 88), 7, box(256, 48, 128, 82))
+        case .ipad: (box(258, 54, 124, 94), 9, box(266, 62, 108, 78))
+        case .iphone: (box(262, 92, 116, 56), 11, box(267, 97, 106, 46))
+        case .android: (box(262, 86, 116, 62), 8, box(273, 91, 100, 52))
+        case .pc: (box(256, 44, 128, 86), 4, box(260, 48, 120, 74))
         }
     }
 }
@@ -127,18 +132,23 @@ extension DeviceKind {
 struct ODDrawing: View {
     let origin: CGPoint
     let size: CGSize
+    /// The width of an outline on the screen, whatever the size of the drawing. Nil scales it too.
+    let line: CGFloat?
     let draw: (ODPen) -> Void
     @Environment(\.odPalette) private var palette
 
-    init(_ width: CGFloat, _ height: CGFloat, origin: CGPoint = .zero, draw: @escaping (ODPen) -> Void) {
-        (self.origin, size, self.draw) = (origin, CGSize(width: width, height: height), draw)
+    init(_ width: CGFloat, _ height: CGFloat, origin: CGPoint = .zero, line: CGFloat? = nil, draw: @escaping (ODPen) -> Void) {
+        (self.origin, size, self.line, self.draw) = (origin, CGSize(width: width, height: height), line, draw)
     }
 
     var body: some View {
         Canvas { context, space in
-            context.scaleBy(x: space.width / size.width, y: space.width / size.width)
+            let scale = space.width / size.width
+            context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -origin.x, y: -origin.y)
-            draw(ODPen(context, palette))
+            var pen = ODPen(context, palette)
+            if let line { pen.lineWidth = line / scale }
+            draw(pen)
         }
         .aspectRatio(size, contentMode: .fit)
     }

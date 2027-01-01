@@ -48,11 +48,20 @@ enum ODSize {
     static let callout: CGFloat = 20
     /// A row with a label and a note.
     static let row: CGFloat = 61
+    /// A row of the options without a note, at least, and the head of the options.
+    static let optionsRow: CGFloat = 52
+    static let optionsHead: CGFloat = 60
     /// Two lines of body text, so that a shorter sentence moves nothing below it.
     static let sentence: CGFloat = 44
-    /// The figure of two macs, and the panel of the same height on "not on mac?".
+    /// The one sentence over the tabs, and its pictogram.
+    static let readout: CGFloat = 72
+    static let pictogram = CGSize(width: 52, height: 40)
+    static let chevron: CGFloat = 12
+    /// The figure of two macs, and the panel of the same height on "other devices".
     static let figure: CGFloat = 190
     static let map: CGFloat = 316
+    /// The receiver's drawing, with the names under it.
+    static let receiverMap: CGFloat = 220
     static let tick: CGFloat = 18
     /// The mark of a state, and the one under a device on the map.
     static let stateMark: CGFloat = 14
@@ -61,4 +70,6 @@ enum ODSize {
     static let scene = CGSize(width: 180, height: 104)
     /// The map with a row below this mac.
     static let tallMap: CGFloat = 436
+    /// A page that is one drawing, in the picture of a sheet. In the window it takes what is there.
+    static let drawingPage = sheetHeight - strip - tabs - ODStroke.hair
 }

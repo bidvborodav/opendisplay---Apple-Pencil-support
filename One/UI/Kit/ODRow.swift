@@ -59,6 +59,8 @@ struct ODRow<Control: View>: View {
     var stacked = false
     /// Another row on the page has a number: keep its column.
     var inset = false
+    /// At least.
+    var height = ODSize.row
     /// The pointer or the keyboard came to this row.
     var onActive: () -> Void = {}
     @ViewBuilder let control: Control
@@ -72,7 +74,7 @@ struct ODRow<Control: View>: View {
                 if number != nil || inset {
                     Group { if let number { ODCallout(number: number, active: active) } else { Color.clear } }
                         .frame(width: ODSize.callout, height: ODSize.callout)
-                        .frame(maxHeight: .infinity, alignment: .top)
+                        .frame(maxHeight: .infinity, alignment: note == nil ? .center : .top)
                         .accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 0) {
@@ -87,7 +89,7 @@ struct ODRow<Control: View>: View {
         }
         .padding(.top, start == .page ? 0 : Self.inset)
         .padding(.bottom, Self.inset)
-        .frame(minHeight: start == .page ? ODSize.row - Self.inset : ODSize.row)
+        .frame(minHeight: start == .page ? height - Self.inset : height)
         // A tall page offers less height than its rows need, and a minimum alone would accept that.
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, ODStroke.hair)

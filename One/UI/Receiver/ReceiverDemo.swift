@@ -1,10 +1,11 @@
 #if DEBUG
 import SwiftUI
 
-/// The receiver's three pages with sample values, to compare and to test. Its keys change only the sample.
+/// The receiver's two pages with sample values, to compare and to test. Its keys change only the sample.
 struct ReceiverDemo: View {
     @State var state = ReceiverState.waiting
     @State var page = 1
+    @State var picked: ReceivePage.Part?
     var link = DeviceLink.cable
     @State var shares = false
     @State var permission = PermissionAnswer.off
@@ -21,25 +22,23 @@ struct ReceiverDemo: View {
     @Environment(\.odPalette) private var palette
 
     var body: some View {
-        ODSheet(page: $page, pages: ReceiverPage.names) {
+        ODSheet(isDrawing: page == 1, page: $page, pages: ReceiverPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
         } notice: {} content: {
             switch page {
             case 1:
                 ReceivePage(state: state, sender: "Studio Mac", link: link, name: $name, computerName: "MacBook Air",
-                            picture: "3024 × 1900 at 60 fps", otherIsOld: otherIsOld) {
+                            picture: "3024 × 1900 at 60 fps", otherIsOld: otherIsOld, shares: $shares, permission: permission, tried: tried,
+                            os: .init(majorVersion: major, minorVersion: minor, patchVersion: 0), appName: "OpenDisplay", picked: $picked,
+                            asking: asking) {
                     switch $0 {
                     case .showWindow: (pressed, state) = ("showed window", .receiving)
                     case .fullScreen: pressed = "went full screen"
                     case .checkForUpdates: pressed = "checked"
+                    case .permission(let key):
+                        pressed = "pressed \(key.rawValue)"
+                        (tried, permission) = (false, key == .resetEntry ? .off : .allowed)
                     }
-                }
-            case 2:
-                SharePage(state: state, sender: "Studio Mac", link: link, isOn: $shares, permission: permission, tried: tried,
-                          os: .init(majorVersion: major, minorVersion: minor, patchVersion: 0), appName: "OpenDisplay",
-                          asking: asking) { key in
-                    pressed = "pressed \(key.rawValue)"
-                    (tried, permission) = (false, key == .resetEntry ? .off : .allowed)
                 }
             default:
                 AppPage(quitNote: "the other mac removes this display.", presentation: $presentation, sounds: .constant(true)) {
@@ -47,6 +46,7 @@ struct ReceiverDemo: View {
                 }
             }
         }
+        .onChange(of: page) { picked = nil }
         .onChange(of: shares) { if !shares, state == .shared { state = .receiving } }
         .task {
             guard let leavesAfter else { return }
@@ -58,17 +58,19 @@ struct ReceiverDemo: View {
     @MainActor static var views: [String: () -> AnyView] {
         var all: [String: ReceiverDemo] = [
             "receive-old-other": ReceiverDemo(state: .update, otherIsOld: true),
-            "share-off": ReceiverDemo(page: 2),
-            "share-wifi": ReceiverDemo(state: .receiving, page: 2, link: .wifi, shares: true, permission: .allowed),
-            "share-waiting": ReceiverDemo(page: 2, shares: true),
-            "share-missing": ReceiverDemo(state: .receiving, page: 2, shares: true),
-            "share-steps": ReceiverDemo(state: .receiving, page: 2, shares: true, minor: 3, major: 27),
-            "share-tried": ReceiverDemo(state: .receiving, page: 2, shares: true, tried: true),
-            "share-on": ReceiverDemo(state: .receiving, page: 2, shares: true, permission: .allowed),
-            "share-in-use": ReceiverDemo(state: .shared, page: 2, shares: true, permission: .allowed),
-            "share-asking": ReceiverDemo(state: .shared, page: 2, shares: true, permission: .allowed, asking: true),
-            "share-asking-leaves": ReceiverDemo(state: .shared, page: 2, shares: true, permission: .allowed, asking: true, leavesAfter: 4),
-            "receiver-app": ReceiverDemo(state: .receiving, page: 3),
+            "receive-mac": ReceiverDemo(state: .receiving, picked: .me),
+            "receive-mac-waiting": ReceiverDemo(picked: .me),
+            "receive-mac-update": ReceiverDemo(state: .update, picked: .me),
+            "share-off": ReceiverDemo(state: .receiving, picked: .other),
+            "share-wifi": ReceiverDemo(state: .receiving, picked: .other, link: .wifi, shares: true, permission: .allowed),
+            "share-missing": ReceiverDemo(state: .receiving, picked: .other, shares: true),
+            "share-steps": ReceiverDemo(state: .receiving, picked: .other, shares: true, minor: 3, major: 27),
+            "share-tried": ReceiverDemo(state: .receiving, picked: .other, shares: true, tried: true),
+            "share-on": ReceiverDemo(state: .receiving, picked: .other, shares: true, permission: .allowed),
+            "share-in-use": ReceiverDemo(state: .shared, picked: .other, shares: true, permission: .allowed),
+            "share-asking": ReceiverDemo(state: .shared, picked: .other, shares: true, permission: .allowed, asking: true),
+            "share-asking-leaves": ReceiverDemo(state: .shared, picked: .other, shares: true, permission: .allowed, asking: true, leavesAfter: 4),
+            "receiver-app": ReceiverDemo(state: .receiving, page: 2),
         ]
         for state in ReceiverState.allCases {
             all["receive-\(state)"] = ReceiverDemo(state: state)

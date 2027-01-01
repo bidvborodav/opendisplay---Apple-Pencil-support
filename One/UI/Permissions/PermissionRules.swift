@@ -1,6 +1,6 @@
 import Foundation
 
-/// The three permissions of page 3, in the order in which people meet them.
+/// The three permissions of page 2, in the order in which people meet them.
 enum OnePermission: CaseIterable {
     case localNetwork, screenRecording, accessibility
 

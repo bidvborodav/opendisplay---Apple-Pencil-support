@@ -1,7 +1,7 @@
 #if DEBUG
 import SwiftUI
 
-/// Page 4 with sample devices, to compare and to test. Its keys change only the sample.
+/// Page 3 with sample devices, to compare and to test. Its keys change only the sample.
 struct AppPageDemo: View {
     @State var presentation = AppPresentation.menuBar
     @State var macs: [DeviceItem] = []
@@ -10,7 +10,7 @@ struct AppPageDemo: View {
     var asking: DeviceItem.ID?
     /// The mac leaves by itself after this many seconds.
     var leavesAfter: Double?
-    @State private var page = 4
+    @State private var page = 3
     @State private var sounds = true
     @State private var pressed = ""
     @Environment(\.odPalette) private var palette

@@ -23,7 +23,7 @@ enum TransmitterState: CaseIterable {
         case .failed: "failed"
         case .sharing: "controlled"
         case .lost: "reconnecting"
-        case .silent: "silent"
+        case .silent: "not answering"
         case .denied: "needs permission"
         case .recovering: "recovering"
         case .checkDevice: "check device"
@@ -48,31 +48,46 @@ enum TransmitterState: CaseIterable {
         }
     }
 
-    /// Nil when the drawing says it. `grace` is the reconnect window: 10 s, 20 s for Android over USB.
-    func say(_ name: String, grace: Int = 10, trouble: TroubleKind? = nil) -> String? {
-        switch trouble {
-        case .locked: return "\(name) is locked. unlock it, and OpenDisplay tries again by itself."
-        case .appNotOpened: return "OpenDisplay did not open on \(name). install it there, or allow the usb accessory. then press \(name) to retry."
-        case .reopen: return "allowed. \(name) connects after this."
-        case .notRecognised: return "macOS does not recognise this copy of OpenDisplay. press \(name) to open page 3."
-        case nil: break
-        }
-        return switch self {
-        case .idle: "no receiver in sight. open OpenDisplay on the other mac and choose receiver."
-        case .ready: "\(name) is listening. press connect."
-        case .starting: "building a display for \(name). this takes a moment."
-        case .extending: "drag a window across."
-        case .mirroring: nil
-        case .asleep: "the display returns when it wakes."
-        case .failed: "the connection did not start. press retry."
-        case .sharing: "your mouse and keyboard are on \(name). press ⌃⌥⌘esc to take them back."
-        case .lost: "the connection dropped. OpenDisplay tries again for \(grace) seconds."
-        case .silent: "\(name) went quiet. bring its app to the front. your windows stay put."
-        case .denied: "screen recording is off. press \(name) to turn it on."
-        case .recovering: "the picture stopped. OpenDisplay is starting it again."
-        case .checkDevice: "\(name) is plugged in. open OpenDisplay on it, and the picture starts by itself."
+    /// What the strip on page 1 says. Only a state that needs the person has a sentence.
+    func strip(_ name: String, trouble: TroubleKind? = nil) -> StripLine? {
+        switch self {
+        case .denied where trouble == .reopen: StripLine(.again, "screen recording is allowed. reopen OpenDisplay to use it.")
+        case .denied where trouble == .notRecognised: StripLine(.lock, "macOS lists an old copy of OpenDisplay. press here to fix it.")
+        case .denied: StripLine(.lock, "screen recording is off. press \(name), then allow it.")
+        case .failed: StripLine(.bad, "\(name) did not connect. press here to fix it.")
+        case .checkDevice where trouble == .locked: StripLine(.lock, "unlock \(name). the picture starts by itself.")
+        case .checkDevice: StripLine(.pad, "open OpenDisplay on \(name). the picture starts by itself.")
+        case .silent: StripLine(.mac, "bring OpenDisplay to the front on \(name).")
+        case .sharing: StripLine(.keys, "press ⌃⌥⌘ esc to take your mouse and keyboard back.")
+        default: nil
         }
     }
+
+    /// What the options of the device say. `grace` is the time to reconnect: 10 s, 20 s for Android over USB.
+    func says(_ name: String, link: DeviceLink = .cable, grace: Int = 10, trouble: TroubleKind? = nil) -> String? {
+        switch self {
+        case .starting: "building a display. this takes a moment."
+        case .mirroring: "it copies this mac. display size works in extend mode."
+        case .asleep: "the picture returns when it wakes."
+        case .failed where trouble == .appNotOpened:
+            "OpenDisplay did not open. install it on \(name). if \(name) asks about a usb accessory, allow it."
+        case .failed where link == .wifi: "the connection did not start. check that both are on the same wifi, then try again."
+        case .failed: "the connection did not start. check the cable, then try again."
+        case .lost: "the connection dropped. OpenDisplay tries again for \(grace) seconds."
+        case .silent: "bring OpenDisplay to the front there. your windows stay where they are."
+        case .recovering: "the picture stopped. OpenDisplay is starting it again."
+        case .checkDevice: strip(name, trouble: trouble)?.text
+        default: nil
+        }
+    }
+}
+
+/// One sentence over the tabs, with its pictogram.
+struct StripLine: Equatable {
+    enum Picture { case mac, pad, lock, bad, keys, again }
+    let picture: Picture, text: String
+
+    init(_ picture: Picture, _ text: String) { (self.picture, self.text) = (picture, text) }
 }
 
 enum ReceiverState: CaseIterable {
@@ -100,21 +115,26 @@ enum ReceiverState: CaseIterable {
         }
     }
 
-    /// For VoiceOver: the state, and what to do about it.
-    func spoken(_ other: String, otherIsOld: Bool = false) -> String {
-        ["\(word).", say(other, otherIsOld: otherIsOld)].compactMap { $0 }.joined(separator: " ")
+    /// A picture arrives, in sight or not.
+    var hasPicture: Bool { [.receiving, .hidden, .shared].contains(self) }
+
+    /// `me`: how the other mac lists this one.
+    func strip(_ me: String, otherIsOld: Bool = false) -> StripLine? {
+        switch self {
+        case .waiting: StripLine(.mac, "this mac is called \(me). press it on the other mac.")
+        case .update where otherIsOld: StripLine(.again, "update OpenDisplay on the other mac.")
+        case .update: StripLine(.again, "update OpenDisplay on this mac.")
+        default: nil
+        }
     }
 
-    /// Nil when the drawing says it.
-    func say(_ other: String, otherIsOld: Bool = false) -> String? {
-        switch self {
-        case .waiting: "this mac is ready. press connect on the other mac."
-        case .receiving: nil
-        case .hidden: "the picture still arrives. press show window to see it."
+    /// For VoiceOver: the state, and what the drawing shows or the strip says about it.
+    func spoken(_ me: String, otherIsOld: Bool = false) -> String {
+        let more: String? = switch self {
+        case .hidden: "the picture still arrives. press this mac to see it."
         case .shared: "the other mac's mouse and keyboard are working here."
-        case .restarting: "the listener stopped and is starting again by itself."
-        case .update where otherIsOld: "update OpenDisplay on \(other)."
-        case .update: "the two macs run versions that do not match."
+        default: strip(me, otherIsOld: otherIsOld)?.text
         }
+        return ["\(word).", more].compactMap { $0 }.joined(separator: " ")
     }
 }

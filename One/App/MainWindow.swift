@@ -85,7 +85,7 @@ struct MainSheet: View {
         // `-view <name>` shows a sample instead of the app.
         if let name = UserDefaults.standard.string(forKey: "view"), let view = RenderCommand.views[name]?() {
             // The drawings have no sheet that scrolls.
-            if name.hasPrefix("figures") || name == "parts" { ScrollView { view }.padding(.top, ODSize.strip) } else { view }
+            if name == "parts" { ScrollView { view }.padding(.top, ODSize.strip) } else { view }
         } else { modeSheet }
         #else
         modeSheet

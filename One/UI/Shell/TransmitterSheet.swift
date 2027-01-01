@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The four pages of the mac that sends.
+/// The three pages of the mac that sends.
 struct TransmitterSheet: View {
     var inMenuBar = false
     @ObservedObject private var model = TransmitterModel.shared
@@ -8,13 +8,13 @@ struct TransmitterSheet: View {
     @ObservedObject private var permissions = PermissionModel.shared
     @ObservedObject private var app = PresentationStore.shared
     @AppStorage(Sounds.key) private var sounds = true
-    @State private var selected: DeviceItem.ID?
-    @State private var dismissed: DeviceItem.ID?
+    /// The part of the drawing whose options are open.
+    @State private var picked: MapPick?
     /// The mode in the question.
     @State private var wanted: AppMode?
 
     var body: some View {
-        ODSheet(inMenuBar: inMenuBar,
+        ODSheet(inMenuBar: inMenuBar, isDrawing: model.page == .connect && model.others == nil,
                 page: Binding { model.page.rawValue } set: { model.turn(to: TransmitterPage(rawValue: $0) ?? .connect) },
                 pages: TransmitterPage.names) {
             ModePlate(mode: .transmitter, asking: wanted != nil) {
@@ -26,13 +26,6 @@ struct TransmitterSheet: View {
             switch model.page {
             case .connect:
                 if let others = model.others { OtherDevicesPage(kind: others, hasEscape: wanted == nil) { model.others = nil } } else { connectPage }
-            case .picture:
-                PicturePage(mode: Binding { controller.mode } set: { setMode($0) }, quality: Binding { controller.quality } set: { setQuality($0) },
-                            live: held) {
-                    if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") {
-                        NSWorkspace.shared.open(url)
-                    }
-                }
             case .permissions:
                 PermissionsPage(answers: [
                     .screenRecording: permissions.screenRecording, .accessibility: permissions.accessibility,
@@ -44,22 +37,40 @@ struct TransmitterSheet: View {
                         live: model.devices.filter(\.state.isLive).count, canCheckForUpdates: false, act: act)
             }
         }
+        // Another page folds the options away.
+        .onChange(of: model.page) { picked = nil }
     }
 
-    /// Every one of them restarts after a change on page 2.
     private var held: Int { model.devices.filter(\.state.holdsASession).count }
 
     private var connectPage: some View {
-        ConnectPage(devices: model.devices, extends: controller.mode == .extend,
-                    // Escape belongs to the question while there is one, and an open card would take it.
-                    selected: Binding { wanted == nil ? selected : nil } set: {
-                        selected = $0
+        ConnectPage(devices: model.devices, mode: Binding { controller.mode } set: { setMode($0) },
+                    quality: Binding { controller.quality } set: { setQuality($0) }, recording: recording,
+                    picked: Binding { picked } set: {
+                        picked = $0
                         // What each size gives can change without word from the device.
-                        if let id = $0 { model.session(for: id)?.refreshDisplaySize() }
-                    },
-                    dismissed: $dismissed) { model.connect($0.id) { model.turn(to: .permissions) } } disconnect: { model.disconnect($0.id) } setSize: {
-            model.session(for: $0.id)?.setDisplaySize($1)
-        } openOtherDevices: { model.others = $0 ?? .ipad }
+                        if case .device(let id) = $0 { model.session(for: id)?.refreshDisplaySize() }
+                    }, hasEscape: wanted == nil, act: act)
+    }
+
+    /// Nil when it is allowed, or before macOS has answered.
+    private var recording: PermissionWords? {
+        let answer = permissions.screenRecording
+        guard ![.allowed, .unknown].contains(answer) else { return nil }
+        return PermissionWords(.screenRecording, answer, tried: permissions.tried.contains(.screenRecording),
+                               os: ProcessInfo.processInfo.operatingSystemVersion, appName: permissions.appName)
+    }
+
+    private func act(_ action: ConnectPage.Action) {
+        switch action {
+        case .connect(let device): model.connect(device.id) { picked = .me }
+        case .disconnect(let device): model.disconnect(device.id)
+        case .resize(let device, let size): model.session(for: device.id)?.setDisplaySize(size)
+        case .openOtherDevices(let kind): model.others = kind ?? .ipad
+        case .arrange:
+            if let url = URL(string: "x-apple.systempreferences:com.apple.Displays-Settings.extension") { NSWorkspace.shared.open(url) }
+        case .permission(let key): permissions.act(.screenRecording, key)
+        }
     }
 
     private func setMode(_ mode: CaptureMode) {

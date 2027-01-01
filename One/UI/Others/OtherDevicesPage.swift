@@ -13,7 +13,7 @@ struct OtherDevicesPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            ODHead(title: "not on mac?") {
+            ODHead(title: "other devices") {
                 ODKey("back", action: onBack).accessibilityLabel("back to page 1")
                     .keyboardShortcut(hasEscape ? .cancelAction : nil)
             }
