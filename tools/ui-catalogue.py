@@ -9,9 +9,9 @@ for test in json.load(open(source / "manifest.json")):
             (out / name[2]).mkdir(exist_ok=True)
             shutil.copy(source / file["exportedFileName"], out / name[2] / f"{name[1]}.{name[3]}")
 
-GROUPS = [("mode", "page 0 and the mode plate"), ("connect", "transmitter 1, connect"), ("others", "transmitter 1, not on mac?"),
-          ("picture", "transmitter 2, picture"), ("permissions", "transmitter 3, permissions"), ("app", "transmitter 4, app"),
-          ("receive-", "receiver 1, receive"), ("share", "receiver 2, control"), ("receiver-app", "receiver 3, app"),
+GROUPS = [("mode", "page 0 and the mode plate"), ("connect", "transmitter 1, connect"), ("others", "transmitter 1, other devices"),
+          ("permissions", "transmitter 2, permissions"), ("app", "transmitter 3, app"),
+          ("receive-", "receiver 1, receive"), ("share", "receiver 1, control"), ("receiver-app", "receiver 2, app"),
           ("real", "the real app, with this Mac's own devices"), ("", "controls and drawings")]
 views = {title: [] for _, title in GROUPS}
 names = {picture.stem for picture in out.glob("*/*.png")}

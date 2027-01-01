@@ -16,7 +16,7 @@ Tests come first. No task connects a real device before 6.3.
 
 ## 3. The page
 
-- [x] 3.1 `ODSheet` with a page that is one drawing, `ODDeck`, `ODStrip`, `ODOptions`; verify folding, Escape and Reduce Motion
+- [ ] 3.1 `ODSheet` with a page that is one drawing, `ODDeck`, `ODStrip`, `ODOptions`; verify folding, Escape and Reduce Motion (open: only Reduce Motion, it needs the setting of the Mac)
 - [x] 3.2 Transmitter: options of this mac and of a device, three pages; verify with UI tests
 - [x] 3.3 Receiver: options of both macs, two pages; verify with UI tests
 
@@ -32,4 +32,5 @@ Tests come first. No task connects a real device before 6.3.
 
 - [x] 6.1 Unit tests, and builds of the sender, the Mac receiver and OpenDisplay One
 - [x] 6.2 UI tests of OpenDisplay One
-- [ ] 6.3 By hand, with a real device: the list in `5-build.md` 5.7
+- [ ] 6.3 By hand, without a device: Reduce Motion, *hide* while the options rise, the pointer over five devices, VoiceOver and Voice Control on the *controls* row
+- [ ] 6.4 By hand, with a real device: the list in `5-build.md` 5.7
