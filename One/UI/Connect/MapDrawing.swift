@@ -43,6 +43,22 @@ enum MapPlace: CaseIterable {
     }
 }
 
+/// How far the map stands under the top of the page. Open options cover its foot, so it goes up.
+enum MapLift {
+    /// `asks`: the options of this mac have a row for a missing permission.
+    static func top(_ pick: MapPick?, places: [String: MapPlace], isMany: Bool, asks: Bool) -> CGFloat {
+        let hasBelow = isMany && places.values.contains(.below)
+        // Three rows do not fit above the options. Then the one below is covered, unless it is the one that is open.
+        let showsBelow = hasBelow && !places.values.contains { [.above, .upperLeft, .upperRight].contains($0) }
+        switch pick {
+        case nil: return hasBelow ? 74 : 118
+        case .me where asks && isMany: return -64
+        case .me: return showsBelow ? -97 : 16
+        case .device(let id): return showsBelow || isMany && places[id] == .below ? -64 : 16
+        }
+    }
+}
+
 /// How this mac and the devices stand: alone, side by side, or as a map.
 enum MapLayout: Equatable {
     case alone, pair, many

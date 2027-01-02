@@ -11,10 +11,6 @@ struct ConnectPage: View {
         case arrange, permission(PermissionKey)
     }
 
-    private static let top: CGFloat = 118, lifted: CGFloat = 16
-    /// With a row below this mac there is less room above. What stands low, with high options, goes up further: it stays in sight.
-    private static let topOfTall: CGFloat = 74, liftedFar: CGFloat = -64
-
     let devices: [DeviceItem]
     @Binding var mode: CaptureMode
     @Binding var quality: StreamQuality
@@ -39,7 +35,7 @@ struct ConnectPage: View {
         let numbers = MapDrawing.numbers(pick, shown: shown, near: near, extends: mode == .extend)
         let line = ConnectStrip.line(for: near), talk = ConnectStrip.device(in: near)
         ODTabHead("connect", spoken: ConnectStrip.count(near))
-        ODDeck(top: top(pick, shown, near), hasStrip: line != nil, isOpen: pick != nil, pressBeside: { once(hide) }) {
+        ODDeck(top: MapLift.top(pick, places: MapPlace.places(for: shown), isMany: near.count > 1, asks: recording != nil), hasStrip: line != nil, isOpen: pick != nil, pressBeside: { once(hide) }) {
             ODKey("other devices") { hide(); act(.openOtherDevices(talk?.trouble == .appNotOpened ? talk?.kind : nil)) }
             Spacer()
             if near.count > ConnectMap.fit {
@@ -74,13 +70,6 @@ struct ConnectPage: View {
         }
         // A device that connects moves to the first page of the map, so the map turns back to it.
         .onChange(of: near.filter { $0.state != .ready }.count) { old, new in if new > old { turned = 0 } }
-    }
-
-    private func top(_ pick: MapPick?, _ shown: [DeviceItem], _ near: [DeviceItem]) -> CGFloat {
-        let below = near.count > 1 ? MapPlace.places(for: shown).first { $0.value == .below }?.key : nil
-        if let below, pick == .device(below) { return Self.liftedFar }
-        if pick == .me, recording != nil, near.count > 1 { return Self.liftedFar }
-        return pick != nil ? Self.lifted : below != nil ? Self.topOfTall : Self.top
     }
 
     private func once(_ job: () -> Void) { if gate.accepts() { job() } }

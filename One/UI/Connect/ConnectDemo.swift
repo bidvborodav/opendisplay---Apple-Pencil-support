@@ -121,6 +121,8 @@ struct ConnectDemo: View {
             }),
             "connect-below": ConnectDemo(devices: below(.extending)),
             "connect-below-open": ConnectDemo(devices: below(.extending), picked: .device("mac")),
+            "connect-below-mac": ConnectDemo(devices: below(.extending), picked: .me),
+            "connect-below-beside": ConnectDemo(devices: below(.extending), picked: .device("ipad")),
             "connect-below-failed": ConnectDemo(devices: below(.failed)),
         ]
         for count in [0, 2, 5, 7] { all["connect-\(count)"] = ConnectDemo(devices: sample(count)) }

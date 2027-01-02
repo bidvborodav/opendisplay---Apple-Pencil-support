@@ -111,4 +111,30 @@ final class MapDrawingTests: XCTestCase {
         XCTAssertNil(parts(.me, [item("a", side: .above), item("b", .ready)])[.quality])
         XCTAssertNotNil(parts(.me, [item("a", side: .above), item("b", .ready)])[.mode])
     }
+
+    // MARK: The lift
+
+    /// The page is 583 high. The options of this mac take 247 of it, and of a phone 196.
+    func testOpenOptionsLeaveTheDeviceBelowInSight() {
+        let places: [String: MapPlace] = ["phone": .right, "pixel": .below], foot = MapLayout.many.frame(at: .below).maxY
+        func top(_ pick: MapPick?) -> CGFloat { MapLift.top(pick, places: places, isMany: true, asks: false) }
+        XCTAssertLessThanOrEqual(top(.me) + foot, 583 - 247)
+        for id in ["phone", "pixel"] { XCTAssertLessThanOrEqual(top(.device(id)) + foot, 583 - 196) }
+        // The row beside this mac stays in sight too.
+        for pick in [MapPick.me, .device("phone")] { XCTAssertGreaterThanOrEqual(top(pick) + MapLayout.many.frame(at: .right).minY, 0) }
+    }
+
+    func testARowAboveThisMacStaysInSight() {
+        let places: [String: MapPlace] = ["phone": .right, "pixel": .below, "pad": .above]
+        for pick in [MapPick.me, .device("phone"), .device("pad")] {
+            XCTAssertEqual(MapLift.top(pick, places: places, isMany: true, asks: false), 16)
+        }
+        XCTAssertEqual(MapLift.top(.device("pixel"), places: places, isMany: true, asks: false), -64)
+    }
+
+    func testTheLiftWithoutADeviceBelow() {
+        XCTAssertEqual(MapLift.top(nil, places: ["pad": .right], isMany: false, asks: false), 118)
+        XCTAssertEqual(MapLift.top(.me, places: ["pad": .right], isMany: false, asks: true), 16)
+        XCTAssertEqual(MapLift.top(.me, places: ["pad": .right, "mac": .left], isMany: true, asks: true), -64)
+    }
 }
