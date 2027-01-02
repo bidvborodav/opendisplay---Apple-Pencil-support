@@ -25,7 +25,7 @@ final class CatalogueUITests: XCTestCase {
         + ["ipad", "iphone", "android", "pc"].flatMap { ["others-\($0)", "others-\($0)-open"] } + [
         "permissions-27.3-missing", "permissions-27.3-next", "permissions-27.3-off", "permissions-27.3-relaunch", "permissions-27.3-allowed",
         "permissions-27.3-network", "permissions-27.3-tried", "permissions-27.3-not-recognised",
-        "permissions-14-next", "permissions-26-next", "permissions-27.0-next",
+        "permissions-asking", "permissions-14-next", "permissions-26-next", "permissions-27.0-next",
         "app", "app-none", "app-dock", "app-background", "app-two", "app-two-macs", "app-many", "app-asking", "app-asking-two", "app-checking",
         "receive-waiting", "receive-waiting-wifi", "receive-receiving", "receive-receiving-wifi", "receive-hidden", "receive-shared",
         "receive-restarting", "receive-update", "receive-old-other", "receive-mac", "receive-mac-waiting", "receive-mac-update", "receiver-app",

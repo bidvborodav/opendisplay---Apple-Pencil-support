@@ -7,6 +7,8 @@ struct PermissionsDemo: View {
     @State var tried: Set<OnePermission> = []
     var minor = 0
     var major = 26
+    /// The question before a switch stands over the page.
+    @State var wanted: AppMode?
     @State private var page = 2
     @State private var pressed = ""
     @Environment(\.odPalette) private var palette
@@ -14,7 +16,9 @@ struct PermissionsDemo: View {
     var body: some View {
         ODSheet(page: $page, pages: TransmitterPage.names) {
             Text(pressed).od(.note).foregroundStyle(palette.muted)
-        } notice: {} content: {
+        } notice: {
+            if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { self.wanted = nil } }
+        } content: {
             PermissionsPage(answers: answers, tried: tried, os: .init(majorVersion: major, minorVersion: minor, patchVersion: 0),
                             appName: "OpenDisplay") { permission, key in
                 pressed = "pressed \(key.rawValue)"
@@ -45,6 +49,8 @@ struct PermissionsDemo: View {
                 answers: [.screenRecording: .missing, .accessibility: .off, .localNetwork: .unknown],
                 tried: [.screenRecording], minor: minor, major: major)
         }
+        all["permissions-asking"] = PermissionsDemo(
+            answers: [.screenRecording: .allowed, .accessibility: .allowed, .localNetwork: .allowed], minor: 3, major: 27, wanted: .receiver)
         return all.mapValues { demo in { AnyView(demo) } }
     }
 }

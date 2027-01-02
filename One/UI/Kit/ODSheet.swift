@@ -198,7 +198,8 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
 
     private var noticeSlot: some View {
         notice.background(palette.paper, in: RoundedRectangle(cornerRadius: ODRadius.key))
-            .padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: 0, trailing: ODSpace.s4))
+            // Below too: rows that scroll end at a line under it, clear of its focus ring.
+            .padding(.vertical, ODSpace.s3).padding(.horizontal, ODSpace.s4)
     }
 
     private var sheetPage: some View {
