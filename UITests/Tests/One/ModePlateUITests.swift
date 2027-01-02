@@ -83,7 +83,7 @@ final class ModePlateUITests: XCTestCase {
         open("mode-busy")
         unfold()
         receiver.click()
-        let question = app.staticTexts["read this first switching to receiver ends every picture this mac sends. your windows move back here."]
+        let question = app.staticTexts["switch to receiver? this ends every picture this mac sends. your windows move back here."]
         XCTAssertTrue(question.appears(within: 3))
         shot(app, "plate, asking")
         app.typeKey(.escape, modifierFlags: [])

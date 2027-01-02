@@ -19,7 +19,7 @@ final class CatalogueUITests: XCTestCase {
         "connect-0", "connect-2", "connect-5", "connect-7", "connect", "connect-noapp", "connect-long-names", "connect-cables", "connect-waves",
         "connect-device", "connect-device-ipad", "connect-device-controls", "connect-device-many", "connect-device-failed", "connect-device-noapp",
         "connect-device-sharing", "connect-mac", "connect-mac-none", "connect-mac-ready", "connect-mac-wifi", "connect-mac-mirror", "connect-mac-many",
-        "connect-mac-denied", "connect-mac-denied-many", "connect-mac-reopen", "connect-below", "connect-below-open", "connect-below-mac", "connect-below-beside", "connect-below-failed",
+        "connect-mac-denied", "connect-mac-denied-many", "connect-mac-reopen", "connect-asking", "connect-asking-many", "connect-below", "connect-below-open", "connect-below-mac", "connect-below-beside", "connect-below-failed",
         "connect-1-ipad", "connect-1-iphone", "connect-1-android", "connect-1-pc",
     ] + states.map { "connect-1-\($0)" } + states.map { "connect-3-\($0)" }
         + ["ipad", "iphone", "android", "pc"].flatMap { ["others-\($0)", "others-\($0)-open"] } + [

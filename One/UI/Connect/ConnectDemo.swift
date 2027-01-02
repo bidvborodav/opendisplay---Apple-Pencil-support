@@ -11,6 +11,8 @@ struct ConnectDemo: View {
     var turns: (to: TransmitterState, after: Double)?
     /// Page 1.1 is open, about this device.
     @State var others: DeviceKind?
+    /// The question before a switch stands over the page.
+    @State var wanted: AppMode?
     var showsControls = false
     @State var mode = CaptureMode.extend
     @State private var quality = StreamQuality.best
@@ -21,7 +23,9 @@ struct ConnectDemo: View {
     var body: some View {
         ODSheet(isDrawing: page == 1 && others == nil, page: $page, pages: TransmitterPage.names) {
             Text(opened).od(.note).foregroundStyle(palette.muted)
-        } notice: {} content: {
+        } notice: {
+            if let wanted { ModeNotice(wanted: wanted) { self.wanted = nil } go: { self.wanted = nil } }
+        } content: {
             if let others {
                 OtherDevicesPage(kind: others, showsControls: showsControls) { self.others = nil }
             } else if page == 1 { connectPage }
@@ -119,6 +123,8 @@ struct ConnectDemo: View {
             "connect-long-names": ConnectDemo(devices: sample(3, .denied).map {
                 var d = $0; d.name = "Alexandra's \(d.name) in the studio"; return d
             }),
+            "connect-asking": ConnectDemo(devices: sample(2, .extending), wanted: .receiver),
+            "connect-asking-many": ConnectDemo(devices: sample(5, .extending), wanted: .receiver),
             "connect-below": ConnectDemo(devices: below(.extending)),
             "connect-below-open": ConnectDemo(devices: below(.extending), picked: .device("mac")),
             "connect-below-mac": ConnectDemo(devices: below(.extending), picked: .me),

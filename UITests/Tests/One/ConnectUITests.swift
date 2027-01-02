@@ -157,6 +157,18 @@ final class ConnectUITests: XCTestCase {
         XCTAssertFalse(ipad.exists, "a mac has no touch controls")
     }
 
+    func testTheQuestionBeforeASwitchLeavesTheMap() {
+        open("connect-asking")
+        let stay = app.buttons["stay"], mac = app.buttons["this mac. show its options"]
+        XCTAssertTrue(stay.appears(within: 3))
+        let place = mac.frame
+        sleep(1)
+        shot(app, "question over the map")
+        app.typeKey(.escape, modifierFlags: [])
+        XCTAssertTrue(stay.disappears(within: 3), "Escape stays")
+        XCTAssertEqual(mac.frame, place)
+    }
+
     func testOtherDevicesPage() {
         // The sentence speaks about the Tablet, so it opens there.
         app.buttons["other devices"].click()

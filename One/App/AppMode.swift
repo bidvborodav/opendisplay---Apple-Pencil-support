@@ -21,8 +21,8 @@ enum AppMode: String, CaseIterable {
     /// What a switch to this mode ends.
     var switchWarning: String {
         switch self {
-        case .transmitter: "switching to transmitter ends the picture on this mac."
-        case .receiver: "switching to receiver ends every picture this mac sends. your windows move back here."
+        case .transmitter: "this ends the picture on this mac."
+        case .receiver: "this ends every picture this mac sends. your windows move back here."
         }
     }
 }

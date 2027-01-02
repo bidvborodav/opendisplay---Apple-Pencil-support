@@ -38,6 +38,7 @@ Pages still take values and closures only.
 | the map keeps its height with a device below | it stands 44 pt higher then, and higher still while any options are open (`MapLift`) | otherwise the strip covers the state of that device, and open options cover the device. With a third row above this mac there is no room: then only its own options bring it into sight |
 | this mac has one height | 16 pt higher while it shows "needs permission" among several devices | the state stands under the name and needs the room |
 | the map lifts by the same step for every part | further for this mac with a missing permission among several | its options are the highest, and would cover it. The cost: the top strip cuts off the device above this mac while they are open |
+| the question before a switch pushes the page down, and is titled "read this first" | on page 1 it lies over the drawing. Its title asks: "switch to receiver?" | pushed down, the map ran into the keys at its foot. The manual itself asks for a question in the title |
 | *other devices* and *more* stay under the options | they fade while the options are open | nothing that is covered can take the focus |
 | a second press within 400 ms on a device does nothing | the same on the empty ground | the map moves away under the pointer, so the second half of a double click lands beside the device |
 

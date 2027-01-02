@@ -157,11 +157,13 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
             }
             .padding(.horizontal, ODSpace.s4)
             .frame(height: ODSize.strip)
-            notice.padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: 0, trailing: ODSpace.s4))
+            if !isDrawing { noticeSlot }
             if isDrawing {
                 ZStack(alignment: .top) { content }
                     .frame(maxWidth: .infinity, minHeight: whole ? ODSize.drawingPage : 0, maxHeight: whole ? ODSize.drawingPage : .infinity, alignment: .top)
                     .overlay(alignment: .top) { palette.line.frame(height: ODStroke.hair) }
+                    // Over the drawing: pushed down, the map would run into the keys at its foot.
+                    .overlay(alignment: .top) { noticeSlot }
                     .focusSection()
                 index.focusSection()
             } else if whole {
@@ -192,6 +194,11 @@ struct ODSheet<Plate: View, Notice: View, Page: View>: View {
         // A render cannot draw an AppKit view.
         .background { if !whole { ODPageKeys(count: pages.count) { page = $0 } } }
         .background(palette.paper)
+    }
+
+    private var noticeSlot: some View {
+        notice.background(palette.paper, in: RoundedRectangle(cornerRadius: ODRadius.key))
+            .padding(EdgeInsets(top: ODSpace.s3, leading: ODSpace.s4, bottom: 0, trailing: ODSpace.s4))
     }
 
     private var sheetPage: some View {
